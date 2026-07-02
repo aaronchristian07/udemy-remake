@@ -1,5 +1,7 @@
 package models
 
+import "time"
+
 type CreateUserRequest struct {
 	Username        string `form:"username" json:"username"`
 	Email           string `form:"email" json:"email"`
@@ -9,11 +11,22 @@ type CreateUserRequest struct {
 }
 
 type LoginUserRequest struct {
-	Identifier string `form:"identifier"`
-	Password   string `form:"password"`
+	Identifier string `form:"identifier" json:"identifier"`
+	Password   string `form:"password" json:"password"`
 }
 
 type AuthResponse struct {
-	User        User   `form:"user"`
-	AccessToken string `form:"access_token"`
+	User        UserResponse `form:"user" json:"user"`
+	AccessToken string       `form:"access_token" json:"access_token"`
+}
+
+type UserResponse struct {
+	ID          string    `json:"id"`
+	Username    string    `json:"username"`
+	Email       string    `json:"email"`
+	Role        string    `json:"role"`
+	DateOfBirth time.Time `json:"date_of_birth"`
+	ProfilePic  string    `json:"profile_pic"`
+	IsVerified  bool      `json:"is_verified"`
+	CreatedAt   time.Time `json:"created_at"`
 }

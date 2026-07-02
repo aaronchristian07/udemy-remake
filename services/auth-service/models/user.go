@@ -9,7 +9,7 @@ type User struct {
 	Password       string `gorm:"not null"`
 	Role           string `gorm:"not null"`
 	DateOfBirth    string `gorm:"not null"`
-	ProfilePicture string
+	ProfilePicture *string
 	IsVerified     bool      `gorm:"not null"`
 	CreatedAt      time.Time `gorm:"not null"`
 }

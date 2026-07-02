@@ -7,6 +7,7 @@ import (
 	"auth-service/services"
 	"log"
 	"os"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -20,12 +21,23 @@ func main() {
 		log.Fatal("Failed to load env file")
 	}
 
-	db_string := os.Getenv("POSTGRESQL_CONN")
-	db, err := gorm.Open(postgres.Open(db_string))
+	dbString := os.Getenv("POSTGRESQL_CONN")
+	smtpHost := os.Getenv("SMTP_HOST")
+	smtpPort := os.Getenv("SMTP_PORT")
+	smtpUser := os.Getenv("SMTP_USER")
+	smtpPass := os.Getenv("SMTP_PASS")
+
+	db, err := gorm.Open(postgres.Open(dbString))
 	db.AutoMigrate(&models.User{})
 
+	smtpPortInt, err := strconv.Atoi(smtpPort)
+	if err != nil {
+		log.Fatalf("[main] failed to convert env port number to an integer: %s", err)
+	}
+
 	authRepo := repositories.NewAuthRepository(db)
-	authService := services.NewAuthService(authRepo)
+	mailer := services.NewMailer(smtpHost, smtpPortInt, smtpUser, smtpPass)
+	authService := services.NewAuthService(authRepo, mailer)
 	authController := controllers.NewAuthController(authService)
 
 	router := gin.Default()

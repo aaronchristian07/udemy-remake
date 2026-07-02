@@ -24,11 +24,11 @@ func (authController *AuthController) RegisterUser(ctx *gin.Context) {
 	err := ctx.ShouldBindJSON(&form)
 
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, gin.H{"message": "Failed to bind JSON input"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "Failed to bind JSON input"})
 		return
 	}
 
-	user, err := authController.authService.CreateUser(&form)
+	user, err := authController.authService.CreateUser(ctx.Request.Context(), &form)
 	if err != nil {
 		log.Printf("error upon create user: %s\n", err)
 		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
