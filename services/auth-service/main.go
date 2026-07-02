@@ -22,6 +22,7 @@ func main() {
 	}
 
 	dbString := os.Getenv("POSTGRESQL_CONN")
+	redisUrl := os.Getenv("REDIS_URL")
 	smtpHost := os.Getenv("SMTP_HOST")
 	smtpPort := os.Getenv("SMTP_PORT")
 	smtpUser := os.Getenv("SMTP_USER")
@@ -37,11 +38,12 @@ func main() {
 
 	authRepo := repositories.NewAuthRepository(db)
 	mailer := services.NewMailer(smtpHost, smtpPortInt, smtpUser, smtpPass)
-	authService := services.NewAuthService(authRepo, mailer)
+	authService := services.NewAuthService(authRepo, redisUrl, mailer)
 	authController := controllers.NewAuthController(authService)
 
 	router := gin.Default()
 
-	router.POST("/user", authController.RegisterUser)
+	router.POST("/auth/register", authController.RegisterUser)
+	router.POST("/auth/verify-otp", authController.VerifyCode)
 	router.Run(":8080")
 }

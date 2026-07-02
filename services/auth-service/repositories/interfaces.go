@@ -9,5 +9,5 @@ type AuthRepository interface {
 	FindByEmail(email string) (*models.User, error)
 	FindByUsername(username string) (*models.User, error)
 	FindByID(id string) (*models.User, error)
-	MarkVerified(userID string) error
+	MarkVerified(email string) error
 }

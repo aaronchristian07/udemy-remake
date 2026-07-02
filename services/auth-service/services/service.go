@@ -17,11 +17,11 @@ type AuthService struct {
 	mailer   *Mailer
 }
 
-func NewAuthService(authRepo repositories.AuthRepository, mailer *Mailer) *AuthService {
+func NewAuthService(authRepo repositories.AuthRepository, redisUrl string, mailer *Mailer) *AuthService {
 	return &AuthService{
 		authRepo: authRepo,
 		redis: *redis.NewClient(&redis.Options{
-			Addr:         ":8080",
+			Addr:         redisUrl,
 			DialTimeout:  10 * time.Second,
 			ReadTimeout:  30 * time.Second,
 			WriteTimeout: 30 * time.Second,
@@ -42,6 +42,8 @@ func (authService *AuthService) CreateUser(ctx context.Context, user *models.Cre
 		Username:    user.Username,
 		Email:       user.Email,
 		Password:    user.Password,
+		Role:        "user",
+		IsVerified:  false,
 		DateOfBirth: user.DateOfBirth,
 	}
 
@@ -59,6 +61,14 @@ func (authService *AuthService) CreateUser(ctx context.Context, user *models.Cre
 	return newUser, nil
 }
 
+func (authService *AuthService) MarkVerified(ctx context.Context, email string) error {
+	err := authService.authRepo.MarkVerified(email)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
 func (authService *AuthService) SendVerificationCode(ctx context.Context, email string) error {
 	code := fmt.Sprintf("%06d", rand.Intn(1000000))
 	key := "otp:" + email
@@ -68,14 +78,21 @@ func (authService *AuthService) SendVerificationCode(ctx context.Context, email 
 	return authService.mailer.SendOTP(email, code)
 }
 
-func (authService *AuthService) VerifyCode(ctx context.Context, email, input string) error {
+func (authService *AuthService) VerifyCode(ctx context.Context, email, inputCode string) error {
+	fmt.Printf("verifying email: %s with code: %s\n", email, inputCode)
 	stored, err := authService.redis.Get(ctx, "otp:"+email).Result()
 	if err != nil {
 		return fmt.Errorf("[verifyCode] error: %s", err)
 	}
-	if stored != input {
+	if stored != inputCode {
 		return fmt.Errorf("Wrong verification code!")
 	}
+
+	err = authService.MarkVerified(ctx, email)
+	if err != nil {
+		return err
+	}
+
 	authService.redis.Del(ctx, "otp:"+email)
 	return nil
 }

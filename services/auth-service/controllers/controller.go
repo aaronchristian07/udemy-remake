@@ -24,7 +24,7 @@ func (authController *AuthController) RegisterUser(ctx *gin.Context) {
 	err := ctx.ShouldBindJSON(&form)
 
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"message": "Failed to bind JSON input"})
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "Failed to bind JSON input (create user)"})
 		return
 	}
 
@@ -47,4 +47,19 @@ func (authController *AuthController) RegisterUser(ctx *gin.Context) {
 			"email":         form.Email,
 			"date_of_birth": form.DateOfBirth,
 		}})
+}
+
+func (authController *AuthController) VerifyCode(ctx *gin.Context) {
+	var form models.VerifyUserRequest
+	err := ctx.ShouldBindJSON(&form)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "Failed to bind JSON input (verify code)"})
+		return
+	}
+
+	err = authController.authService.VerifyCode(ctx.Request.Context(), form.Email, form.InputCode)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
 }

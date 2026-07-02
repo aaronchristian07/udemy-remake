@@ -15,6 +15,11 @@ type LoginUserRequest struct {
 	Password   string `form:"password" json:"password"`
 }
 
+type VerifyUserRequest struct {
+	Email     string `form:"id" json:"email"`
+	InputCode string `form:"input_code" json:"input_code"`
+}
+
 type AuthResponse struct {
 	User        UserResponse `form:"user" json:"user"`
 	AccessToken string       `form:"access_token" json:"access_token"`
