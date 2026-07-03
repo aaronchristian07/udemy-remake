@@ -10,20 +10,11 @@ import (
 )
 
 type redisOTPStore struct {
-	client *redis.Client
+	redisBase
 }
 
-func NewRedisOTPStore(redisAddr string) domain.OTPStore {
-	return &redisOTPStore{
-		client: redis.NewClient(&redis.Options{
-			Addr:         redisAddr,
-			DialTimeout:  10 * time.Second,
-			ReadTimeout:  30 * time.Second,
-			WriteTimeout: 30 * time.Second,
-			PoolSize:     10,
-			PoolTimeout:  30 * time.Second,
-		}),
-	}
+func NewRedisOTPStore(client *redis.Client) domain.OTPStore {
+	return &redisOTPStore{redisBase{client}}
 }
 
 func (s *redisOTPStore) key(email string) string {

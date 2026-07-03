@@ -15,28 +15,31 @@ import (
 )
 
 const otpTTLSeconds = 120
+const tokenBlacklistTTL = 300
 
 type AuthUsecase interface {
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error
 	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
-	ResetPassword(ctx context.Context, email, newPassword string) error
+	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
 }
 
 type authUsecase struct {
-	userRepo domain.UserRepository
-	otpStore domain.OTPStore
-	mailer   domain.Mailer
-	cfg      config.Config
+	userRepo       domain.UserRepository
+	otpStore       domain.OTPStore
+	tokenBlacklist domain.TokenBlacklist
+	mailer         domain.Mailer
+	cfg            config.Config
 }
 
-func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, mailer domain.Mailer, cfg config.Config) AuthUsecase {
+func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, tokenBlacklist domain.TokenBlacklist, mailer domain.Mailer, cfg config.Config) AuthUsecase {
 	return &authUsecase{
-		userRepo: userRepo,
-		otpStore: otpStore,
-		mailer:   mailer,
-		cfg:      cfg,
+		userRepo:       userRepo,
+		otpStore:       otpStore,
+		tokenBlacklist: tokenBlacklist,
+		mailer:         mailer,
+		cfg:            cfg,
 	}
 }
 
@@ -114,7 +117,7 @@ func (u *authUsecase) CreatePasswordResetToken(email string) (string, error) {
 	claims := jwt.MapClaims{
 		"sub":     email,
 		"iat":     time.Now().Unix(),
-		"exp":     time.Now().Add(15 * time.Second).Unix(),
+		"exp":     time.Now().Add(tokenBlacklistTTL * time.Second).Unix(),
 		"purpose": "password_reset",
 	}
 
@@ -128,12 +131,19 @@ func (u *authUsecase) CreatePasswordResetToken(email string) (string, error) {
 	return tokenString, nil
 }
 
-func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword string) error {
+func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword, tokenString string) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
 		return fmt.Errorf("failed to hash password: %w", err)
 	}
 
-	u.userRepo.UpdatePassword(ctx, email, string(hash))
+	if err := u.userRepo.UpdatePassword(ctx, email, string(hash)); err != nil {
+		return err
+	}
+
+	if err := u.tokenBlacklist.Blacklist(ctx, tokenString, tokenBlacklistTTL); err != nil {
+		return err
+	}
+
 	return nil
 }

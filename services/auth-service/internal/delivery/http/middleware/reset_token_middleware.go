@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"auth-service/internal/domain"
 	"fmt"
 	"net/http"
 	"strings"
@@ -9,10 +10,9 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
-func JWTMiddleware(secret string) gin.HandlerFunc {
+func ResetTokenMiddleware(secret string, tokenBlacklist domain.TokenBlacklist) gin.HandlerFunc {
 	return func(ctx *gin.Context) {
 		header := ctx.GetHeader("Authorization")
-		fmt.Printf("Header: `%s`\n", header)
 		if !strings.HasPrefix(header, "Bearer ") {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "missing token"})
 			return
@@ -26,6 +26,16 @@ func JWTMiddleware(secret string) gin.HandlerFunc {
 		})
 		if err != nil || !token.Valid {
 			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "invalid token"})
+			return
+		}
+
+		isBlacklisted, err := tokenBlacklist.IsBlacklisted(ctx.Request.Context(), tokenStr)
+		if err != nil {
+			ctx.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{"message": fmt.Sprintf("token validation failed: %s", err.Error())})
+			return
+		}
+		if isBlacklisted {
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"message": "token already used"})
 			return
 		}
 

@@ -2,6 +2,7 @@ package http
 
 import (
 	"net/http"
+	"strings"
 
 	"auth-service/internal/domain"
 	"auth-service/internal/usecase"
@@ -72,16 +73,18 @@ func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
 		return
 	}
-
 	newPassword := form.NewPassword
 
 	email, exists := ctx.Get("email")
+	header := ctx.GetHeader("Authorization")
+	tokenString := strings.TrimPrefix(header, "Bearer ")
+
 	if !exists {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"message": "Context data missing"})
 		return
 	}
 
-	if err := h.authUsecase.ResetPassword(ctx.Request.Context(), email.(string), newPassword); err != nil {
+	if err := h.authUsecase.ResetPassword(ctx.Request.Context(), email.(string), newPassword, tokenString); err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
