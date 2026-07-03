@@ -14,6 +14,7 @@ type Config struct {
 	SMTPPort  string
 	SMTPUser  string
 	SMTPPass  string
+	JWTSecret string
 }
 
 func Load() Config {
@@ -29,6 +30,7 @@ func Load() Config {
 		SMTPPort:  mustEnv("SMTP_PORT"),
 		SMTPUser:  mustEnv("SMTP_USER"),
 		SMTPPass:  mustEnv("SMTP_PASS"),
+		JWTSecret: mustEnv("JWT_SECRET"),
 	}
 }
 

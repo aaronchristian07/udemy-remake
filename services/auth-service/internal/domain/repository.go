@@ -7,5 +7,5 @@ type UserRepository interface {
 	FindByEmailOrUsername(ctx context.Context, identifier string) (*User, error)
 	FindByID(ctx context.Context, id string) (*User, error)
 	MarkVerified(ctx context.Context, email string) error
-	UpdatePasswordHash(ctx context.Context, email, hash string) error
+	UpdatePassword(ctx context.Context, email, hash string) error
 }

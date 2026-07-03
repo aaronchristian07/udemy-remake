@@ -50,3 +50,52 @@ func (h *AuthHandler) VerifyCode(ctx *gin.Context) {
 
 	ctx.JSON(http.StatusOK, gin.H{"message": "account verified"})
 }
+
+func (h *AuthHandler) VerifyPasswordResetCode(ctx *gin.Context) {
+	var form domain.VerifyUserRequest
+	if err := ctx.ShouldBindJSON(&form); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
+		return
+	}
+
+	resetToken, err := h.authUsecase.VerifyOTPAndIssueToken(ctx.Request.Context(), form.Email, form.InputCode)
+	if err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": err.Error()})
+		return
+	}
+	ctx.JSON(200, gin.H{"reset_token": resetToken})
+}
+
+func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
+	var form domain.ResetPasswordRequest
+	if err := ctx.ShouldBindJSON(&form); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
+		return
+	}
+
+	newPassword := form.NewPassword
+
+	email, exists := ctx.Get("email")
+	if !exists {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": "Context data missing"})
+		return
+	}
+
+	if err := h.authUsecase.ResetPassword(ctx.Request.Context(), email.(string), newPassword); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+}
+
+func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
+	var form domain.SendOTPRequest
+	if err := ctx.ShouldBindJSON(&form); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
+		return
+	}
+
+	if err := h.authUsecase.SendVerificationCode(ctx.Request.Context(), form.Email); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
+		return
+	}
+}

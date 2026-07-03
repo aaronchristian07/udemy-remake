@@ -4,8 +4,12 @@ import (
 	"context"
 	"fmt"
 	"math/rand"
+	"time"
 
+	"auth-service/internal/config"
 	"auth-service/internal/domain"
+
+	jwt "github.com/golang-jwt/jwt/v5"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -16,19 +20,23 @@ type AuthUsecase interface {
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error
+	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
+	ResetPassword(ctx context.Context, email, newPassword string) error
 }
 
 type authUsecase struct {
 	userRepo domain.UserRepository
 	otpStore domain.OTPStore
 	mailer   domain.Mailer
+	cfg      config.Config
 }
 
-func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, mailer domain.Mailer) AuthUsecase {
+func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, mailer domain.Mailer, cfg config.Config) AuthUsecase {
 	return &authUsecase{
 		userRepo: userRepo,
 		otpStore: otpStore,
 		mailer:   mailer,
+		cfg:      cfg,
 	}
 }
 
@@ -68,7 +76,11 @@ func (u *authUsecase) SendVerificationCode(ctx context.Context, email string) er
 	if err != nil {
 		return fmt.Errorf("failed to store otp: %w", err)
 	}
-	return u.mailer.SendOTP(email, code)
+	if err := u.mailer.SendOTP(email, code); err != nil {
+		return fmt.Errorf("failed to send verification code: %w", err)
+	}
+
+	return nil
 }
 
 func (u *authUsecase) VerifyCode(ctx context.Context, email, inputCode string) error {
@@ -83,4 +95,45 @@ func (u *authUsecase) VerifyCode(ctx context.Context, email, inputCode string) e
 		return err
 	}
 	return u.otpStore.Delete(ctx, email)
+}
+
+func (u *authUsecase) VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error) {
+	err := (*u).VerifyCode(ctx, email, inputCode)
+	if err != nil {
+		return "", fmt.Errorf("otp not found or expired: %w", err)
+	}
+
+	tokenString, err := (*u).CreatePasswordResetToken(email)
+	if err != nil {
+		return "", err
+	}
+	return tokenString, nil
+}
+
+func (u *authUsecase) CreatePasswordResetToken(email string) (string, error) {
+	claims := jwt.MapClaims{
+		"sub":     email,
+		"iat":     time.Now().Unix(),
+		"exp":     time.Now().Add(15 * time.Second).Unix(),
+		"purpose": "password_reset",
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	secretKey := []byte(u.cfg.JWTSecret)
+	tokenString, err := token.SignedString(secretKey)
+	if err != nil {
+		return "", fmt.Errorf("failed to sign reset password token: %w", err)
+	}
+
+	return tokenString, nil
+}
+
+func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	u.userRepo.UpdatePassword(ctx, email, string(hash))
+	return nil
 }

@@ -4,11 +4,11 @@ import (
 	"log"
 	"strconv"
 
-	"auth-service/internal/cache"
 	"auth-service/internal/config"
 	"auth-service/internal/delivery/http"
 	"auth-service/internal/domain"
 	"auth-service/internal/mailer"
+	"auth-service/internal/repository/cache"
 	repository "auth-service/internal/repository/user"
 	"auth-service/internal/usecase"
 
@@ -37,10 +37,10 @@ func main() {
 	otpStore := cache.NewRedisOTPStore(config.RedisAddr)
 	smtpMailer := mailer.NewSMTPMailer(config.SMTPHost, smtpPortInt, config.SMTPUser, config.SMTPPass)
 
-	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, smtpMailer)
+	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, smtpMailer, config)
 	authHandler := http.NewAuthHandler(authUsecase)
 
 	router := gin.Default()
-	http.RegisterRoutes(router, authHandler)
+	http.RegisterRoutes(router, authHandler, config)
 	router.Run(":8080")
 }

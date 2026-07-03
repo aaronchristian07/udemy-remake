@@ -62,11 +62,11 @@ func (r *userRepository) MarkVerified(ctx context.Context, email string) error {
 	return nil
 }
 
-func (r *userRepository) UpdatePasswordHash(ctx context.Context, email, hash string) error {
+func (r *userRepository) UpdatePassword(ctx context.Context, email, hash string) error {
 	err := r.db.WithContext(ctx).
 		Model(&domain.User{}).
 		Where("email = ?", email).
-		Update("password_hash", hash).Error
+		Update("password", hash).Error
 	if err != nil {
 		return fmt.Errorf("failed to update password: %w", err)
 	}
