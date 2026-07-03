@@ -6,6 +6,8 @@ import (
 	"math/rand"
 
 	"auth-service/internal/domain"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 const otpTTLSeconds = 120
@@ -35,10 +37,15 @@ func (u *authUsecase) CreateUser(ctx context.Context, req *domain.CreateUserRequ
 		return nil, fmt.Errorf("passwords don't match")
 	}
 
+	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	if err != nil {
+		return nil, fmt.Errorf("failed to hash password: %w", err)
+	}
+
 	newUser := &domain.User{
 		Username:    req.Username,
 		Email:       req.Email,
-		Password:    req.Password,
+		Password:    string(hash),
 		Role:        "user",
 		IsVerified:  false,
 		DateOfBirth: req.DateOfBirth,
