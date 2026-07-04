@@ -11,11 +11,17 @@ import (
 
 	jwt "github.com/golang-jwt/jwt/v5"
 
+	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
 
 const otpTTLSeconds = 120
 const tokenBlacklistTTL = 300
+
+// const accessTokenTTL = 15 * time.Minute
+// const refreshTokenTTL = 7 * 24 * time.Hour
+const accessTokenTTL = 15 * time.Second  // 15s lifetime for testing
+const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
 
 type AuthUsecase interface {
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
@@ -23,20 +29,25 @@ type AuthUsecase interface {
 	VerifyCode(ctx context.Context, email, inputCode string) error
 	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
+	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
+	Refresh(ctx context.Context, refreshToken string) (string, error)
+	Logout(ctx context.Context, refreshToken string) error
 }
 
 type authUsecase struct {
 	userRepo       domain.UserRepository
 	otpStore       domain.OTPStore
+	refreshStore   domain.RefreshStore
 	tokenBlacklist domain.TokenBlacklist
 	mailer         domain.Mailer
 	cfg            config.Config
 }
 
-func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, tokenBlacklist domain.TokenBlacklist, mailer domain.Mailer, cfg config.Config) AuthUsecase {
+func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, refreshStore domain.RefreshStore, tokenBlacklist domain.TokenBlacklist, mailer domain.Mailer, cfg config.Config) AuthUsecase {
 	return &authUsecase{
 		userRepo:       userRepo,
 		otpStore:       otpStore,
+		refreshStore:   refreshStore,
 		tokenBlacklist: tokenBlacklist,
 		mailer:         mailer,
 		cfg:            cfg,
@@ -45,7 +56,7 @@ func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, to
 
 func (u *authUsecase) CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error) {
 	if req.Password != req.ConfirmPassword {
-		return nil, fmt.Errorf("passwords don't match")
+		return nil, fmt.Errorf("Passwords don't match")
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
@@ -146,4 +157,61 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword, tok
 	}
 
 	return nil
+}
+
+func (u *authUsecase) IssueAccessToken(userID, role string) (string, error) {
+	claims := jwt.MapClaims{
+		"sub":  userID,
+		"role": role,
+		"jti":  uuid.NewString(),
+		"exp":  time.Now().Add(accessTokenTTL).Unix(),
+	}
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+	return token.SignedString([]byte(u.cfg.JWTSecret))
+}
+
+func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error) {
+	user, err := u.userRepo.FindByEmailOrUsername(ctx, identifier)
+	if err != nil {
+		return nil, "", "", fmt.Errorf("Invalid credentials")
+	}
+	if !user.IsVerified {
+		return nil, "", "", fmt.Errorf("Account not verified")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+		return nil, "", "", fmt.Errorf("Invalid credentials")
+	}
+
+	userIDStr := fmt.Sprintf("%d", user.ID)
+
+	accessToken, err := u.IssueAccessToken(userIDStr, user.Role)
+	if err != nil {
+		return nil, "", "", err
+	}
+
+	refreshToken := uuid.NewString()
+	if err := u.refreshStore.StoreRefreshToken(ctx, refreshToken, userIDStr, refreshTokenTTL); err != nil {
+		return nil, "", "", err
+	}
+
+	userResponse := domain.ToUserResponse(user)
+	return &userResponse, accessToken, refreshToken, nil
+}
+
+func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string, error) {
+	userID, err := u.refreshStore.GetRefreshToken(ctx, refreshToken)
+	if err != nil {
+		return "", fmt.Errorf("invalid or expired refresh token")
+	}
+
+	user, err := u.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+
+	return u.IssueAccessToken(string(user.ID), user.Role)
+}
+
+func (u *authUsecase) Logout(ctx context.Context, refreshToken string) error {
+	return u.refreshStore.DeleteRefreshToken(ctx, refreshToken)
 }

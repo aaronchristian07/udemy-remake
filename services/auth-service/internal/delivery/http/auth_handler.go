@@ -1,6 +1,7 @@
 package http
 
 import (
+	"fmt"
 	"net/http"
 	"strings"
 
@@ -9,6 +10,9 @@ import (
 
 	"github.com/gin-gonic/gin"
 )
+
+// const refreshTokenMaxAge = 7 * 24 * 60 * 60
+const refreshTokenMaxAge = 45 // 45s for testing
 
 type AuthHandler struct {
 	authUsecase usecase.AuthUsecase
@@ -101,4 +105,53 @@ func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+}
+
+func (h *AuthHandler) Login(ctx *gin.Context) {
+	var req domain.LoginRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	user, accessToken, refreshToken, err := h.authUsecase.Login(ctx.Request.Context(), req.Identifier, req.Password)
+	if err != nil {
+		fmt.Printf("handler error: %s | %s\n", err, err.Error())
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+	ctx.SetCookie("refresh_token", refreshToken, refreshTokenMaxAge, "/", "", true, true)
+	ctx.JSON(http.StatusOK, gin.H{"access_token": accessToken, "user": user})
+}
+
+func (h *AuthHandler) Refresh(ctx *gin.Context) {
+	refreshToken, err := ctx.Cookie("refresh_token")
+	if err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+		return
+	}
+
+	accessToken, err := h.authUsecase.Refresh(ctx.Request.Context(), refreshToken)
+	if err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{"access_token": accessToken})
+}
+
+func (h *AuthHandler) Logout(ctx *gin.Context) {
+	refreshToken, err := ctx.Cookie("refresh_token")
+	if err != nil {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+		return
+	}
+
+	if err := h.authUsecase.Logout(ctx.Request.Context(), refreshToken); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.SetCookie("refresh_token", "", -1, "/", "", true, true)
+	ctx.JSON(http.StatusOK, gin.H{"message": "logged out"})
 }

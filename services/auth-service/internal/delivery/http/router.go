@@ -16,5 +16,8 @@ func RegisterRoutes(router *gin.Engine, authHandler *AuthHandler, tokenBlacklist
 		authGroup.POST("forgot-password", authHandler.SendOTPCode)
 		authGroup.POST("/reset-password/verify-otp", authHandler.VerifyPasswordResetCode)
 		authGroup.PATCH("/reset-password/change", middleware.ResetTokenMiddleware(cfg.JWTSecret, tokenBlacklist), authHandler.ResetPassword)
+		authGroup.POST("/login", authHandler.Login)
+		authGroup.POST("/refresh", authHandler.Refresh)
+		authGroup.POST("/logout", authHandler.Logout)
 	}
 }

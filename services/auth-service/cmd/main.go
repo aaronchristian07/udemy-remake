@@ -47,9 +47,10 @@ func main() {
 	userRepo := repository.NewUserRepository(db)
 	otpStore := cache.NewRedisOTPStore(client)
 	tokenBlacklist := cache.NewRedisTokenBlacklist(client)
+	refreshStore := cache.NewRedisRefreshStore(client)
 	smtpMailer := mailer.NewSMTPMailer(config.SMTPHost, smtpPortInt, config.SMTPUser, config.SMTPPass)
 
-	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, tokenBlacklist, smtpMailer, config)
+	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, config)
 	authHandler := http.NewAuthHandler(authUsecase)
 
 	router := gin.Default()

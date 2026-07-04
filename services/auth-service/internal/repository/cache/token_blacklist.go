@@ -3,8 +3,6 @@ package cache
 import (
 	"auth-service/internal/domain"
 	"context"
-	"fmt"
-	"log"
 	"time"
 
 	"github.com/redis/go-redis/v9"
@@ -15,11 +13,6 @@ type redisTokenBlacklist struct {
 }
 
 func NewRedisTokenBlacklist(client *redis.Client) domain.TokenBlacklist {
-	if client == nil {
-		log.Fatal("client is nil for new token blacklist")
-	} else {
-		fmt.Println("client exists for new token blacklist")
-	}
 	return &redisTokenBlacklist{redisBase{client}}
 }
 

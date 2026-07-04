@@ -10,7 +10,7 @@ type CreateUserRequest struct {
 	DateOfBirth     string `form:"date_of_birth" json:"date_of_birth" binding:"required"`
 }
 
-type LoginUserRequest struct {
+type LoginRequest struct {
 	Identifier string `form:"identifier" json:"identifier" binding:"required"`
 	Password   string `form:"password" json:"password" binding:"required"`
 }
