@@ -5,5 +5,5 @@ import (
 )
 
 type redisBase struct {
-	client *redis.Client
+	client redis.UniversalClient
 }

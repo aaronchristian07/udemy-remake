@@ -12,7 +12,7 @@ type redisTokenBlacklist struct {
 	redisBase
 }
 
-func NewRedisTokenBlacklist(client *redis.Client) domain.TokenBlacklist {
+func NewRedisTokenBlacklist(client redis.UniversalClient) domain.TokenBlacklist {
 	return &redisTokenBlacklist{redisBase{client}}
 }
 

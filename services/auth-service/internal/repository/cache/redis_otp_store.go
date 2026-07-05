@@ -13,7 +13,7 @@ type redisOTPStore struct {
 	redisBase
 }
 
-func NewRedisOTPStore(client *redis.Client) domain.OTPStore {
+func NewRedisOTPStore(client redis.UniversalClient) domain.OTPStore {
 	return &redisOTPStore{redisBase{client}}
 }
 

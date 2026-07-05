@@ -13,7 +13,7 @@ type redisRefreshStore struct {
 	redisBase
 }
 
-func NewRedisRefreshStore(client *redis.Client) domain.RefreshStore {
+func NewRedisRefreshStore(client redis.UniversalClient) domain.RefreshStore {
 	return &redisRefreshStore{redisBase{client}}
 }
 

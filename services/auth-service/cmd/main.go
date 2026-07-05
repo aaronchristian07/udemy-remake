@@ -1,8 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"strconv"
+	"strings"
 	"time"
 
 	"auth-service/internal/config"
@@ -27,7 +29,11 @@ func main() {
 		log.Fatalf("failed to convert SMTP_PORT to int: %s", err)
 	}
 
-	db, err := gorm.Open(postgres.Open(config.DBString))
+	// db, err := gorm.Open(postgres.Open(config.DBString))
+
+	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s",
+		config.DBHost, config.DBUser, config.DBPassword, config.DBName, config.DBPort)
+	db, err := gorm.Open(postgres.Open(dsn))
 	if err != nil {
 		log.Fatalf("failed to connect to database: %s", err)
 	}
@@ -35,8 +41,9 @@ func main() {
 		log.Fatalf("failed to run migrations: %s", err)
 	}
 
-	client := redis.NewClient(&redis.Options{
-		Addr:         config.RedisAddr,
+	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
+		Addrs:        strings.Split(config.RedisAddrs, ","),
+		Password:     config.RedisPass,
 		DialTimeout:  10 * time.Second,
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
@@ -45,9 +52,9 @@ func main() {
 	})
 
 	userRepo := repository.NewUserRepository(db)
-	otpStore := cache.NewRedisOTPStore(client)
-	tokenBlacklist := cache.NewRedisTokenBlacklist(client)
-	refreshStore := cache.NewRedisRefreshStore(client)
+	otpStore := cache.NewRedisOTPStore(clusterClient)
+	tokenBlacklist := cache.NewRedisTokenBlacklist(clusterClient)
+	refreshStore := cache.NewRedisRefreshStore(clusterClient)
 	smtpMailer := mailer.NewSMTPMailer(config.SMTPHost, smtpPortInt, config.SMTPUser, config.SMTPPass)
 
 	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, config)
@@ -55,5 +62,5 @@ func main() {
 
 	router := gin.Default()
 	http.RegisterRoutes(router, authHandler, tokenBlacklist, config)
-	router.Run(":8080")
+	router.Run(fmt.Sprintf(":%s", config.HTTPPort))
 }
