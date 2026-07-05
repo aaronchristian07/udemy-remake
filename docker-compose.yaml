@@ -86,14 +86,18 @@ services:
     image: redis:7.4
     profiles: [infra]
     command: >
-      sh -c "redis-server --cluster-enabled yes
+      sh -c "redis-server
+      --cluster-enabled yes
       --cluster-config-file nodes.conf
       --cluster-node-timeout 5000
       --appendonly yes
       --bind 0.0.0.0
       --protected-mode no
       --requirepass $$REDIS_PASS
-      --masterauth $$REDIS_PASS"
+      --masterauth $$REDIS_PASS
+      --cluster-announce-hostname redis-node-1
+      --cluster-announce-port 6379
+      --cluster-announce-bus-port 16379"
     environment:
       - REDIS_PASS=${REDIS_PASS}
     volumes:
@@ -105,14 +109,18 @@ services:
     image: redis:7.4
     profiles: [infra]
     command: >
-      sh -c "redis-server --cluster-enabled yes
+      sh -c "redis-server
+      --cluster-enabled yes
       --cluster-config-file nodes.conf
       --cluster-node-timeout 5000
       --appendonly yes
       --bind 0.0.0.0
       --protected-mode no
       --requirepass $$REDIS_PASS
-      --masterauth $$REDIS_PASS"
+      --masterauth $$REDIS_PASS
+      --cluster-announce-hostname redis-node-1
+      --cluster-announce-port 6379
+      --cluster-announce-bus-port 16379"
     environment:
       - REDIS_PASS=${REDIS_PASS}
     volumes:
@@ -124,14 +132,18 @@ services:
     image: redis:7.4
     profiles: [infra]
     command: >
-      sh -c "redis-server --cluster-enabled yes
+      sh -c "redis-server
+      --cluster-enabled yes
       --cluster-config-file nodes.conf
       --cluster-node-timeout 5000
       --appendonly yes
       --bind 0.0.0.0
       --protected-mode no
       --requirepass $$REDIS_PASS
-      --masterauth $$REDIS_PASS"
+      --masterauth $$REDIS_PASS
+      --cluster-announce-hostname redis-node-1
+      --cluster-announce-port 6379
+      --cluster-announce-bus-port 16379"
     environment:
       - REDIS_PASS=${REDIS_PASS}
     volumes:
@@ -143,14 +155,18 @@ services:
     image: redis:7.4
     profiles: [infra]
     command: >
-      sh -c "redis-server --cluster-enabled yes
+      sh -c "redis-server
+      --cluster-enabled yes
       --cluster-config-file nodes.conf
       --cluster-node-timeout 5000
       --appendonly yes
       --bind 0.0.0.0
       --protected-mode no
       --requirepass $$REDIS_PASS
-      --masterauth $$REDIS_PASS"
+      --masterauth $$REDIS_PASS
+      --cluster-announce-hostname redis-node-1
+      --cluster-announce-port 6379
+      --cluster-announce-bus-port 16379"
     environment:
       - REDIS_PASS=${REDIS_PASS}
     volumes:
@@ -162,14 +178,18 @@ services:
     image: redis:7.4
     profiles: [infra]
     command: >
-      sh -c "redis-server --cluster-enabled yes
+      sh -c "redis-server
+      --cluster-enabled yes
       --cluster-config-file nodes.conf
       --cluster-node-timeout 5000
       --appendonly yes
       --bind 0.0.0.0
       --protected-mode no
       --requirepass $$REDIS_PASS
-      --masterauth $$REDIS_PASS"
+      --masterauth $$REDIS_PASS
+      --cluster-announce-hostname redis-node-1
+      --cluster-announce-port 6379
+      --cluster-announce-bus-port 16379"
     environment:
       - REDIS_PASS=${REDIS_PASS}
     volumes:
@@ -181,18 +201,42 @@ services:
     image: redis:7.4
     profiles: [infra]
     command: >
-      sh -c "redis-server --cluster-enabled yes
+      sh -c "redis-server
+      --cluster-enabled yes
       --cluster-config-file nodes.conf
       --cluster-node-timeout 5000
       --appendonly yes
       --bind 0.0.0.0
       --protected-mode no
       --requirepass $$REDIS_PASS
-      --masterauth $$REDIS_PASS"
+      --masterauth $$REDIS_PASS
+      --cluster-announce-hostname redis-node-1
+      --cluster-announce-port 6379
+      --cluster-announce-bus-port 16379"
     environment:
       - REDIS_PASS=${REDIS_PASS}
     volumes:
       - redis-node-6-data:/data
+    networks:
+      - esdemy-net
+
+  redis-cluster-init:
+    image: redis:7.4
+    profiles: [infra]
+    depends_on:
+      - redis-node-1
+      - redis-node-2
+      - redis-node-3
+      - redis-node-4
+      - redis-node-5
+      - redis-node-6
+    command: >
+      sh -c "sleep 5 && redis-cli -a $$REDIS_PASS --cluster create
+      redis-node-1:6379 redis-node-2:6379 redis-node-3:6379
+      redis-node-4:6379 redis-node-5:6379 redis-node-6:6379
+      --cluster-replicas 1 --cluster-yes || true"
+    environment:
+      - REDIS_PASS=${REDIS_PASS}
     networks:
       - esdemy-net
 

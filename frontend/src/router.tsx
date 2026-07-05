@@ -25,6 +25,10 @@ const router = createBrowserRouter([
         element: <RegisterPage />
       },
       {
+        path: "verify-otp",
+        element: <VerifyOTPPage />
+      },
+      {
         path: "forgot-password",
         element: <ForgotPassword />
       },

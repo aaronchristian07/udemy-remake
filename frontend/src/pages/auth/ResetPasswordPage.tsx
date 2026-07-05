@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { Eye, EyeOff, ArrowLeft } from "react-feather";
 import { useNavigate } from "react-router";
+import { OTPType } from "../../types/authTypes";
 
 const ResetPasswordPage = () => {
     const navigate = useNavigate();
-        const [isVisible, setIsVisible] = useState(false);
+    const [email, setEmail] = useState("");
+    const [isVisible, setIsVisible] = useState(false);
+
+    const handleNavigate = () => {
+        navigate("/auth/reset-password/verify-otp", {
+            state: { email: email, purpose: OTPType.ResetPassword as OTPType }
+        })
+    }
 
     return (
         <div className="flex flex-col border border-white w-[40vw] h-[80vh] p-5">
@@ -28,7 +36,7 @@ const ResetPasswordPage = () => {
             <div className="h-2"></div>
             <button
                 className="rounded-md bg-white w-1/5 h-8 hover:bg-gray-400 transition-all duration-200 ease-in-out justify-self-end"
-                // onClick={() => navigate("/auth/reset-password/verify-otp")}
+                onClick={handleNavigate}
             >
                 <p className="text-black font-serif">Change</p>
             </button>

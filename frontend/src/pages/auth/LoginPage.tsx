@@ -24,7 +24,7 @@ const LoginPage = () => {
     }
 
     const handleInputs = (): boolean => {
-        if (identifier.length < 2 || identifier.length > 20) {
+        if (identifier.length < 5 || identifier.length > 20) {
             setError("Identifier must be between 2 to 20 characters")
             return false;
         }
@@ -52,8 +52,14 @@ const LoginPage = () => {
             if (response.data) {
                 navigate("/home")
             }
-        } catch (err) {
-            setError(`${err}`)
+        } catch (err: any) {
+            if (err.response && err.response.data) {
+                const msg = err.response.data.message || err.response.data.error || "An unexpected error occured."
+                setError(msg)
+            }
+            else {
+                setError(err.message || err.error || "Please try again.")
+            }
         } finally {
             setLoading(false)
         }

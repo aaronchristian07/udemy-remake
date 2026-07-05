@@ -100,10 +100,10 @@ func (u *authUsecase) SendVerificationCode(ctx context.Context, email string) er
 func (u *authUsecase) VerifyCode(ctx context.Context, email, inputCode string) error {
 	stored, err := u.otpStore.Get(ctx, email)
 	if err != nil {
-		return fmt.Errorf("otp not found or expired: %w", err)
+		return fmt.Errorf("OTP not found or has expired")
 	}
 	if stored != inputCode {
-		return fmt.Errorf("wrong verification code")
+		return fmt.Errorf("Wrong OTP")
 	}
 	if err := u.userRepo.MarkVerified(ctx, email); err != nil {
 		return err
@@ -114,7 +114,7 @@ func (u *authUsecase) VerifyCode(ctx context.Context, email, inputCode string) e
 func (u *authUsecase) VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error) {
 	err := (*u).VerifyCode(ctx, email, inputCode)
 	if err != nil {
-		return "", fmt.Errorf("otp not found or expired: %w", err)
+		return "", fmt.Errorf("OTP not found or has expired")
 	}
 
 	tokenString, err := (*u).CreatePasswordResetToken(email)
@@ -173,13 +173,16 @@ func (u *authUsecase) IssueAccessToken(userID, role string) (string, error) {
 func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error) {
 	user, err := u.userRepo.FindByEmailOrUsername(ctx, identifier)
 	if err != nil {
-		return nil, "", "", fmt.Errorf("Invalid credentials")
+		return nil, "", "", fmt.Errorf("Invalid credentials or user does not exist")
+	}
+	if user == nil {
+		return nil, "", "", fmt.Errorf("Invalid credentials or user does not exist")
 	}
 	if !user.IsVerified {
 		return nil, "", "", fmt.Errorf("Account not verified")
 	}
 	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
-		return nil, "", "", fmt.Errorf("Invalid credentials")
+		return nil, "", "", fmt.Errorf("Invalid credentials or user does not exist")
 	}
 
 	userIDStr := fmt.Sprintf("%d", user.ID)
