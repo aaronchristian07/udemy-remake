@@ -5,6 +5,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPassword from "./pages/ForgotPassword";
 import VerifyOTPPage from "./pages/auth/VerifyOTPPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import HomePage from "./pages/HomePage";
 
 const router = createBrowserRouter([
   {
@@ -36,7 +37,11 @@ const router = createBrowserRouter([
         element: <ResetPasswordPage />
       },
     ]
-  }
+  },
+  {
+    path: "home",
+    element: <HomePage />
+  },
 ]);
 
 export default router;
