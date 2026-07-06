@@ -4,6 +4,8 @@ import { useNavigate } from "react-router";
 import axios from "axios";
 import API_BASE_URL from "../../config/api";
 import type { LoginRequest } from "../../dto/authDto";
+import { parseApiError } from "../../util/errorHandling";
+import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -52,14 +54,8 @@ const LoginPage = () => {
             if (response.data) {
                 navigate("/home")
             }
-        } catch (err: any) {
-            if (err.response && err.response.data) {
-                const msg = err.response.data.message || err.response.data.error || "An unexpected error occured."
-                setError(msg)
-            }
-            else {
-                setError(err.message || err.error || "Please try again.")
-            }
+        } catch (err) {
+            setError(parseApiError(err))
         } finally {
             setLoading(false)
         }
@@ -90,25 +86,25 @@ const LoginPage = () => {
             </div>
             <div className="py-1"></div>
             <a
-                className="text-white text-sm font-serif cursor-pointer hover:text-gray-400 transition-colors duration-200 ease-in-out"
+                className="text-white text-sm font-serif active:scale-95 cursor-pointer hover:text-gray-400 transition-all duration-200 ease-in-out"
                 onClick={ () => navigate( "/auth/forgot-password" )}
             ><u>Forgot Password?</u></a>
 
             <div className="py-2"></div>
             <button
-                className="rounded-md bg-white w-9/10 h-8 shadow-lg shadow-gray-500 active:shadow-none hover:bg-gray-400 transition-all duration-200 ease-in-out"
+                className={BUTTON_THEMES["submit"]}
                 onClick={handleLogin}
             >
                 <p className="text-black font-serif">Login</p>
             </button>
             <div className="py-4"></div>
             <a
-                className="text-white font-serif cursor-pointer hover:text-gray-400 transition-colors duration-200 ease-in-out"
+                className="text-white font-serif active:scale-95 cursor-pointer hover:text-gray-400 transition-all duration-200 ease-in-out"
                 onClick={ () => navigate( "/auth/register" )}
             ><u>Newcomer? Sign in</u></a>
 
             {error != "" &&
-                <p className="mt-8 font-serif text-red-500 text-md">{error}</p>
+                <p className={ERROR_THEMES["text"]}>{error}</p>
             }
         </div>
     )

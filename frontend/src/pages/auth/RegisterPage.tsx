@@ -5,6 +5,7 @@ import type { RegisterRequest, User } from "../../dto/authDto";
 import axios from "axios";
 import API_BASE_URL from "../../config/api";
 import { OTPType } from "../../types/authTypes";
+import { parseApiError } from "../../util/errorHandling";
 
 const RegisterPage = () => {
     const navigate = useNavigate();
@@ -80,14 +81,8 @@ const RegisterPage = () => {
                     state: { email: email, purpose: OTPType.Register as OTPType }
                 })
             }
-        } catch (err: any) {
-            if (err.response && err.response.data) {
-                const msg = err.response.data.message || err.response.data.error || "An unexpected error occured."
-                setError(msg)
-            }
-            else {
-                setError(err.message || err.error || "Please try again.")
-            }
+        } catch (err) {
+            setError(parseApiError(err))
         } finally {
             setLoading(false)
         }
@@ -114,7 +109,7 @@ const RegisterPage = () => {
             <div className="py-2"></div>
             <input
                 type="date" name="birthday" id="birthday"
-                className="border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                className="font-serif border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
                 placeholder="Birthday"
                 value={birthday}
                 onChange={(e)=>setBirthday(e.target.value)}
@@ -161,7 +156,7 @@ const RegisterPage = () => {
             ><u>Joined already? Log in</u></a>
 
             {error != "" &&
-                <p className="mt-8 font-serif text-red-500 text-md">{error}</p>
+                <p className={ERROR_THEMES["text"]}>{error}</p>
             }
         </div>
     )
