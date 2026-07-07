@@ -1,11 +1,9 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "react-feather";
 import { useNavigate } from "react-router";
-import axios from "axios";
-import API_BASE_URL from "../../config/api";
 import type { LoginRequest } from "../../dto/authDto";
-import { parseApiError } from "../../util/errorHandling";
-import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
+import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../../util/styles";
+import { login } from "../../api/authApi";
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -26,8 +24,8 @@ const LoginPage = () => {
     }
 
     const handleInputs = (): boolean => {
-        if (identifier.length < 5 || identifier.length > 20) {
-            setError("Identifier must be between 2 to 20 characters")
+        if (identifier.length < 5 || identifier.length > 30) {
+            setError("Identifier must be between 5 to 30 characters")
             return false;
         }
         if (password.length < 5 || password.length > 20) {
@@ -41,24 +39,15 @@ const LoginPage = () => {
         if (loading) return;
         setLoading(true);
         
-        try {
-            if (!handleInputs()) return;
-            const req: LoginRequest = {
-                identifier: identifier,
-                password: password,
-            }
-            const response = await axios.post(
-                `${API_BASE_URL}/auth/login`,
-                req
-            )
-            if (response.data) {
-                navigate("/home")
-            }
-        } catch (err) {
-            setError(parseApiError(err))
-        } finally {
-            setLoading(false)
+        if (!handleInputs()) return;
+        const req: LoginRequest = {
+            identifier: identifier,
+            password: password,
         }
+        const response = await login({req: req, setError: setError});
+        if (response) navigate("/home")
+        
+        setLoading(false);
     }
 
     return (
@@ -66,7 +55,7 @@ const LoginPage = () => {
             <p className="text-white font-serif text-3xl m-5">Login</p>
             <input
                 type="text" name="identifier" id="identifier"
-                className="font-serif border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                className={INPUT_THEMES["text"]}
                 placeholder="Identifier or Email"
                 value={identifier}
                 onChange={(e)=>handleChangeIdentifier(e.target.value)}
@@ -75,7 +64,7 @@ const LoginPage = () => {
             <div className="border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10">
                 <input
                     type={isVisible ? "text" : "password"} name="password" id="password"
-                    className="font-serif h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:border-gray-500 focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                    className={INPUT_THEMES["text"]}
                     placeholder="Password"
                     value={password}
                     onChange={(e)=>handleChangePassword(e.target.value)}

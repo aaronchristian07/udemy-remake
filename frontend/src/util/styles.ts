@@ -8,3 +8,9 @@ export const BUTTON_THEMES = {
 export const ERROR_THEMES = {
     text: "mt-8 font-serif text-red-500 text-md"
 }
+
+export const INPUT_THEMES = { 
+    text: "font-serif border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transition-colors duration-300 ease-in-out",
+    password: "font-serif h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:border-gray-500 focus:outline focus:outline-gray-500 transition-colors duration-300 ease-in-out",
+    password_parent: "border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10"
+}

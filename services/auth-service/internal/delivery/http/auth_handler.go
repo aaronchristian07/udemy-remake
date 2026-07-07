@@ -35,9 +35,16 @@ func (h *AuthHandler) RegisterUser(ctx *gin.Context) {
 		return
 	}
 
+	accessToken, refreshToken, err := h.authUsecase.IssueAuthTokens(ctx.Request.Context(), fmt.Sprintf("%d", user.ID), user.Username, user.Role)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	ctx.SetCookie("refresh_token", refreshToken, refreshTokenMaxAge, "/", "", true, true)
 	ctx.JSON(http.StatusCreated, gin.H{
-		"message": "successfully created user, verification code sent",
-		"data":    domain.ToUserResponse(user),
+		"user":         domain.ToUserResponse(user),
+		"access_token": accessToken,
 	})
 }
 
@@ -77,9 +84,8 @@ func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
 		return
 	}
-	newPassword := form.NewPassword
 
-	email, exists := ctx.Get("email")
+	emailAny, exists := ctx.Get("email")
 	header := ctx.GetHeader("Authorization")
 	tokenString := strings.TrimPrefix(header, "Bearer ")
 
@@ -88,10 +94,29 @@ func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
 		return
 	}
 
-	if err := h.authUsecase.ResetPassword(ctx.Request.Context(), email.(string), newPassword, tokenString); err != nil {
+	email, ok := emailAny.(string)
+	if !ok {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": "email in context is not a valid string"})
+		return
+	}
+
+	if err := h.authUsecase.ResetPassword(ctx.Request.Context(), email, form.NewPassword, tokenString); err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
 	}
+
+	user, accessToken, refreshToken, err := h.authUsecase.Login(ctx.Request.Context(), email, form.NewPassword)
+	if err != nil {
+		fmt.Printf("handler error: %s | %s\n", err, err.Error())
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
+		return
+	}
+
+	ctx.SetCookie("refresh_token", refreshToken, refreshTokenMaxAge, "/", "", true, true)
+	ctx.JSON(http.StatusCreated, gin.H{
+		"user":         user,
+		"access_token": accessToken,
+	})
 }
 
 func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
@@ -105,6 +130,7 @@ func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
 		ctx.JSON(http.StatusBadRequest, gin.H{"message": err.Error()})
 		return
 	}
+	ctx.JSON(http.StatusAccepted, gin.H{"message": "email sent"})
 }
 
 func (h *AuthHandler) Login(ctx *gin.Context) {
@@ -121,7 +147,10 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 		return
 	}
 	ctx.SetCookie("refresh_token", refreshToken, refreshTokenMaxAge, "/", "", true, true)
-	ctx.JSON(http.StatusOK, gin.H{"access_token": accessToken, "user": user})
+	ctx.JSON(http.StatusCreated, gin.H{
+		"user":         user,
+		"access_token": accessToken,
+	})
 }
 
 func (h *AuthHandler) Refresh(ctx *gin.Context) {

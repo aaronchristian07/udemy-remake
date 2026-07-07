@@ -16,7 +16,8 @@
     "react-dom": "^19.2.7",
     "react-feather": "^2.0.10",
     "react-router": "^8.1.0",
-    "tailwindcss": "^4.3.2"
+    "tailwindcss": "^4.3.2",
+    "zustand": "^5.0.14"
   },
   "devDependencies": {
     "@babel/core": "^7.29.7",

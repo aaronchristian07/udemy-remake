@@ -14,12 +14,8 @@ export interface RegisterRequest {
 export interface User {
     id: number;
     username: string;
-    email: string;
     role: string;
-    dateOfBirth: string;
     profilePicture: string;
-    isVerified: boolean;
-    createdAt: Date;
 }
 
 export interface ResendOTPRequest {
@@ -29,4 +25,13 @@ export interface ResendOTPRequest {
 export interface VerifyOTPRequest {
     email: string;
     input_code: string;
+}
+
+export interface ResetPasswordRequest {
+    new_password: string;
+}
+
+export interface AuthResponse {
+    user: User;
+    accessToken: string;
 }

@@ -4,8 +4,9 @@ import { useLocation, useNavigate } from "react-router";
 import { parseApiError } from "../../util/errorHandling";
 import axios from "axios";
 import API_BASE_URL from "../../config/api";
-import type { ResetPasswordRequest } from "../../dto/authDto";
+import type { AuthResponse, ResetPasswordRequest } from "../../dto/authDto";
 import { ERROR_THEMES } from "../../util/styles";
+import { useAuthStore } from "../../stores/authStore";
 
 const ResetPasswordPage = () => {
     interface LocationState {
@@ -20,8 +21,7 @@ const ResetPasswordPage = () => {
     const [loading, setLoading] = useState(false);
     
     const locationState = useLocation().state as LocationState | null;
-    console.log("reset token:", locationState?.resetToken);
-
+    
     const handleInput = (input: string): string => {
         return input.slice(0, 30)
     }
@@ -45,7 +45,7 @@ const ResetPasswordPage = () => {
             const req: ResetPasswordRequest = {
                 new_password: password
             }
-            const response = await axios.patch(
+            const response = await axios.patch<AuthResponse>(
                 `${API_BASE_URL}/auth/reset-password/change`,
                 req,
                 {
@@ -55,7 +55,11 @@ const ResetPasswordPage = () => {
                 }
             )
             if (response.data) {
-                navigate("/home")
+                if (response.data) {
+                    useAuthStore.getState().setUser(response.data.user)
+                    useAuthStore.getState().setAccessToken(response.data.accessToken)
+                    navigate("/home")
+                }
             }
         } catch (err) {
             setError(parseApiError(err))

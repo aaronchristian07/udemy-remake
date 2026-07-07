@@ -27,6 +27,7 @@ type AuthUsecase interface {
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error
+	IssueAuthTokens(ctx context.Context, userID, username, role string) (string, string, error)
 	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
@@ -64,13 +65,15 @@ func (u *authUsecase) CreateUser(ctx context.Context, req *domain.CreateUserRequ
 		return nil, fmt.Errorf("failed to hash password: %w", err)
 	}
 
+	pfp := "/avatar.png"
 	newUser := &domain.User{
-		Username:    req.Username,
-		Email:       req.Email,
-		Password:    string(hash),
-		Role:        "user",
-		IsVerified:  false,
-		DateOfBirth: req.DateOfBirth,
+		Username:       req.Username,
+		Email:          req.Email,
+		Password:       string(hash),
+		Role:           "user",
+		IsVerified:     false,
+		DateOfBirth:    req.DateOfBirth,
+		ProfilePicture: &pfp,
 	}
 
 	if err := u.userRepo.CreateUser(ctx, newUser); err != nil {
@@ -159,12 +162,13 @@ func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword, tok
 	return nil
 }
 
-func (u *authUsecase) IssueAccessToken(userID, role string) (string, error) {
+func (u *authUsecase) IssueAccessToken(userID, username, role string) (string, error) {
 	claims := jwt.MapClaims{
-		"sub":  userID,
-		"role": role,
-		"jti":  uuid.NewString(),
-		"exp":  time.Now().Add(accessTokenTTL).Unix(),
+		"sub":      userID,
+		"username": username,
+		"role":     role,
+		"jti":      uuid.NewString(),
+		"exp":      time.Now().Add(accessTokenTTL).Unix(),
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString([]byte(u.cfg.JWTSecret))
@@ -187,18 +191,27 @@ func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*
 
 	userIDStr := fmt.Sprintf("%d", user.ID)
 
-	accessToken, err := u.IssueAccessToken(userIDStr, user.Role)
+	accessToken, refreshToken, err := u.IssueAuthTokens(ctx, userIDStr, user.Username, user.Role)
 	if err != nil {
-		return nil, "", "", err
-	}
-
-	refreshToken := uuid.NewString()
-	if err := u.refreshStore.StoreRefreshToken(ctx, refreshToken, userIDStr, refreshTokenTTL); err != nil {
 		return nil, "", "", err
 	}
 
 	userResponse := domain.ToUserResponse(user)
 	return &userResponse, accessToken, refreshToken, nil
+}
+
+func (u *authUsecase) IssueAuthTokens(ctx context.Context, userID, username, role string) (string, string, error) {
+	accessToken, err := u.IssueAccessToken(userID, username, role)
+	if err != nil {
+		return "", "", err
+	}
+
+	refreshToken := uuid.NewString()
+	if err := u.refreshStore.StoreRefreshToken(ctx, refreshToken, userID, refreshTokenTTL); err != nil {
+		return "", "", err
+	}
+
+	return accessToken, refreshToken, nil
 }
 
 func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string, error) {
@@ -212,7 +225,7 @@ func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string,
 		return "", err
 	}
 
-	return u.IssueAccessToken(string(user.ID), user.Role)
+	return u.IssueAccessToken(string(user.ID), user.Username, user.Role)
 }
 
 func (u *authUsecase) Logout(ctx context.Context, refreshToken string) error {

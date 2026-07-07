@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Eye, EyeOff } from "react-feather";
 import { useNavigate } from "react-router"
-import type { RegisterRequest, User } from "../../dto/authDto";
+import type { AuthResponse, RegisterRequest } from "../../dto/authDto";
 import axios from "axios";
 import API_BASE_URL from "../../config/api";
 import { OTPType } from "../../types/authTypes";
 import { parseApiError } from "../../util/errorHandling";
+import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../../util/styles";
+import { useAuthStore } from "../../stores/authStore";
 
 const RegisterPage = () => {
     const navigate = useNavigate();
@@ -63,20 +65,20 @@ const RegisterPage = () => {
         
         try {
             if (!handleInputs()) return;
-            const req: RegisterRequest = {
+        const req: RegisterRequest = {
                 username: username,
                 email: email,
                 password: password,
                 confirm_password: password,
                 date_of_birth: birthday,
             }
-            console.log("request:", req)
-            const response = await axios.post<User>(
+            const response = await axios.post<AuthResponse>(
                 `${API_BASE_URL}/auth/register`,
                 req
             )
             if (response.data) {
-                console.log(response.data)
+                useAuthStore.getState().setUser(response.data.user)
+                useAuthStore.getState().setAccessToken(response.data.accessToken)
                 navigate("/auth/verify-otp", {
                     state: { email: email, purpose: OTPType.Register as OTPType }
                 })
@@ -93,7 +95,7 @@ const RegisterPage = () => {
             <p className="text-white font-serif text-3xl m-5">Register</p>
             <input
                 type="text" name="username" id="username"
-                className="border border-gray-500 rounded-md h-8 placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                className={INPUT_THEMES["text"]}
                 placeholder="Username"
                 value={username}
                 onChange={(e)=>handleChangeUsername(e.target.value)}
@@ -101,7 +103,7 @@ const RegisterPage = () => {
             <div className="py-2"></div>
             <input
                 type="text" name="email" id="email"
-                className="border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                className={INPUT_THEMES["text"]}
                 placeholder="Email"
                 value={email}
                 onChange={(e)=>handleChangeEmail(e.target.value)}
@@ -109,34 +111,34 @@ const RegisterPage = () => {
             <div className="py-2"></div>
             <input
                 type="date" name="birthday" id="birthday"
-                className="font-serif border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                className={INPUT_THEMES["text"]}
                 placeholder="Birthday"
                 value={birthday}
                 onChange={(e)=>setBirthday(e.target.value)}
                 />
             <div className="py-2"></div>
-            <div className="border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10">
+            <div className={INPUT_THEMES["password_parent"]}>
                 <input
                     type={isVisible ? "text" : "password"} name="password" id="password"
-                    className="h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:border-gray-500 focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                    className={INPUT_THEMES["password"]}
                     placeholder="Password"
                     value={password}
                     onChange={(e)=>handleChangePassword(e.target.value)}
                     />
-                <button type="button" onClick={() => setIsVisible(!isVisible)} className="text-white">
+                <button type="button" onClick={() => setIsVisible(!isVisible)} className={BUTTON_THEMES["icon"]}>
                     {isVisible ? <Eye size={20} /> : <EyeOff size={20}/>}
                 </button>
             </div>
             <div className="py-2"></div>
-            <div className="border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10">
+            <div className={INPUT_THEMES["password_parent"]}>
                 <input
                     type={isVisible ? "text" : "password"} name="password" id="password"
-                    className="h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:border-gray-500 focus:outline focus:outline-gray-500 transit5on-colors duration-300 ease-in-out"
+                    className={INPUT_THEMES["password"]}
                     placeholder="Confirm Password"
                     value={confirmPassword}
                     onChange={(e)=>handleChangeConfirmPassword(e.target.value)}
                 />
-                <button type="button" onClick={() => setIsVisible(!isVisible)} className="text-white">
+                <button type="button" onClick={() => setIsVisible(!isVisible)} className={BUTTON_THEMES["icon"]}>
                     {isVisible ? <Eye size={20} /> : <EyeOff size={20}/>}
                 </button>
             </div>

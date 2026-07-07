@@ -14,7 +14,7 @@ func JWTMiddleware(secret string, blacklist domain.TokenBlacklist) gin.HandlerFu
 	return func(ctx *gin.Context) {
 		header := ctx.GetHeader("Authorization")
 		if !strings.HasPrefix(header, "Bearer ") {
-			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing token"})
+			ctx.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized. Please verify a new OTP."})
 			return
 		}
 

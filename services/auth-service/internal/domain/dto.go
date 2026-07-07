@@ -1,7 +1,5 @@
 package domain
 
-import "time"
-
 type CreateUserRequest struct {
 	Username        string `form:"username" json:"username" binding:"required"`
 	Email           string `form:"email" json:"email" binding:"required,email"`
@@ -34,25 +32,17 @@ type AuthResponse struct {
 }
 
 type UserResponse struct {
-	ID          int32     `json:"id"`
-	Username    string    `json:"username"`
-	Email       string    `json:"email"`
-	Role        string    `json:"role"`
-	DateOfBirth string    `json:"date_of_birth"`
-	ProfilePic  *string   `json:"profile_pic"`
-	IsVerified  bool      `json:"is_verified"`
-	CreatedAt   time.Time `json:"created_at"`
+	ID         int32   `json:"id"`
+	Username   string  `json:"username"`
+	Role       string  `json:"role"`
+	ProfilePic *string `json:"profile_pic"`
 }
 
 func ToUserResponse(u *User) UserResponse {
 	return UserResponse{
-		ID:          u.ID,
-		Username:    u.Username,
-		Email:       u.Email,
-		Role:        u.Role,
-		DateOfBirth: u.DateOfBirth,
-		ProfilePic:  u.ProfilePicture,
-		IsVerified:  u.IsVerified,
-		CreatedAt:   u.CreatedAt,
+		ID:         u.ID,
+		Username:   u.Username,
+		Role:       u.Role,
+		ProfilePic: u.ProfilePicture,
 	}
 }
