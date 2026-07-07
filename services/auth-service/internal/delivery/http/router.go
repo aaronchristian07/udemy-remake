@@ -4,11 +4,12 @@ import (
 	"auth-service/internal/config"
 	"auth-service/internal/delivery/http/middleware"
 	"auth-service/internal/domain"
+	"auth-service/internal/usecase"
 
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterRoutes(router *gin.Engine, authHandler *AuthHandler, tokenBlacklist domain.TokenBlacklist, cfg config.Config) {
+func RegisterRoutes(router *gin.Engine, _ *usecase.AuthUsecase, authHandler *AuthHandler, tokenBlacklist domain.TokenBlacklist, cfg config.Config) {
 	authGroup := router.Group("/auth")
 	{
 		authGroup.POST("/register", authHandler.RegisterUser)

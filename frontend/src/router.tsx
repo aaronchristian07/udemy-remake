@@ -6,6 +6,8 @@ import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyOTPPage from "./pages/auth/VerifyOTPPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import HomePage from "./pages/HomePage";
+import ProtectedRoute from "./components/ProtectedRoute";
+import { Layout } from "react-feather";
 
 const router = createBrowserRouter([
   {
@@ -43,8 +45,18 @@ const router = createBrowserRouter([
     ]
   },
   {
-    path: "home",
-    element: <HomePage />
+    element: <ProtectedRoute />,
+    children: [
+      {
+        element: <Layout />,
+        children: [
+          {
+            path: "home",
+            element: <HomePage />
+          },
+        ]
+      },
+    ]
   },
 ]);
 

@@ -1,11 +1,11 @@
 syntax = "proto3";
 
 package auth;
-option go_package = "github.com/acad600-tpa/web-ao-261/proto/auth;authpb";
+option go_package = "github.com/acad600-tpa/web-ao-261/services/auth-service/internal/pb;authpb";
 
 service AuthService {
   rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
-  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  rpc FindUserByID(GetUserRequest) returns (GetUserResponse);
 }
 
 message ValidateTokenRequest {
@@ -26,7 +26,6 @@ message GetUserRequest {
 message GetUserResponse {
   string user_id         = 1;
   string username        = 2;
-  string email           = 3;
-  string role            = 4;
-  string profile_picture = 5;
+  string role            = 3;
+  string profile_picture = 4;
 }

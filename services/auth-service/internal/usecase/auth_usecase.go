@@ -24,11 +24,13 @@ const accessTokenTTL = 15 * time.Second  // 15s lifetime for testing
 const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
 
 type AuthUsecase interface {
+	FindUserById(ctx context.Context, userID string) (*domain.UserResponse, error)
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error
 	IssueAuthTokens(ctx context.Context, userID, username, role string) (string, string, error)
 	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
+	ValidateToken(ctx context.Context, accessToken string) (bool, string, string, string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
@@ -174,6 +176,18 @@ func (u *authUsecase) IssueAccessToken(userID, username, role string) (string, e
 	return token.SignedString([]byte(u.cfg.JWTSecret))
 }
 
+func (u *authUsecase) FindUserById(ctx context.Context, userID string) (*domain.UserResponse, error) {
+	user, err := u.userRepo.FindByID(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	if user == nil {
+		return nil, fmt.Errorf("Null user")
+	}
+	userResponse := domain.ToUserResponse(user)
+	return &userResponse, nil
+}
+
 func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error) {
 	user, err := u.userRepo.FindByEmailOrUsername(ctx, identifier)
 	if err != nil {
@@ -198,6 +212,33 @@ func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*
 
 	userResponse := domain.ToUserResponse(user)
 	return &userResponse, accessToken, refreshToken, nil
+}
+
+func (u *authUsecase) ValidateToken(ctx context.Context, accessToken string) (bool, string, string, string, error) {
+	claims := jwt.MapClaims{}
+
+	token, err := jwt.ParseWithClaims(accessToken, &claims, func(t *jwt.Token) (interface{}, error) {
+		if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+			return nil, fmt.Errorf("unexpected signing method")
+		}
+		return []byte(u.cfg.JWTSecret), nil
+	})
+	if err != nil || !token.Valid {
+		return false, "", "", "", err
+	}
+
+	isBlacklisted, err := u.tokenBlacklist.IsBlacklisted(ctx, accessToken)
+	if err != nil {
+		return false, "", "", "", err
+	}
+	if isBlacklisted {
+		return false, "", "", "", fmt.Errorf("token revoked")
+	}
+
+	userID := claims["sub"].(string)
+	role := claims["role"].(string)
+	jti := claims["jti"].(string)
+	return true, userID, role, jti, nil
 }
 
 func (u *authUsecase) IssueAuthTokens(ctx context.Context, userID, username, role string) (string, string, error) {

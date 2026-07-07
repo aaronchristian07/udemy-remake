@@ -61,6 +61,6 @@ func main() {
 	authHandler := http.NewAuthHandler(authUsecase)
 
 	router := gin.Default()
-	http.RegisterRoutes(router, authHandler, tokenBlacklist, config)
+	http.RegisterRoutes(router, &authUsecase, authHandler, tokenBlacklist, config)
 	router.Run(fmt.Sprintf(":%s", config.HTTPPort))
 }
