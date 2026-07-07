@@ -1,5 +1,3 @@
-version: "3.9"
-
 networks:
   esdemy-net:
     driver: bridge
@@ -331,13 +329,14 @@ services:
       context: ./services/auth-service
       target: dev
     profiles: [infra]
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./services/auth-service:/app
     env_file:
       - .env
       - ./services/auth-service/.env
+    ports:
+      - "${AUTH_SERVICE_PORT}:${AUTH_SERVICE_PORT}"
+      - "${GRPC_PORT}:${GRPC_PORT}"
+    volumes:
+      - ./services/auth-service:/app
     depends_on:
       postgres-master:
         condition: service_healthy

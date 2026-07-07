@@ -6,8 +6,8 @@ import (
 	"math/rand"
 	"time"
 
-	"auth-service/internal/config"
-	"auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
 	jwt "github.com/golang-jwt/jwt/v5"
 
@@ -18,10 +18,11 @@ import (
 const otpTTLSeconds = 120
 const tokenBlacklistTTL = 300
 
-// const accessTokenTTL = 15 * time.Minute
-// const refreshTokenTTL = 7 * 24 * time.Hour
-const accessTokenTTL = 15 * time.Second  // 15s lifetime for testing
-const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
+const accessTokenTTL = 15 * time.Minute
+const refreshTokenTTL = 7 * 24 * time.Hour
+
+// const accessTokenTTL = 15 * time.Second  // 15s lifetime for testing
+// const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
 
 type AuthUsecase interface {
 	FindUserById(ctx context.Context, userID string) (*domain.UserResponse, error)
@@ -238,6 +239,7 @@ func (u *authUsecase) ValidateToken(ctx context.Context, accessToken string) (bo
 	userID := claims["sub"].(string)
 	role := claims["role"].(string)
 	jti := claims["jti"].(string)
+
 	return true, userID, role, jti, nil
 }
 

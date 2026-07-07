@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
-	pb "auth-service/internal/pb"
+	pb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb"
 )
 
 type AuthServer struct {
@@ -23,6 +23,7 @@ func (s *AuthServer) ValidateToken(ctx context.Context, req *pb.ValidateTokenReq
 	if err != nil {
 		return &pb.ValidateTokenResponse{Valid: false}, nil
 	}
+
 	return &pb.ValidateTokenResponse{
 		Valid:  valid,
 		UserId: userID,

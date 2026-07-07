@@ -5,14 +5,15 @@ import (
 	"net/http"
 	"strings"
 
-	"auth-service/internal/domain"
-	"auth-service/internal/usecase"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
 
 	"github.com/gin-gonic/gin"
 )
 
-// const refreshTokenMaxAge = 7 * 24 * 60 * 60
-const refreshTokenMaxAge = 45 // 45s for testing
+const refreshTokenMaxAge = 7 * 24 * 60 * 60
+
+// const refreshTokenMaxAge = 45 // 45s for testing
 
 type AuthHandler struct {
 	authUsecase usecase.AuthUsecase

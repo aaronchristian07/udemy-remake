@@ -3,7 +3,7 @@ package mailer
 import (
 	"fmt"
 
-	"auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
 	"gopkg.in/gomail.v2"
 )

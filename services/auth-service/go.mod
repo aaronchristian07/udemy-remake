@@ -1,8 +1,6 @@
-module auth-service
+module github.com/Acad600-TPA/WEB-AO-261/services/auth-service
 
 go 1.26.4
-
-replace github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain => .\services\auth-service\internal\domain
 
 require gorm.io/gorm v1.31.2
 
@@ -56,6 +54,3 @@ require (
 	gopkg.in/gomail.v2 v2.0.0-20160411212932-81ebce5c23df // indirect
 	gorm.io/driver/postgres v1.6.0 // indirect
 )
-
-// replace github.com/acad600-tpa/web-ao-261/services/auth-service/internal/domain => ./internal/domain
-// import "auth-service/internal/domain"

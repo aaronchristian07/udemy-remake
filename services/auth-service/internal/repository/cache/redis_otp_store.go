@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
 	"github.com/redis/go-redis/v9"
 )

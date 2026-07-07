@@ -1,10 +1,10 @@
 package http
 
 import (
-	"auth-service/internal/config"
-	"auth-service/internal/delivery/http/middleware"
-	"auth-service/internal/domain"
-	"auth-service/internal/usecase"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/http/middleware"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
 
 	"github.com/gin-gonic/gin"
 )

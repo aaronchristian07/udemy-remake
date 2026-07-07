@@ -5,7 +5,7 @@ import (
 	"errors"
 	"fmt"
 
-	"auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
 	"gorm.io/gorm"
 )

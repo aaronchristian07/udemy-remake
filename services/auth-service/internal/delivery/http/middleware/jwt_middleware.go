@@ -1,10 +1,11 @@
 package middleware
 
 import (
-	"auth-service/internal/domain"
-	"auth-service/internal/usecase"
 	"net/http"
 	"strings"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
 
 	"github.com/gin-gonic/gin"
 )

@@ -7,13 +7,15 @@ import (
 	"strings"
 	"time"
 
-	"auth-service/internal/config"
-	"auth-service/internal/delivery/http"
-	"auth-service/internal/domain"
-	"auth-service/internal/mailer"
-	"auth-service/internal/repository/cache"
-	repository "auth-service/internal/repository/user"
-	"auth-service/internal/usecase"
+	repository "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/user"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/grpc"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/http"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/mailer"
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/cache"
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
@@ -62,5 +64,10 @@ func main() {
 
 	router := gin.Default()
 	http.RegisterRoutes(router, &authUsecase, authHandler, tokenBlacklist, config)
-	router.Run(fmt.Sprintf(":%s", config.HTTPPort))
+
+	go grpc.StartGRPCServer(authUsecase, config.GRPCPort)
+
+	if err := router.Run("0.0.0.0:" + config.HTTPPort); err != nil {
+		log.Fatalf("HTTP failed to serve: %v", err)
+	}
 }

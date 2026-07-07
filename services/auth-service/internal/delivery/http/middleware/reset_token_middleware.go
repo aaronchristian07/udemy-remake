@@ -1,10 +1,11 @@
 package middleware
 
 import (
-	"auth-service/internal/domain"
 	"fmt"
 	"net/http"
 	"strings"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
 	"github.com/gin-gonic/gin"
 	"github.com/golang-jwt/jwt/v5"
