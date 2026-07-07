@@ -5,6 +5,8 @@ import { useState, useMemo } from "react";
 import axios from "axios";
 import type { ResendOTPRequest, VerifyOTPRequest } from "../../dto/authDto";
 import API_BASE_URL from "../../config/api";
+import { parseApiError } from "../../util/errorHandling";
+import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
 
 interface LocationState {
     email: string;
@@ -45,7 +47,9 @@ const VerifyOTPPage = () => {
                     valid: true,
                     showBackButton: true,
                     endpoint: "/auth/reset-password/verify-otp",
-                    onSuccess: () => navigate("/reset-password/change", { state: { email }, replace: true }),
+                    onSuccess: (resetToken: string) => navigate("/auth/reset-password/change", {
+                        state: { email: email, resetToken: resetToken }, replace: true }
+                    ),
                 };
             default:
                 return {
@@ -72,14 +76,8 @@ const VerifyOTPPage = () => {
         try {
             const req: ResendOTPRequest = { email: email };
             await axios.post(`${API_BASE_URL}/auth/forgot-password`, req);
-        } catch (err: any) {
-            if (err.response && err.response.data) {
-                const msg = err.response.data.message || err.response.data.error || "An unexpected error occured."
-                setError(msg)
-            }
-            else {
-                setError(err.message || err.error || "Please try again.")
-            }
+        } catch (err) {
+            setError(parseApiError(err))
         } finally {
             setLoading(false);
         }
@@ -91,8 +89,13 @@ const VerifyOTPPage = () => {
         setLoading(true);
         try {
             const req: VerifyOTPRequest = { email: email, input_code: code };
-            await axios.post(`${API_BASE_URL}${otpMeta.endpoint}`, req);
-            otpMeta.onSuccess();
+            const response = await axios.post(`${API_BASE_URL}${otpMeta.endpoint}`, req);
+            let resetToken: string = "";
+            if (response.data) {
+                console.log(response.data)
+                resetToken = response.data.reset_token;
+            }
+            otpMeta.onSuccess(resetToken);
         } catch (err: any) {
             if (err.response && err.response.data) {
                 const msg = err.response.data.message || err.response.data.error || "An unexpected error occured."
@@ -142,7 +145,7 @@ const VerifyOTPPage = () => {
                     maxLength={6}
                 />
                 <button
-                    className="rounded-md bg-white w-1/5 h-8 hover:bg-gray-400 transition-all duration-200 ease-in-out justify-self-end disabled:bg-gray-400"
+                    className={BUTTON_THEMES["confirm"]}
                     onClick={handleVerifyOTP}
                     disabled={!isSubmittable}
                 >
@@ -154,7 +157,7 @@ const VerifyOTPPage = () => {
                     onClick={resendOtp}
                 ><u>Didn't receive an email? Resend OTP</u></a>
                 {error != "" &&
-                    <p className="mt-8 font-serif text-red-500 text-md">{error}</p>
+                    <p className={ERROR_THEMES["text"]}>{error}</p>
                 }
             </div>
             
