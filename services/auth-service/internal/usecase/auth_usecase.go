@@ -3,7 +3,9 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"log"
 	"math/rand"
+	"strconv"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
@@ -25,7 +27,7 @@ const refreshTokenTTL = 7 * 24 * time.Hour
 // const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
 
 type AuthUsecase interface {
-	FindUserById(ctx context.Context, userID string) (*domain.UserResponse, error)
+	FindUserById(ctx context.Context, userID int64) (*domain.UserResponse, error)
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error
@@ -177,7 +179,7 @@ func (u *authUsecase) IssueAccessToken(userID, username, role string) (string, e
 	return token.SignedString([]byte(u.cfg.JWTSecret))
 }
 
-func (u *authUsecase) FindUserById(ctx context.Context, userID string) (*domain.UserResponse, error) {
+func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.UserResponse, error) {
 	user, err := u.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -263,12 +265,17 @@ func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string,
 		return "", fmt.Errorf("invalid or expired refresh token")
 	}
 
-	user, err := u.userRepo.FindByID(ctx, userID)
+	userIDInt, err := strconv.ParseInt(userID, 10, 64)
+	if err != nil {
+		log.Fatalf("failed to convert userID to int: %s", err)
+	}
+
+	user, err := u.userRepo.FindByID(ctx, userIDInt)
 	if err != nil {
 		return "", err
 	}
 
-	return u.IssueAccessToken(string(user.ID), user.Username, user.Role)
+	return u.IssueAccessToken(fmt.Sprintf("%s", user.ID), user.Username, user.Role)
 }
 
 func (u *authUsecase) Logout(ctx context.Context, refreshToken string) error {

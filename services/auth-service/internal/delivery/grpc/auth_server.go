@@ -2,7 +2,8 @@ package grpc
 
 import (
 	"context"
-	"fmt"
+	"log"
+	"strconv"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
@@ -24,9 +25,14 @@ func (s *AuthServer) ValidateToken(ctx context.Context, req *pb.ValidateTokenReq
 		return &pb.ValidateTokenResponse{Valid: false}, nil
 	}
 
+	userIDInt, err := strconv.ParseInt(userID, 10, 64)
+	if err != nil {
+		log.Fatalf("failed to convert userID to int: %s", err)
+	}
+
 	return &pb.ValidateTokenResponse{
 		Valid:  valid,
-		UserId: userID,
+		UserId: userIDInt,
 		Role:   role,
 		Jti:    jti,
 	}, nil
@@ -37,9 +43,9 @@ func (s *AuthServer) GetUser(ctx context.Context, req *pb.GetUserRequest) (*pb.G
 	if err != nil {
 		return nil, err
 	}
-	userIDStr := fmt.Sprintf("%d", user.ID)
+
 	return &pb.GetUserResponse{
-		UserId:         userIDStr,
+		UserId:         user.ID,
 		Username:       user.Username,
 		Role:           user.Role,
 		ProfilePicture: *user.ProfilePic,

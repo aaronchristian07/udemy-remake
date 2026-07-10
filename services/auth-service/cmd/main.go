@@ -63,7 +63,7 @@ func main() {
 	authHandler := http.NewAuthHandler(authUsecase)
 
 	router := gin.Default()
-	http.RegisterRoutes(router, &authUsecase, authHandler, tokenBlacklist, config)
+	http.RegisterRoutes(router, authUsecase, authHandler, tokenBlacklist, config)
 
 	go grpc.StartGRPCServer(authUsecase, config.GRPCPort)
 

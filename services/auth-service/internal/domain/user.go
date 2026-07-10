@@ -3,7 +3,7 @@ package domain
 import "time"
 
 type User struct {
-	ID             int32  `gorm:"primaryKey;not null;autoIncrement"`
+	ID             int64  `gorm:"primaryKey;not null;autoIncrement"`
 	Username       string `gorm:"unique;not null"`
 	Email          string `gorm:"unique;not null"`
 	Password       string `gorm:"not null"`

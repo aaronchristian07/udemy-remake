@@ -39,7 +39,7 @@ func (r *userRepository) FindByEmailOrUsername(ctx context.Context, identifier s
 	return &user, nil
 }
 
-func (r *userRepository) FindByID(ctx context.Context, id string) (*domain.User, error) {
+func (r *userRepository) FindByID(ctx context.Context, id int64) (*domain.User, error) {
 	var user domain.User
 	err := r.db.WithContext(ctx).First(&user, "id = ?", id).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {

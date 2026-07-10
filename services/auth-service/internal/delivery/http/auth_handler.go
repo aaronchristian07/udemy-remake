@@ -49,6 +49,28 @@ func (h *AuthHandler) RegisterUser(ctx *gin.Context) {
 	})
 }
 
+func (h *AuthHandler) FindUserById(ctx *gin.Context) {
+	var form domain.FindUserRequest
+	if err := ctx.ShouldBindJSON(&form); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": fmt.Sprintf("invalid request body - %s", err)})
+		return
+	}
+
+	user, err := h.authUsecase.FindUserById(ctx.Request.Context(), form.UserID)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+	if user == nil {
+		ctx.JSON(http.StatusNotFound, gin.H{"message": "null user"})
+		return
+	}
+
+	ctx.JSON(http.StatusFound, gin.H{
+		"user": user,
+	})
+}
+
 func (h *AuthHandler) VerifyCode(ctx *gin.Context) {
 	var form domain.VerifyUserRequest
 	if err := ctx.ShouldBindJSON(&form); err != nil {

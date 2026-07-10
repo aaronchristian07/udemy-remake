@@ -13,6 +13,10 @@ type LoginRequest struct {
 	Password   string `form:"password" json:"password" binding:"required"`
 }
 
+type FindUserRequest struct {
+	UserID int64 `json:"user_id"`
+}
+
 type VerifyUserRequest struct {
 	Email     string `form:"email" json:"email" binding:"required,email"`
 	InputCode string `form:"input_code" json:"input_code" binding:"required,len=6"`
@@ -32,11 +36,19 @@ type AuthResponse struct {
 }
 
 type UserResponse struct {
-	ID         int32   `json:"id"`
+	ID         int64   `json:"id"`
 	Username   string  `json:"username"`
 	Role       string  `json:"role"`
 	ProfilePic *string `json:"profile_pic"`
 }
+
+// type UserProfile struct {
+// 	ID          int64   `json:"id"`
+// 	Username    string  `json:"username"`
+// 	Role        string  `json:"role"`
+// 	ProfilePic  *string `json:"profile_pic"`
+// 	DateOfBirth string  `json:"date_of_birth"`
+// }
 
 func ToUserResponse(u *User) UserResponse {
 	return UserResponse{
@@ -46,3 +58,13 @@ func ToUserResponse(u *User) UserResponse {
 		ProfilePic: u.ProfilePicture,
 	}
 }
+
+// func ToUserProfile(u *User) UserProfile {
+// 	return UserProfile{
+// 		ID:          u.ID,
+// 		Username:    u.Username,
+// 		Role:        u.Role,
+// 		ProfilePic:  u.ProfilePicture,
+// 		DateOfBirth: u.DateOfBirth,
+// 	}
+// }

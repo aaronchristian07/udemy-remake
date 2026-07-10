@@ -14,17 +14,17 @@ message ValidateTokenRequest {
 
 message ValidateTokenResponse {
   bool   valid    = 1;
-  string user_id  = 2;
+  int64  user_id  = 2;
   string role     = 3;
   string jti      = 4;
 }
 
 message GetUserRequest {
-  string user_id = 1;
+  int64 user_id = 1;
 }
 
 message GetUserResponse {
-  string user_id         = 1;
+  int64  user_id         = 1;
   string username        = 2;
   string role            = 3;
   string profile_picture = 4;
