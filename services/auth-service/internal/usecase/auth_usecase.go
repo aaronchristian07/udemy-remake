@@ -35,6 +35,7 @@ type AuthUsecase interface {
 	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
 	ValidateToken(ctx context.Context, accessToken string) (bool, string, string, string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
+	ChangePassword(ctx context.Context, email, newPassword string) error
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken string) error
@@ -148,6 +149,19 @@ func (u *authUsecase) CreatePasswordResetToken(email string) (string, error) {
 	}
 
 	return tokenString, nil
+}
+
+func (u *authUsecase) ChangePassword(ctx context.Context, email, newPassword string) error {
+	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return fmt.Errorf("failed to hash password: %w", err)
+	}
+
+	if err := u.userRepo.UpdatePassword(ctx, email, string(hash)); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword, tokenString string) error {
@@ -275,7 +289,7 @@ func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string,
 		return "", err
 	}
 
-	return u.IssueAccessToken(fmt.Sprintf("%s", user.ID), user.Username, user.Role)
+	return u.IssueAccessToken(fmt.Sprintf("%d", user.ID), user.Username, user.Role)
 }
 
 func (u *authUsecase) Logout(ctx context.Context, refreshToken string) error {

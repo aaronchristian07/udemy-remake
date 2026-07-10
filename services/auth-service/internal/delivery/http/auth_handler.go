@@ -149,6 +149,23 @@ func (h *AuthHandler) ResetPassword(ctx *gin.Context) {
 	})
 }
 
+func (h *AuthHandler) ChangePassword(ctx *gin.Context) {
+	var form domain.ChangePasswordRequest
+	if err := ctx.ShouldBindJSON(&form); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
+		return
+	}
+
+	if err := h.authUsecase.ChangePassword(ctx.Request.Context(), form.Email, form.NewPassword); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusCreated, gin.H{
+		"message": "password changed successfully",
+	})
+}
+
 func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
 	var form domain.SendOTPRequest
 	if err := ctx.ShouldBindJSON(&form); err != nil {

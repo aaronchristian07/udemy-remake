@@ -13,6 +13,7 @@ type AuthUsecase interface {
 	VerifyOTPAndIssueToken(ctx context.Context, email, inputCode string) (string, error)
 	ValidateToken(ctx context.Context, accessToken string) (bool, string, string, string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
+	ChangePassword(ctx context.Context, email, newPassword string) error
 	Login(ctx context.Context, identifier, password string) (*UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken string) error

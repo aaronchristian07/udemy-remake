@@ -26,6 +26,11 @@ type ResetPasswordRequest struct {
 	NewPassword string `form:"new_password" json:"new_password" binding:"required"`
 }
 
+type ChangePasswordRequest struct {
+	Email       string `form:"email" json:"email" binding:"required"`
+	NewPassword string `form:"new_password" json:"new_password" binding:"required"`
+}
+
 type AuthResponse struct {
 	User        UserResponse `json:"user"`
 	AccessToken string       `json:"access_token"`

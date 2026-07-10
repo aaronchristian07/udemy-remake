@@ -22,8 +22,9 @@ func RegisterRoutes(router *gin.Engine, authUsecase usecase.AuthUsecase, authHan
 		authGroup.POST("/logout", authHandler.Logout)
 	}
 
-	protectedGroup := router.Group("/", middleware.JWTMiddleware(cfg.JWTSecret, authUsecase, tokenBlacklist))
+	protectedGroup := router.Group("", middleware.JWTMiddleware(cfg.JWTSecret, authUsecase, tokenBlacklist))
 	{
 		protectedGroup.GET("/profile", authHandler.FindUserById)
+		protectedGroup.PATCH("/change-password", authHandler.ChangePassword)
 	}
 }
