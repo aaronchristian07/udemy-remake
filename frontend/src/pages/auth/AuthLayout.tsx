@@ -6,7 +6,7 @@ const AuthLayout = () => {
             <div className="border border-white w-[40vw] h-[80vh] content-center justify-items-center">
                 <img src="/images/logo.jpg" alt="logo" className="w-[40%] m-0 p-0"/>
                 <p className="text-white font-serif text-6xl">Welcome</p>
-                <p className="text-white font-serif text-5xl mb-5">to <i>ESdemy</i></p>
+                <p className="text-white font-serif text-5xl mb-5">to ESdemy</p>
                 <p className="text-gray-400 font-serif text-md tracking-wide">Learning resource for all.</p>
             </div>
 

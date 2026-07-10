@@ -1,6 +1,88 @@
+import { Eye, EyeOff } from "react-feather";
+import { BUTTON_THEMES, INPUT_THEMES } from "../util/styles";
+import { useState } from "react";
+
 const ProfilePage = () => {
+    const [isVisible, setIsVisible] = useState<boolean>(false);
+
+    const user = {
+        username: "Apple",
+        email: "apple@juice.com",
+        bio: "I like apples",
+        coursesEnrolled: 3,
+        coursesCompleted: 3
+    }
+
     return (
-        <p>Profile page</p>
+        <main className="bg-[#141414] flex flex-col items-center pt-10 gap-5 overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
+            <div className="flex gap-4 rounded-lg bg-[#1b1b1b] w-4/5 h-[15vh] border-2 border-zinc-800 py-4 px-6 items-center">
+                <img src="/images/avatar.png" alt="profile picture" className="h-[95%] rounded-full object-cover"/>
+
+                <div>
+                    <p className="font-semibold">{user.username}</p>
+                    <p className="font-semibold text-zinc-400">{user.email}</p>
+                </div>
+
+                <button
+                    className="px-3 py-4 bg-white h-[40%] rounded-md ml-auto flex items-center"
+                >
+                    <a className="font-serif text-black">Edit Profile</a>
+                </button>
+            </div>
+
+            <div className="flex w-4/5 gap-5">
+                <div className="gap-4 rounded-lg bg-[#1b1b1b] w-3/5 border-2 border-zinc-800 py-4 px-6">
+                    <p className="font-serif tracking-wide">About</p>
+                    <p className="text-zinc-400">{user.bio}</p>
+                    <br />
+                    <hr className="text-zinc-600" />
+                    <br />
+                    <p className="font-serif tracking-wide">Account Details</p>
+                    <div className="flex gap-5">
+                        <div>
+                            <p className="text-sm text-zinc-400">Email</p>
+                            <p className="text-sm text-zinc-400">Courses enrolled</p>
+                            <p className="text-sm text-zinc-400">Courses completed</p>
+                        </div>
+                        <div>
+                            <p className="text-sm font-semibold">{user.email}</p>
+                            <p className="text-sm font-semibold">{user.coursesEnrolled}</p>
+                            <p className="text-sm font-semibold">{user.coursesCompleted}</p>
+                        </div>
+                        
+                    </div>
+                </div>
+                <div className="flex flex-col gap-2 rounded-lg bg-[#1b1b1b] w-2/5 border-2 border-zinc-800 py-4 px-6">
+                    <p className="text-md text-zinc-400">Change password</p>
+                    <p className="text-md">New password</p>
+                    <div className={INPUT_THEMES["passwordParent"]}>
+                        <input type={isVisible ? "text" : "password"} className={INPUT_THEMES["password"]}/>
+                        <button type="button" onClick={() => setIsVisible(!isVisible)} className="text-white">
+                            {isVisible ? <Eye size={20} /> : <EyeOff size={20}/>}
+                        </button>
+                    </div>
+
+                    <p className="text-md">Confirm password</p>
+                    <div className={`mb-2 ${INPUT_THEMES["passwordParent"]}`}>
+                        <input type={isVisible ? "text" : "password"} className={INPUT_THEMES["password"]}/>
+                        <button type="button" onClick={() => setIsVisible(!isVisible)} className="text-white">
+                            {isVisible ? <Eye size={20} /> : <EyeOff size={20}/>}
+                        </button>
+                    </div>
+
+                    <button className={`my-2 ${BUTTON_THEMES["submit"]}`}>
+                        <a className="text-black font-medium font-serif">Update Password</a>
+                    </button>
+                </div>
+            </div>
+
+            <div className="w-4/5">
+                <p className="font-serif tracking-wide my-2">Achievements</p>
+                <p className="font-serif text-2xl">Completed coures</p>
+
+                <p className="font-sans text-zinc-400">No completed courses yet.</p>
+            </div>
+        </main>
     )
 }
 

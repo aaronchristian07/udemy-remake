@@ -20,8 +20,9 @@ const Sidebar = () => {
     }
 
     return (
-        <header className="flex bg-[#141414] w-full h-[10vh] border-b border-gray-500 items-center px-10">
-            <p className="text-xl font-bold font-serif text-white"><i>ESdemy</i></p>
+        <header className="flex gap-2 bg-[#141414] w-full h-[10vh] border-b border-gray-500 items-center px-8">
+            <img src="/images/logo.jpg" alt="Logo" className="h-[80%]"/>
+            <p className="text-xl font-serif text-white">ESdemy</p>
 
             <div className="ml-auto flex gap-6"> 
                 <button

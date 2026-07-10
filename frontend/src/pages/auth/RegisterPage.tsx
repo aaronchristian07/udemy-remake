@@ -117,7 +117,7 @@ const RegisterPage = () => {
                 onChange={(e)=>setBirthday(e.target.value)}
                 />
             <div className="py-2"></div>
-            <div className={INPUT_THEMES["password_parent"]}>
+            <div className={INPUT_THEMES["passwordParent"]}>
                 <input
                     type={isVisible ? "text" : "password"} name="password" id="password"
                     className={INPUT_THEMES["password"]}
@@ -130,7 +130,7 @@ const RegisterPage = () => {
                 </button>
             </div>
             <div className="py-2"></div>
-            <div className={INPUT_THEMES["password_parent"]}>
+            <div className={INPUT_THEMES["passwordParent"]}>
                 <input
                     type={isVisible ? "text" : "password"} name="password" id="password"
                     className={INPUT_THEMES["password"]}

@@ -15,9 +15,9 @@ export const ERROR_THEMES = {
 
 export const INPUT_THEMES = {
     text: "font-serif border border-gray-500 rounded-md h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline focus:outline-gray-500 transition-colors duration-300 ease-in-out",
-    password: "font-serif h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:border-gray-500 focus:outline focus:outline-gray-500 transition-colors duration-300 ease-in-out",
-    password_parent: "border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10"
+    password: "font-serif h-8 placeholder:font-serif placeholder-gray-500 placeholder:text-sm p-4 w-9/10 text-white focus:outline-none transition-colors duration-300 ease-in-out",
+    passwordParent: "border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10"
 }
 
 // apply overflow-y-auto to pages you want scrollable
-// [scrollbar-color:_#6b7280_#000000] -> makes the tracker bg black
+// [scrollbar-color:_#6b7280_#141414] -> makes the tracker bg black

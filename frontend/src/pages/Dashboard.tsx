@@ -18,7 +18,7 @@ const Dashboard = () => {
     ]
 
     return(
-        <div className="bg-[#141414] h-full w-full py-10 overflow-y-auto flex flex-col items-center [scrollbar-color:_#6b7280_#000000]">
+        <div className="bg-[#141414] h-full w-full py-10 overflow-y-auto flex flex-col items-center [scrollbar-color:_#6b7280_#141414]">
             <p className="font-serif text-white text-lg tracking-widest">COURSE CATALOG</p>
             <p className="font-serif text-white text-5xl my-5">Back at it, {user?.username ?? "Pupil"}</p>
             
