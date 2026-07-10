@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { AuthResponse, LoginRequest, User } from "../dto/authDto";
+import type { AuthResponse, LoginRequest } from "../dto/authDto";
 import API_BASE_URL from "../config/api";
 import { parseApiError } from "../util/errorHandling";
 import { useAuthStore } from "../stores/authStore";

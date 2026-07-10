@@ -5,14 +5,25 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyOTPPage from "./pages/auth/VerifyOTPPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import HomePage from "./pages/HomePage";
+import HomePage from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
-import { Layout } from "react-feather";
+import Layout from "./components/Layout";
+import Dashboard from "./pages/Dashboard";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Navigate to="/auth/login" replace />,
+  },
+  {
+    path: "/",
+    element: <Layout />,
+    children: [
+      {
+        path: "home",
+        element: <HomePage />
+      },
+    ]
   },
   {
     path: "/auth",
@@ -51,8 +62,8 @@ const router = createBrowserRouter([
         element: <Layout />,
         children: [
           {
-            path: "home",
-            element: <HomePage />
+            path: "dashboard",
+            element: <Dashboard />
           },
         ]
       },
