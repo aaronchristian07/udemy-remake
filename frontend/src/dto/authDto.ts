@@ -1,3 +1,5 @@
+import type { User } from "./userDto";
+
 export interface LoginRequest {
     identifier: string;
     password: string;
@@ -9,13 +11,6 @@ export interface RegisterRequest {
     password: string;
     confirm_password: string;
     date_of_birth: string
-}
-
-export interface User {
-    id: number;
-    username: string;
-    role: string;
-    profilePicture: string;
 }
 
 export interface ResendOTPRequest {
@@ -33,5 +28,5 @@ export interface ResetPasswordRequest {
 
 export interface AuthResponse {
     user: User;
-    accessToken: string;
+    access_token: string;
 }

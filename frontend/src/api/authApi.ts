@@ -17,8 +17,8 @@ export const login = async ({req, setError}: LoginProps): Promise<AuthResponse |
         )
         if (response.data) {
             useAuthStore.getState().setUser(response.data.user)
-            useAuthStore.getState().setAccessToken(response.data.accessToken)
-                            
+            useAuthStore.getState().setAccessToken(response.data.access_token)
+            
             return response.data;
         }
         return null;

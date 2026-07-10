@@ -1,26 +1,52 @@
 import { Eye, EyeOff } from "react-feather";
-import { BUTTON_THEMES, INPUT_THEMES } from "../util/styles";
-import { useState } from "react";
+import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../util/styles";
+import { useEffect, useState } from "react";
+import type { GetUserProfileRequest, UserProfile } from "../dto/userDto";
+import { getUserProfileApi } from "../api/userApi";
+import { useAuthStore } from "../stores/authStore";
 
 const ProfilePage = () => {
+    const [profile, setProfile] = useState<UserProfile | null>(null);
+    const [loading, setLoading] = useState<boolean>(false);
     const [isVisible, setIsVisible] = useState<boolean>(false);
+    const [error, setError] = useState<string>("");
+    
+    const user = useAuthStore.getState().user;
+    const accessToken = useAuthStore.getState().accessToken;
 
-    const user = {
-        username: "Apple",
-        email: "apple@juice.com",
-        bio: "I like apples",
-        coursesEnrolled: 3,
-        coursesCompleted: 3
-    }
+    const fetchUserProfile = async () => {
+        console.log(profile)
+        if (loading || !user || !accessToken) return;
+
+        setLoading(true);
+        try {
+            const req: GetUserProfileRequest = {
+                userId: user.id,
+                accessToken: accessToken,
+            };
+            const response = await getUserProfileApi({ req, setError });
+            if (response) {
+                setProfile(response);
+            }
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchUserProfile();
+    }, [accessToken, user]);
 
     return (
         <main className="bg-[#141414] flex flex-col items-center pt-10 gap-5 overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
+            {error && <p className={ERROR_THEMES["text"]}>{error}</p>}
+
             <div className="flex gap-4 rounded-lg bg-[#1b1b1b] w-4/5 h-[15vh] border-2 border-zinc-800 py-4 px-6 items-center">
-                <img src="/images/avatar.png" alt="profile picture" className="h-[95%] rounded-full object-cover"/>
+                <img src="/images/avatar.png" alt="profile picture" className="h-[95%] rounded-full object-cover" />
 
                 <div>
-                    <p className="font-semibold">{user.username}</p>
-                    <p className="font-semibold text-zinc-400">{user.email}</p>
+                    <p className="font-semibold">{profile?.username ?? "-"}</p>
+                    <p className="font-semibold text-zinc-400">{profile?.email}</p>
                 </div>
 
                 <button
@@ -33,7 +59,7 @@ const ProfilePage = () => {
             <div className="flex w-4/5 gap-5">
                 <div className="gap-4 rounded-lg bg-[#1b1b1b] w-3/5 border-2 border-zinc-800 py-4 px-6">
                     <p className="font-serif tracking-wide">About</p>
-                    <p className="text-zinc-400">{user.bio}</p>
+                    {/* <p className="text-zinc-400">{profile.bio}</p> */}
                     <br />
                     <hr className="text-zinc-600" />
                     <br />
@@ -45,9 +71,11 @@ const ProfilePage = () => {
                             <p className="text-sm text-zinc-400">Courses completed</p>
                         </div>
                         <div>
-                            <p className="text-sm font-semibold">{user.email}</p>
-                            <p className="text-sm font-semibold">{user.coursesEnrolled}</p>
-                            <p className="text-sm font-semibold">{user.coursesCompleted}</p>
+                            <p className="text-sm font-semibold">{profile?.email ?? "-"}</p>
+                            {/* <p className="text-sm font-semibold">{profile.coursesEnrolled}</p>
+                            <p className="text-sm font-semibold">{profile.coursesCompleted}</p> */}
+                            <p className="text-sm font-semibold">999</p>
+                            <p className="text-sm font-semibold">999</p>
                         </div>
                         
                     </div>

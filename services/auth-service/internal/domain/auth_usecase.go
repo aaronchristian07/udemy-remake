@@ -5,7 +5,7 @@ import (
 )
 
 type AuthUsecase interface {
-	FindUserById(ctx context.Context, userID int64) (*UserResponse, error)
+	FindUserById(ctx context.Context, userID int64) (*UserProfile, error)
 	CreateUser(ctx context.Context, req *CreateUserRequest) (*User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error

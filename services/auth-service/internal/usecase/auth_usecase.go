@@ -27,7 +27,7 @@ const refreshTokenTTL = 7 * 24 * time.Hour
 // const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
 
 type AuthUsecase interface {
-	FindUserById(ctx context.Context, userID int64) (*domain.UserResponse, error)
+	FindUserById(ctx context.Context, userID int64) (*domain.UserProfile, error)
 	CreateUser(ctx context.Context, req *domain.CreateUserRequest) (*domain.User, error)
 	SendVerificationCode(ctx context.Context, email string) error
 	VerifyCode(ctx context.Context, email, inputCode string) error
@@ -179,7 +179,7 @@ func (u *authUsecase) IssueAccessToken(userID, username, role string) (string, e
 	return token.SignedString([]byte(u.cfg.JWTSecret))
 }
 
-func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.UserResponse, error) {
+func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.UserProfile, error) {
 	user, err := u.userRepo.FindByID(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -187,8 +187,8 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 	if user == nil {
 		return nil, fmt.Errorf("Null user")
 	}
-	userResponse := domain.ToUserResponse(user)
-	return &userResponse, nil
+	userProfile := domain.ToUserProfile(user)
+	return &userProfile, nil
 }
 
 func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error) {

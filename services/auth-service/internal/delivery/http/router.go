@@ -24,6 +24,6 @@ func RegisterRoutes(router *gin.Engine, authUsecase usecase.AuthUsecase, authHan
 
 	protectedGroup := router.Group("/", middleware.JWTMiddleware(cfg.JWTSecret, authUsecase, tokenBlacklist))
 	{
-		protectedGroup.GET("/find", authHandler.FindUserById)
+		protectedGroup.GET("/profile", authHandler.FindUserById)
 	}
 }

@@ -3,6 +3,7 @@ package http
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
@@ -50,13 +51,19 @@ func (h *AuthHandler) RegisterUser(ctx *gin.Context) {
 }
 
 func (h *AuthHandler) FindUserById(ctx *gin.Context) {
-	var form domain.FindUserRequest
-	if err := ctx.ShouldBindJSON(&form); err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{"message": fmt.Sprintf("invalid request body - %s", err)})
+	userIDStr := ctx.Query("user_id")
+	if userIDStr == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "missing user_id query parameter"})
 		return
 	}
 
-	user, err := h.authUsecase.FindUserById(ctx.Request.Context(), form.UserID)
+	userID, err := strconv.ParseInt(userIDStr, 10, 64)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid user_id"})
+		return
+	}
+
+	user, err := h.authUsecase.FindUserById(ctx.Request.Context(), userID)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
 		return
@@ -66,8 +73,8 @@ func (h *AuthHandler) FindUserById(ctx *gin.Context) {
 		return
 	}
 
-	ctx.JSON(http.StatusFound, gin.H{
-		"user": user,
+	ctx.JSON(http.StatusOK, gin.H{
+		"profile": user,
 	})
 }
 

@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { User } from "../dto/authDto";
+import type { User } from "../dto/userDto";
 
 interface AuthState {
     user: User | null;
