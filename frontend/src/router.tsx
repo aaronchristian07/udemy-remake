@@ -9,6 +9,7 @@ import HomePage from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Dashboard from "./pages/Dashboard";
+import ProfilePage from "./pages/ProfilePage";
 
 const router = createBrowserRouter([
   {
@@ -64,6 +65,10 @@ const router = createBrowserRouter([
           {
             path: "dashboard",
             element: <Dashboard />
+          },
+          {
+            path: "profile",
+            element: <ProfilePage />
           },
         ]
       },
