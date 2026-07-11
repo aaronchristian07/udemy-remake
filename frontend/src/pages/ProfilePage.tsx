@@ -2,22 +2,74 @@ import { Eye, EyeOff } from "react-feather";
 import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../util/styles";
 import { useEffect, useState } from "react";
 import type { GetUserProfileRequest, UserProfile } from "../dto/userDto";
-import { getUserProfileApi } from "../api/userApi";
+import { changePasswordApi, getUserProfileApi } from "../api/userApi";
 import { useAuthStore } from "../stores/authStore";
+import type { ChangePasswordRequest } from "../dto/authDto";
 
 const ProfilePage = () => {
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [loading, setLoading] = useState<boolean>(false);
     const [isVisible, setIsVisible] = useState<boolean>(false);
+
+    const [password, setPassword] = useState<string>("");
+    const [confirmPassword, setConfirmPassword] = useState<string>("");
+
     const [error, setError] = useState<string>("");
+    const [formError, setFormError] = useState<string>("");
     
     const user = useAuthStore.getState().user;
     const accessToken = useAuthStore.getState().accessToken;
 
-    const fetchUserProfile = async () => {
-        console.log(profile)
-        if (loading || !user || !accessToken) return;
+    const handleInput = (input: string) => {
+        return input.slice(0, 30)
+    }
 
+    const validateInputs = (): boolean => {
+        if (password == "") {
+            setFormError("Enter a password");
+            return false
+        }
+        if (password.length < 5 || password.length > 20) {
+            setFormError("Password must be between 5 to 20 characters")
+            return false;
+        }
+        if (password !== confirmPassword) {
+            setFormError("Passwords are not the same")
+            return false;
+        }
+        return true;
+    }
+
+    const handleSubmit = async () => {
+        if (loading) return;
+        setLoading(true)
+        setFormError("");
+        try {
+            if (!validateInputs()) return;
+            if (!profile || !accessToken) return;
+
+            const req: ChangePasswordRequest = {
+                email: profile?.email,
+                newPassword: password,
+                accessToken: accessToken
+            }
+            const response = await changePasswordApi({req, setError: setFormError});
+            if (response) resetForm();
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    const resetForm = () => {
+        setPassword("");
+        setConfirmPassword("");
+        setFormError("");
+        alert("Password reset successfully!")
+    }
+
+    const fetchUserProfile = async () => {
+        if (loading || !user || !accessToken) return;
+        
         setLoading(true);
         try {
             const req: GetUserProfileRequest = {
@@ -60,6 +112,7 @@ const ProfilePage = () => {
                 <div className="gap-4 rounded-lg bg-[#1b1b1b] w-3/5 border-2 border-zinc-800 py-4 px-6">
                     <p className="font-serif tracking-wide">About</p>
                     {/* <p className="text-zinc-400">{profile.bio}</p> */}
+                    <p className="text-zinc-400">dummy bio</p>
                     <br />
                     <hr className="text-zinc-600" />
                     <br />
@@ -84,7 +137,12 @@ const ProfilePage = () => {
                     <p className="text-md text-zinc-400">Change password</p>
                     <p className="text-md">New password</p>
                     <div className={INPUT_THEMES["passwordParent"]}>
-                        <input type={isVisible ? "text" : "password"} className={INPUT_THEMES["password"]}/>
+                        <input
+                            type={isVisible ? "text" : "password"}
+                            className={INPUT_THEMES["password"]}
+                            value={password}
+                            onChange={(e) => setPassword(handleInput(e.target.value))}
+                        />
                         <button type="button" onClick={() => setIsVisible(!isVisible)} className="text-white">
                             {isVisible ? <Eye size={20} /> : <EyeOff size={20}/>}
                         </button>
@@ -92,15 +150,26 @@ const ProfilePage = () => {
 
                     <p className="text-md">Confirm password</p>
                     <div className={`mb-2 ${INPUT_THEMES["passwordParent"]}`}>
-                        <input type={isVisible ? "text" : "password"} className={INPUT_THEMES["password"]}/>
+                        <input
+                            type={isVisible ? "text" : "password"}
+                            className={INPUT_THEMES["password"]}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(handleInput(e.target.value))}
+                        />
                         <button type="button" onClick={() => setIsVisible(!isVisible)} className="text-white">
                             {isVisible ? <Eye size={20} /> : <EyeOff size={20}/>}
                         </button>
                     </div>
 
-                    <button className={`my-2 ${BUTTON_THEMES["submit"]}`}>
+                    <button
+                        disabled={loading}
+                        className={`mt-2 ${BUTTON_THEMES["submit"]}`}
+                        onClick={handleSubmit}
+                    >
                         <a className="text-black font-medium font-serif">Update Password</a>
                     </button>
+
+                    {formError && <p className={ERROR_THEMES["text"]}>{formError}</p>}
                 </div>
             </div>
 

@@ -35,7 +35,6 @@ export const login = async ({req, setError}: LoginProps): Promise<AuthResponse |
 
 // export const refreshApi = async ({setError}: RefreshApiProps): Promise<number> => {
 export const refreshApi = async (): Promise<number> => {
-    console.log("refreshing")
     try {
         const response = await axios.post<RefreshApiResponse>(
             `${API_BASE_URL}/auth/refresh`,

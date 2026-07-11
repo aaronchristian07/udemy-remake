@@ -2,6 +2,7 @@ import axios from "axios";
 import API_BASE_URL from "../config/api";
 import { parseApiError } from "../util/errorHandling";
 import type { GetUserProfileRequest, GetUserProfileResponse, UserProfile } from "../dto/userDto";
+import type { ChangePasswordRequest } from "../dto/authDto";
 
 interface GetUserProfileApiProps {
     req: GetUserProfileRequest;
@@ -25,5 +26,35 @@ export const getUserProfileApi = async ({req, setError}: GetUserProfileApiProps)
     } catch (err) {
         setError(parseApiError(err))
         return null;
+    }
+}
+
+interface ChangePasswordApiProps {
+    req: ChangePasswordRequest;
+    setError: (error: string) => void;
+}
+
+export const changePasswordApi = async ({req, setError}: ChangePasswordApiProps): Promise<number> => {
+    try {
+        const response = await axios.patch(
+            `${API_BASE_URL}/change-password`,
+            {
+                email: req.email,
+                new_password: req.newPassword
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${req.accessToken}`
+                },
+            }
+        )
+        if (response.data) {
+            return 1;
+        }
+        return 0;
+    } catch (err) {
+        console.log("error:", parseApiError(err));
+        setError(parseApiError(err));
+        return 0;
     }
 }
