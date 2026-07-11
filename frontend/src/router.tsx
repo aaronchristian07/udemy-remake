@@ -57,6 +57,7 @@ const router = createBrowserRouter([
     ]
   },
   {
+    path: "/",
     element: <ProtectedRoute />,
     children: [
       {

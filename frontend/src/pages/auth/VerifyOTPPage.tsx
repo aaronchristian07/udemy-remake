@@ -40,7 +40,7 @@ const VerifyOTPPage = () => {
                     valid: true,
                     showBackButton: false,
                     endpoint: "/auth/verify-otp",
-                    onSuccess: () => navigate("/home", { replace: true }),
+                    onSuccess: () => navigate("/dashboard", { replace: true }),
                 };
             case OTPType.ResetPassword:
                 return {

@@ -45,7 +45,7 @@ const LoginPage = () => {
             password: password,
         }
         const response = await login({req: req, setError: setError});
-        if (response) navigate("/home")
+        if (response) navigate("/dashboard")
         
         setLoading(false);
     }

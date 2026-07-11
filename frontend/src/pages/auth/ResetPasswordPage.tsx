@@ -58,7 +58,7 @@ const ResetPasswordPage = () => {
                 if (response.data) {
                     useAuthStore.getState().setUser(response.data.user)
                     useAuthStore.getState().setAccessToken(response.data.access_token)
-                    navigate("/home")
+                    navigate("/dashboard")
                 }
             }
         } catch (err) {

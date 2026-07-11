@@ -1,24 +1,25 @@
-import { useState } from "react";
 import { Home, LogOut, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/authApi";
 
 const Sidebar = () => {
     const navigate = useNavigate();
+    const { pathname } = useLocation();
 
-    const [tab, setTab] = useState<number>(0);
+    const TAB_ROUTES: Record<number, string> = {
+        0: "/dashboard",
+        1: "/profile",
+    };
 
     const selectTabTheme = (localTab: number): string => {
-        if (tab == localTab) return BUTTON_THEMES["navbar"]["active"];
-        else return BUTTON_THEMES["navbar"]["inactive"];
-    }
+        const isActive = pathname.startsWith(TAB_ROUTES[localTab]);
+        return BUTTON_THEMES["navbar"][isActive ? "active" : "inactive"];
+    };
 
-    const handleClick = (localTab: number, path: string) => {
-        if (localTab == tab) return;
-        setTab(localTab);
-        navigate(path);
-    }
+    const handleClick = (localTab: number) => {
+        navigate(TAB_ROUTES[localTab]);
+    };
 
     const handleLogout = async () => {
         if (confirm("Are you sure you want to log out?")) {
@@ -34,12 +35,12 @@ const Sidebar = () => {
 
             <div className="ml-auto flex gap-6"> 
                 <button
-                    onClick={() => handleClick(0, "/dashboard")}
+                    onClick={() => handleClick(0)}
                     >
                     <Home size={20} className={selectTabTheme(0)} />
                 </button>
                 <button
-                    onClick={() => handleClick(1, "/profile")}
+                    onClick={() => handleClick(1)}
                 >
                     <User size={20} className={selectTabTheme(1)}/>
                 </button>
