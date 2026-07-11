@@ -5,6 +5,7 @@ import type { GetUserProfileRequest, UserProfile } from "../dto/userDto";
 import { changePasswordApi, getUserProfileApi } from "../api/userApi";
 import { useAuthStore } from "../stores/authStore";
 import type { ChangePasswordRequest } from "../dto/authDto";
+import { handleInput } from "../util/fmt";
 
 const ProfilePage = () => {
     const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -19,10 +20,6 @@ const ProfilePage = () => {
     
     const user = useAuthStore.getState().user;
     const accessToken = useAuthStore.getState().accessToken;
-
-    const handleInput = (input: string) => {
-        return input.slice(0, 30)
-    }
 
     const validateInputs = (): boolean => {
         if (password == "") {

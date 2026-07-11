@@ -7,6 +7,7 @@ import API_BASE_URL from "../../config/api";
 import { OTPType } from "../../types/authTypes";
 import { parseApiError } from "../../util/errorHandling";
 import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
+import { handleInput } from "../../util/fmt";
 
 const ForgotPassword = () => {
     const navigate = useNavigate();
@@ -14,10 +15,6 @@ const ForgotPassword = () => {
     const [email, setEmail] = useState<string>("");
     const [error, setError] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(false);
-    
-    const handleInput = (input: string) => {
-        return input.slice(0, 30)
-    }
 
     const validateInputs = (): boolean => {
         if (email == "") {
