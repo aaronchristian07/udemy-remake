@@ -51,3 +51,33 @@ export const refreshApi = async (): Promise<number> => {
         return 0;
     }
 }
+
+export const logoutApi = async (): Promise<number> => {
+    try {
+        const accessToken = useAuthStore.getState().accessToken
+
+        const response = await axios.post(
+            `${API_BASE_URL}/auth/logout`,
+            {},
+            {
+                withCredentials: true,
+                headers: { Authorization: `Bearer ${accessToken}` },
+            }
+        )
+
+        if (response.data) {
+            useAuthStore.getState().setAccessToken(null)
+            localStorage.removeItem('auth-store')
+
+            return 1
+        }
+
+        return 0
+    } catch (err) {
+        console.log("error:", parseApiError(err))
+        useAuthStore.getState().setAccessToken(null)
+        localStorage.removeItem('auth-store')
+
+        return 0
+    }
+}

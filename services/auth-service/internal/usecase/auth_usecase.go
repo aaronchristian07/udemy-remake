@@ -38,7 +38,7 @@ type AuthUsecase interface {
 	ChangePassword(ctx context.Context, email, newPassword string) error
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
-	Logout(ctx context.Context, refreshToken string) error
+	Logout(ctx context.Context, refreshToken, accessToken string) error
 }
 
 type authUsecase struct {
@@ -292,6 +292,16 @@ func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string,
 	return u.IssueAccessToken(fmt.Sprintf("%d", user.ID), user.Username, user.Role)
 }
 
-func (u *authUsecase) Logout(ctx context.Context, refreshToken string) error {
-	return u.refreshStore.DeleteRefreshToken(ctx, refreshToken)
+func (u *authUsecase) Logout(ctx context.Context, refreshToken, accessToken string) error {
+	if err := u.refreshStore.DeleteRefreshToken(ctx, refreshToken); err != nil {
+		return err
+	}
+
+	if accessToken != "" {
+		if err := u.tokenBlacklist.Blacklist(ctx, accessToken, tokenBlacklistTTL); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

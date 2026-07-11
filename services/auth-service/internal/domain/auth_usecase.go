@@ -16,5 +16,5 @@ type AuthUsecase interface {
 	ChangePassword(ctx context.Context, email, newPassword string) error
 	Login(ctx context.Context, identifier, password string) (*UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
-	Logout(ctx context.Context, refreshToken string) error
+	Logout(ctx context.Context, refreshToken, accessToken string) error
 }

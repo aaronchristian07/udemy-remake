@@ -223,7 +223,13 @@ func (h *AuthHandler) Logout(ctx *gin.Context) {
 		return
 	}
 
-	if err := h.authUsecase.Logout(ctx.Request.Context(), refreshToken); err != nil {
+	accessToken := ""
+	authHeader := ctx.GetHeader("Authorization")
+	if strings.HasPrefix(authHeader, "Bearer ") {
+		accessToken = strings.TrimPrefix(authHeader, "Bearer ")
+	}
+
+	if err := h.authUsecase.Logout(ctx.Request.Context(), refreshToken, accessToken); err != nil {
 		ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}

@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Home, User } from "react-feather";
+import { Home, LogOut, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
 import { useNavigate } from "react-router";
+import { logoutApi } from "../api/authApi";
 
 const Sidebar = () => {
     const navigate = useNavigate();
@@ -19,6 +20,13 @@ const Sidebar = () => {
         navigate(path);
     }
 
+    const handleLogout = async () => {
+        if (confirm("Are you sure you want to log out?")) {
+            await logoutApi();
+            navigate("/auth/login")
+        }
+    }
+
     return (
         <header className="flex gap-2 bg-[#141414] w-full h-[10vh] border-b border-gray-500 items-center px-8">
             <img src="/images/logo.jpg" alt="Logo" className="h-[80%]"/>
@@ -34,6 +42,14 @@ const Sidebar = () => {
                     onClick={() => handleClick(1, "/profile")}
                 >
                     <User size={20} className={selectTabTheme(1)}/>
+                </button>
+                
+                
+                
+                <button
+                    onClick={handleLogout}
+                >
+                    <LogOut size={20} className={selectTabTheme(-1)}/>
                 </button>
             </div>
         </header>
