@@ -30,3 +30,7 @@ export interface AuthResponse {
     user: User;
     access_token: string;
 }
+
+export interface RefreshApiResponse {
+    access_token: string;
+}

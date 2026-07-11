@@ -189,10 +189,10 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 
 	user, accessToken, refreshToken, err := h.authUsecase.Login(ctx.Request.Context(), req.Identifier, req.Password)
 	if err != nil {
-		fmt.Printf("handler error: %s | %s\n", err, err.Error())
 		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}
+
 	ctx.SetCookie("refresh_token", refreshToken, refreshTokenMaxAge, "/", "", true, true)
 	ctx.JSON(http.StatusCreated, gin.H{
 		"user":         user,
@@ -203,7 +203,7 @@ func (h *AuthHandler) Login(ctx *gin.Context) {
 func (h *AuthHandler) Refresh(ctx *gin.Context) {
 	refreshToken, err := ctx.Cookie("refresh_token")
 	if err != nil {
-		ctx.JSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
+		ctx.JSON(http.StatusUnauthorized, gin.H{"error": fmt.Sprintf("missing refresh token: %s", err)})
 		return
 	}
 

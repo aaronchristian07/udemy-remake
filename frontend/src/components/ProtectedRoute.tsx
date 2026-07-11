@@ -1,14 +1,34 @@
 import { Navigate, Outlet } from "react-router"; 
 import { useAuthStore } from "../stores/authStore";
+import { refreshApi } from "../api/authApi";
+import { useEffect, useState } from "react";
 
 const ProtectedRoute = () => {
     const { user } = useAuthStore();
+    const [checking, setChecking] = useState(true);
+    const [valid, setValid] = useState(false);
 
-    if (!user) {
-    // if (user) {  // bypass auth to test frontend
-        return <Navigate to="/auth/login" replace />;
-    }
+    useEffect(() => {
+        if (user) {
+            setValid(true);
+            setChecking(false);
+            return;
+        }
 
+        refreshApi()
+            .then((response) => {
+                setValid(!!response);
+            })
+            .catch(() => {
+                setValid(false);
+            })
+            .finally(() => {
+                setChecking(false);
+            });
+    }, []);
+
+    if (checking) return null;
+    if (!valid) return <Navigate to="/auth/login" replace />;
     return <Outlet />;
 };
 

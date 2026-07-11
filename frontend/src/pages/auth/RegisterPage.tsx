@@ -78,7 +78,7 @@ const RegisterPage = () => {
             )
             if (response.data) {
                 useAuthStore.getState().setUser(response.data.user)
-                useAuthStore.getState().setAccessToken(response.data.accessToken)
+                useAuthStore.getState().setAccessToken(response.data.access_token)
                 navigate("/auth/verify-otp", {
                     state: { email: email, purpose: OTPType.Register as OTPType }
                 })
