@@ -321,6 +321,7 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - auth-service
+      - course-service
     networks:
       - esdemy-net
 
@@ -337,6 +338,27 @@ services:
       - "${GRPC_PORT}:${GRPC_PORT}"
     volumes:
       - ./services/auth-service:/app
+    depends_on:
+      postgres-master:
+        condition: service_healthy
+      redis-node-1:
+        condition: service_started
+    networks:
+      - esdemy-net
+
+  course-service:
+    build:
+      context: ./services/course-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/course-service/.env
+    ports:
+      - "${COURSE_SERVICE_PORT}:${COURSE_SERVICE_PORT}"
+      - "${COURSE_GRPC_PORT}:${COURSE_GRPC_PORT}"
+    volumes:
+      - ./services/course-service:/app
     depends_on:
       postgres-master:
         condition: service_healthy
