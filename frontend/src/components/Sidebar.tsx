@@ -1,4 +1,4 @@
-import { Home, LogOut, User } from "react-feather";
+import { Home, LogOut, ShoppingCart, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
 import { useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/authApi";
@@ -10,6 +10,7 @@ const Sidebar = () => {
     const TAB_ROUTES: Record<number, string> = {
         0: "/dashboard",
         1: "/profile",
+        2: "/cart",
     };
 
     const selectTabTheme = (localTab: number): string => {
@@ -43,6 +44,11 @@ const Sidebar = () => {
                     onClick={() => handleClick(1)}
                 >
                     <User size={20} className={selectTabTheme(1)}/>
+                </button>
+                <button
+                    onClick={() => handleClick(2)}
+                >
+                    <ShoppingCart size={20} className={selectTabTheme(2)}/>
                 </button>
                 
                 

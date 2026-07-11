@@ -7,6 +7,7 @@ import API_BASE_URL from "../../config/api";
 import type { AuthResponse, ResetPasswordRequest } from "../../dto/authDto";
 import { ERROR_THEMES } from "../../util/styles";
 import { useAuthStore } from "../../stores/authStore";
+import { handleInput } from "../../util/fmt";
 
 const ResetPasswordPage = () => {
     interface LocationState {
@@ -21,10 +22,6 @@ const ResetPasswordPage = () => {
     const [loading, setLoading] = useState(false);
     
     const locationState = useLocation().state as LocationState | null;
-    
-    const handleInput = (input: string): string => {
-        return input.slice(0, 30)
-    }
 
     const validateInputs = (): boolean => {
         if (password == "") {
