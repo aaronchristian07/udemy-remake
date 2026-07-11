@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { User } from "../dto/userDto";
+import { persist } from "zustand/middleware";
 
 interface AuthState {
     user: User | null;
@@ -8,9 +9,17 @@ interface AuthState {
     setAccessToken: (token: string | null) => void;
 }
 
-export const useAuthStore = create<AuthState>((set) => ({
-    user: null,
-    setUser: (user) => set({ user: user }),
-    accessToken: null,
-    setAccessToken: (token) => set({ accessToken: token }),
-}))
+export const useAuthStore = create<AuthState>()(
+    persist(
+        (set) => ({
+            user: null,
+            setUser: (user) => set({ user }),
+            accessToken: null,
+            setAccessToken: (token) => set({ accessToken: token }),
+        }),
+        {
+            name: 'auth-store',
+            partialize: (state) => ({ user: state.user }),
+        }
+    )
+)

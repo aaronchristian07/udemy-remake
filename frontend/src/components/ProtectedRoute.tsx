@@ -4,12 +4,12 @@ import { refreshApi } from "../api/authApi";
 import { useEffect, useState } from "react";
 
 const ProtectedRoute = () => {
-    const { user } = useAuthStore();
+    const { user, accessToken } = useAuthStore();
     const [checking, setChecking] = useState(true);
     const [valid, setValid] = useState(false);
 
     useEffect(() => {
-        if (user) {
+        if (user && accessToken) {
             setValid(true);
             setChecking(false);
             return;
