@@ -24,7 +24,7 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 
 		api.POST("/:id/modules/:module_id/components", lecturerMW, componentHandler.CreateShell)
 
-		api.POST("", lecturerMW, courseHandler.Create)
+		api.POST("/", lecturerMW, courseHandler.Create)
 		api.PATCH("/:id/rating", componentHandler.UpsertRating)
 		api.PATCH("/:id", lecturerMW, courseHandler.Update)
 		api.GET("/:id", courseHandler.GetByID)
@@ -32,7 +32,7 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 
 	g := r.Group("/courses/:id/modules", jwtMW, lecturerMW)
 	{
-		g.POST("", moduleHandler.Create)
+		g.POST("/", moduleHandler.Create)
 		g.PATCH("/reorder", moduleHandler.Reorder)
 		g.PATCH("/:module_id", moduleHandler.Update)
 	}

@@ -71,6 +71,8 @@ func main() {
 	)
 	if err != nil {
 		log.Fatalf("failed to dial auth-service: %v", err)
+	} else {
+		log.Println("auth service successfully dialed")
 	}
 	defer authConn.Close()
 

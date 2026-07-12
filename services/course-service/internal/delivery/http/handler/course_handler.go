@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
 
@@ -26,6 +27,7 @@ func (h *CourseHandler) Create(c *gin.Context) {
 	}
 
 	lecturerID := mustUserID(c)
+	fmt.Printf("handler receive lecturer id: %d\n", lecturerID)
 	course := &domain.Course{
 		LecturerID:   lecturerID,
 		Title:        req.Title,

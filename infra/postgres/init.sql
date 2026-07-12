@@ -1,4 +1,3 @@
--- Create Users
 CREATE USER course_user WITH PASSWORD 'applejuice';
 CREATE USER payment_user WITH PASSWORD 'applejuice';
 CREATE USER chat_user WITH PASSWORD 'applejuice';

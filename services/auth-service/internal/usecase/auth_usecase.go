@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"log"
 	"math/rand"
 	"strconv"
 	"time"
@@ -284,7 +283,7 @@ func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string,
 
 	userIDInt, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
-		log.Fatalf("failed to convert userID to int: %s", err)
+		return "", fmt.Errorf("failed to parse user ID: %w", err)
 	}
 
 	user, err := u.userRepo.FindByID(ctx, userIDInt)

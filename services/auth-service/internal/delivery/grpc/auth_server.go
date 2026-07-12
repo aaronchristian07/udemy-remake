@@ -2,7 +2,7 @@ package grpc
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"strconv"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
@@ -22,12 +22,14 @@ func NewAuthServer(usecase domain.AuthUsecase) *AuthServer {
 func (s *AuthServer) ValidateToken(ctx context.Context, req *authpb.ValidateTokenRequest) (*authpb.ValidateTokenResponse, error) {
 	valid, userID, role, jti, err := s.usecase.ValidateToken(ctx, req.GetAccessToken())
 	if err != nil {
+		fmt.Printf("auth server error on token validation: %s | %s\n", err, err.Error())
 		return &authpb.ValidateTokenResponse{Valid: false}, nil
 	}
 
 	userIDInt, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
-		log.Fatalf("failed to convert userID to int: %s", err)
+		fmt.Printf("auth server error on userID parsing: %s | %s\n", err, err.Error())
+		return &authpb.ValidateTokenResponse{Valid: false}, nil
 	}
 
 	return &authpb.ValidateTokenResponse{
@@ -38,7 +40,7 @@ func (s *AuthServer) ValidateToken(ctx context.Context, req *authpb.ValidateToke
 	}, nil
 }
 
-func (s *AuthServer) GetUser(ctx context.Context, req *authpb.GetUserRequest) (*authpb.GetUserResponse, error) {
+func (s *AuthServer) FindUserByID(ctx context.Context, req *authpb.GetUserRequest) (*authpb.GetUserResponse, error) {
 	user, err := s.usecase.FindUserById(ctx, req.GetUserId())
 	if err != nil {
 		return nil, err

@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 	authpb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/auth"
@@ -27,10 +28,12 @@ func NewCourseUsecase(
 }
 
 func (u *courseUsecase) Create(ctx context.Context, course *domain.Course) error {
+	fmt.Printf("usecase receive lecturer id: %d\n", course.LecturerID)
 	resp, err := u.authClient.FindUserByID(ctx, &authpb.GetUserRequest{
 		UserId: course.LecturerID,
 	})
 	if err != nil {
+		fmt.Printf("err: %s | %s\n", err, err.Error())
 		return errors.New("failed to fetch lecturer info from auth-service")
 	}
 	course.LecturerUsername = resp.Username
