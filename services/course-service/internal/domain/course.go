@@ -33,7 +33,7 @@ type Course struct {
 	ThumbnailURL           string       `gorm:"type:varchar(500);default:''"`
 	Status                 CourseStatus `gorm:"type:varchar(20);not null;default:'draft'"`
 	Rating                 float64      `gorm:"type:decimal(3,2);not null;default:0"`
-	EnrollmentCount        int          `gorm:"not null;default:0"`
+	EnrollmentCount        int64        `gorm:"not null;default:0"`
 }
 
 type CourseWithProgress struct {
