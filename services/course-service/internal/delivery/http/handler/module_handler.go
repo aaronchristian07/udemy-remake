@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
@@ -18,9 +19,10 @@ func NewModuleHandler(moduleUsecase domain.ModuleUsecase, authClient authpb.Auth
 }
 
 func (h *ModuleHandler) Create(c *gin.Context) {
-	courseID, err := parseID(c, "course_id")
+	courseID, err := parseID(c, "id")
 	if err != nil {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course_id"})
+		fmt.Printf("invalid course id: %s | %s", err, err.Error())
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course id"})
 		return
 	}
 
@@ -48,12 +50,12 @@ func (h *ModuleHandler) Create(c *gin.Context) {
 }
 
 func (h *ModuleHandler) Update(c *gin.Context) {
-	courseID, err := parseID(c, "course_id")
+	courseID, err := parseID(c, "id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course_id"})
 		return
 	}
-	moduleID, err := parseID(c, "module_id")
+	moduleID, err := parseID(c, "id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid module_id"})
 		return
@@ -97,7 +99,7 @@ func (h *ModuleHandler) Update(c *gin.Context) {
 }
 
 func (h *ModuleHandler) Reorder(c *gin.Context) {
-	courseID, err := parseID(c, "course_id")
+	courseID, err := parseID(c, "id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course_id"})
 		return

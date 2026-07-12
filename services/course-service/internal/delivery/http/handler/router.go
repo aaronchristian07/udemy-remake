@@ -32,7 +32,7 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 
 	g := r.Group("/courses/:id/modules", jwtMW, lecturerMW)
 	{
-		g.POST("/", moduleHandler.Create)
+		g.POST("", moduleHandler.Create)
 		g.PATCH("/reorder", moduleHandler.Reorder)
 		g.PATCH("/:module_id", moduleHandler.Update)
 	}
