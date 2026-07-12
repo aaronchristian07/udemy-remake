@@ -2,12 +2,11 @@ package postgres
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	"gorm.io/gorm"
 
-	"github.com/Acad600-TPA/WEB-AO-261/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 )
 
 type componentRepository struct {
@@ -18,17 +17,8 @@ func NewComponentRepository(db *gorm.DB) domain.ComponentRepository {
 	return &componentRepository{db: db}
 }
 
-func (r *componentRepository) Create(ctx context.Context, component *domain.Component) error {
+func (r *componentRepository) Insert(ctx context.Context, component *domain.Component) error {
 	return r.db.WithContext(ctx).Create(component).Error
-}
-
-func (r *componentRepository) FindByID(ctx context.Context, id int64) (*domain.Component, error) {
-	var component domain.Component
-	err := r.db.WithContext(ctx).First(&component, id).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, domain.ErrNotFound
-	}
-	return &component, err
 }
 
 func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) (*domain.Component, *domain.Module, error) {
@@ -41,14 +31,13 @@ func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) 
 		CSortOrder int                    `gorm:"column:c_sort_order"`
 		CCreatedAt time.Time              `gorm:"column:c_created_at"`
 		CUpdatedAt time.Time              `gorm:"column:c_updated_at"`
-
-		MID          int64     `gorm:"column:m_id"`
-		MCourseID    int64     `gorm:"column:m_course_id"`
-		MTitle       string    `gorm:"column:m_title"`
-		MDescription string    `gorm:"column:m_description"`
-		MSortOrder   int       `gorm:"column:m_sort_order"`
-		MCreatedAt   time.Time `gorm:"column:m_created_at"`
-		MUpdatedAt   time.Time `gorm:"column:m_updated_at"`
+		MID        int64                  `gorm:"column:m_id"`
+		MCourseID  int64                  `gorm:"column:m_course_id"`
+		MTitle     string                 `gorm:"column:m_title"`
+		MDesc      string                 `gorm:"column:m_description"`
+		MSortOrder int                    `gorm:"column:m_sort_order"`
+		MCreatedAt time.Time              `gorm:"column:m_created_at"`
+		MUpdatedAt time.Time              `gorm:"column:m_updated_at"`
 	}
 
 	var result row
@@ -73,11 +62,9 @@ func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) 
 		JOIN modules m ON m.id = c.module_id AND m.deleted_at IS NULL
 		WHERE c.id = ? AND c.deleted_at IS NULL
 	`, id).Scan(&result).Error
-
 	if err != nil {
 		return nil, nil, err
 	}
-
 	if result.CID == 0 {
 		return nil, nil, domain.ErrNotFound
 	}
@@ -90,12 +77,11 @@ func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) 
 		Status:    result.CStatus,
 		SortOrder: result.CSortOrder,
 	}
-
 	module := &domain.Module{
 		Base:        domain.Base{ID: result.MID, CreatedAt: result.MCreatedAt, UpdatedAt: result.MUpdatedAt},
 		CourseID:    result.MCourseID,
 		Title:       result.MTitle,
-		Description: result.MDescription,
+		Description: result.MDesc,
 		SortOrder:   result.MSortOrder,
 	}
 
@@ -108,42 +94,4 @@ func (r *componentRepository) FindByModuleID(ctx context.Context, moduleID int64
 		Where("module_id = ?", moduleID).
 		Order("sort_order ASC").
 		Find(&components).Error
-}
-
-func (r *componentRepository) Updates(ctx context.Context, id int64, fields map[string]interface{}) error {
-	return r.db.WithContext(ctx).
-		Model(&domain.Component{}).
-		Where("id = ?", id).
-		Updates(fields).Error
-}
-
-func (r *componentRepository) Delete(ctx context.Context, id int64) error {
-	return r.db.WithContext(ctx).Delete(&domain.Component{}, id).Error
-}
-
-func (r *componentRepository) UpdateStatus(ctx context.Context, id int64, status domain.ComponentStatus) error {
-	return r.db.WithContext(ctx).
-		Model(&domain.Component{}).
-		Where("id = ?", id).
-		UpdateColumn("status", status).
-		Error
-}
-
-func (r *componentRepository) CountByModuleID(ctx context.Context, moduleID int64) (int64, error) {
-	var count int64
-	err := r.db.WithContext(ctx).
-		Model(&domain.Component{}).
-		Where("module_id = ?", moduleID).
-		Count(&count).Error
-	return count, err
-}
-
-func (r *componentRepository) NextSortOrder(ctx context.Context, moduleID int64) (int, error) {
-	var maxOrder int
-	err := r.db.WithContext(ctx).
-		Model(&domain.Component{}).
-		Where("module_id = ?", moduleID).
-		Select("COALESCE(MAX(sort_order), 0)").
-		Scan(&maxOrder).Error
-	return maxOrder + 1, err
 }

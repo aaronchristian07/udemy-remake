@@ -2,11 +2,10 @@ package postgres
 
 import (
 	"context"
-	"errors"
 
 	"gorm.io/gorm"
 
-	"github.com/Acad600-TPA/WEB-AO-261/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 )
 
 type ratingRepository struct {
@@ -26,7 +25,7 @@ func (r *ratingRepository) Upsert(ctx context.Context, rating *domain.CourseRati
 	`, rating.UserID, rating.CourseID, rating.Stars).Error
 }
 
-func (r *ratingRepository) AverageForCourse(ctx context.Context, courseID int64) (float64, error) {
+func (r *ratingRepository) ComputeAverage(ctx context.Context, courseID int64) (float64, error) {
 	var avg float64
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT COALESCE(AVG(stars), 0)
@@ -34,15 +33,4 @@ func (r *ratingRepository) AverageForCourse(ctx context.Context, courseID int64)
 		WHERE course_id = ?
 	`, courseID).Scan(&avg).Error
 	return avg, err
-}
-
-func (r *ratingRepository) FindByUserAndCourse(ctx context.Context, userID, courseID int64) (*domain.CourseRating, error) {
-	var rating domain.CourseRating
-	err := r.db.WithContext(ctx).
-		Where("user_id = ? AND course_id = ?", userID, courseID).
-		First(&rating).Error
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, domain.ErrNotFound
-	}
-	return &rating, err
 }

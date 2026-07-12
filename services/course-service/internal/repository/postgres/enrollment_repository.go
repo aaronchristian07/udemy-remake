@@ -7,7 +7,7 @@ import (
 
 	"gorm.io/gorm"
 
-	"github.com/Acad600-TPA/WEB-AO-261/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 )
 
 type enrollmentRepository struct {
@@ -18,7 +18,7 @@ func NewEnrollmentRepository(db *gorm.DB) domain.EnrollmentRepository {
 	return &enrollmentRepository{db: db}
 }
 
-func (r *enrollmentRepository) Create(ctx context.Context, enrollment *domain.Enrollment) error {
+func (r *enrollmentRepository) Insert(ctx context.Context, enrollment *domain.Enrollment) error {
 	err := r.db.WithContext(ctx).Create(enrollment).Error
 	if isDuplicateError(err) {
 		return domain.ErrDuplicate
@@ -26,7 +26,7 @@ func (r *enrollmentRepository) Create(ctx context.Context, enrollment *domain.En
 	return err
 }
 
-func (r *enrollmentRepository) FindByUserAndCourse(ctx context.Context, userID, courseID int64) (*domain.Enrollment, error) {
+func (r *enrollmentRepository) FindEnrollment(ctx context.Context, userID int64, courseID int64) (*domain.Enrollment, error) {
 	var enrollment domain.Enrollment
 	err := r.db.WithContext(ctx).
 		Where("user_id = ? AND course_id = ?", userID, courseID).
@@ -37,7 +37,7 @@ func (r *enrollmentRepository) FindByUserAndCourse(ctx context.Context, userID, 
 	return &enrollment, err
 }
 
-func (r *enrollmentRepository) ExistsByUserAndCourse(ctx context.Context, userID, courseID int64) (bool, error) {
+func (r *enrollmentRepository) IsEnrolled(ctx context.Context, userID int64, courseID int64) (bool, error) {
 	var exists bool
 	err := r.db.WithContext(ctx).Raw(`
 		SELECT EXISTS(
@@ -48,23 +48,23 @@ func (r *enrollmentRepository) ExistsByUserAndCourse(ctx context.Context, userID
 	return exists, err
 }
 
-func (r *enrollmentRepository) FindByUserID(ctx context.Context, userID int64) ([]*domain.Enrollment, error) {
-	var enrollments []*domain.Enrollment
-	return enrollments, r.db.WithContext(ctx).
-		Where("user_id = ?", userID).
-		Order("created_at DESC").
-		Find(&enrollments).Error
+func (r *enrollmentRepository) IsEnrolledByComponent(ctx context.Context, userID int64, componentID int64) (bool, error) {
+	var exists bool
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT EXISTS(
+			SELECT 1
+			FROM enrollments e
+			JOIN modules m ON m.course_id = e.course_id
+			JOIN components c ON c.module_id = m.id AND c.id = ?
+			WHERE e.user_id = ?
+			  AND c.deleted_at IS NULL
+			  AND m.deleted_at IS NULL
+		)
+	`, componentID, userID).Scan(&exists).Error
+	return exists, err
 }
 
-func (r *enrollmentRepository) FindByCourseID(ctx context.Context, courseID int64) ([]*domain.Enrollment, error) {
-	var enrollments []*domain.Enrollment
-	return enrollments, r.db.WithContext(ctx).
-		Where("course_id = ?", courseID).
-		Order("created_at DESC").
-		Find(&enrollments).Error
-}
-
-func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Context, userID int64, status *string) ([]*domain.CourseWithProgress, error) {
+func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Context, userID int64, status string) ([]*domain.CourseProgressResponse, error) {
 	type row struct {
 		ID                     int64               `gorm:"column:id"`
 		LecturerID             int64               `gorm:"column:lecturer_id"`
@@ -74,11 +74,12 @@ func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Conte
 		Description            string              `gorm:"column:description"`
 		Price                  int64               `gorm:"column:price"`
 		CategoryID             int64               `gorm:"column:category_id"`
+		CategoryName           string              `gorm:"column:category_name"`
 		Level                  domain.CourseLevel  `gorm:"column:level"`
 		ThumbnailURL           string              `gorm:"column:thumbnail_url"`
-		Status                 domain.CourseStatus `gorm:"column:status"`
+		CourseStatus           domain.CourseStatus `gorm:"column:course_status"`
 		Rating                 float64             `gorm:"column:rating"`
-		EnrollmentCount        int64               `gorm:"column:enrollment_count"`
+		EnrollmentCount        int                 `gorm:"column:enrollment_count"`
 		CreatedAt              time.Time           `gorm:"column:created_at"`
 		UpdatedAt              time.Time           `gorm:"column:updated_at"`
 		EnrolledAt             time.Time           `gorm:"column:enrolled_at"`
@@ -96,20 +97,23 @@ func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Conte
 			c.description,
 			c.price,
 			c.category_id,
+			cat.name                         AS category_name,
 			c.level,
 			c.thumbnail_url,
-			c.status,
+			c.status                         AS course_status,
 			c.rating,
 			c.enrollment_count,
 			c.created_at,
 			c.updated_at,
-			e.created_at                    AS enrolled_at,
-			COUNT(DISTINCT comp.id)         AS total_components,
-			COUNT(DISTINCT cc.component_id) AS completed_components
+			e.created_at                     AS enrolled_at,
+			COUNT(DISTINCT comp.id)          AS total_components,
+			COUNT(DISTINCT cc.component_id)  AS completed_components
 		FROM enrollments e
 		JOIN courses c
 			ON c.id = e.course_id
 			AND c.deleted_at IS NULL
+		JOIN categories cat
+			ON cat.id = c.category_id
 		LEFT JOIN modules m
 			ON m.course_id = c.id
 			AND m.deleted_at IS NULL
@@ -120,19 +124,17 @@ func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Conte
 			ON cc.component_id = comp.id
 			AND cc.user_id = ?
 		WHERE e.user_id = ?
-		GROUP BY c.id, e.created_at`
+		GROUP BY c.id, cat.name, e.created_at`
 
 	args := []interface{}{userID, userID}
 
-	if status != nil {
-		switch *status {
-		case "not_started":
-			baseSQL += "\nHAVING COUNT(DISTINCT cc.component_id) = 0"
-		case "completed":
-			baseSQL += "\nHAVING COUNT(DISTINCT comp.id) > 0 AND COUNT(DISTINCT comp.id) = COUNT(DISTINCT cc.component_id)"
-		case "in_progress":
-			baseSQL += "\nHAVING COUNT(DISTINCT cc.component_id) > 0 AND COUNT(DISTINCT comp.id) != COUNT(DISTINCT cc.component_id)"
-		}
+	switch status {
+	case "not_started":
+		baseSQL += "\nHAVING COUNT(DISTINCT cc.component_id) = 0"
+	case "completed":
+		baseSQL += "\nHAVING COUNT(DISTINCT comp.id) > 0 AND COUNT(DISTINCT comp.id) = COUNT(DISTINCT cc.component_id)"
+	case "in_progress":
+		baseSQL += "\nHAVING COUNT(DISTINCT cc.component_id) > 0 AND COUNT(DISTINCT comp.id) != COUNT(DISTINCT cc.component_id)"
 	}
 
 	var rows []row
@@ -140,31 +142,46 @@ func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Conte
 		return nil, err
 	}
 
-	result := make([]*domain.CourseWithProgress, len(rows))
+	result := make([]*domain.CourseProgressResponse, len(rows))
 	for i, rw := range rows {
-		result[i] = &domain.CourseWithProgress{
-			Course: domain.Course{
-				Base: domain.Base{
-					ID:        rw.ID,
-					CreatedAt: rw.CreatedAt,
-					UpdatedAt: rw.UpdatedAt,
-				},
+		var progressPercent float64
+		if rw.TotalComponents > 0 {
+			progressPercent = float64(rw.CompletedComponents) / float64(rw.TotalComponents) * 100
+		}
+
+		var derivedStatus string
+		switch {
+		case rw.CompletedComponents == 0:
+			derivedStatus = "not_started"
+		case rw.TotalComponents > 0 && rw.CompletedComponents == rw.TotalComponents:
+			derivedStatus = "completed"
+		default:
+			derivedStatus = "in_progress"
+		}
+
+		result[i] = &domain.CourseProgressResponse{
+			CourseResponse: domain.CourseResponse{
+				ID:                     rw.ID,
 				LecturerID:             rw.LecturerID,
 				LecturerUsername:       rw.LecturerUsername,
 				LecturerProfilePicture: rw.LecturerProfilePicture,
 				Title:                  rw.Title,
 				Description:            rw.Description,
 				Price:                  rw.Price,
-				CategoryID:             rw.CategoryID,
+				Category:               domain.CategoryResponse{ID: rw.CategoryID, Name: rw.CategoryName},
 				Level:                  rw.Level,
 				ThumbnailURL:           rw.ThumbnailURL,
-				Status:                 rw.Status,
+				Status:                 rw.CourseStatus,
 				Rating:                 rw.Rating,
 				EnrollmentCount:        rw.EnrollmentCount,
+				CreatedAt:              rw.CreatedAt,
+				UpdatedAt:              rw.UpdatedAt,
 			},
-			EnrolledAt:          rw.EnrolledAt,
-			TotalComponents:     rw.TotalComponents,
 			CompletedComponents: rw.CompletedComponents,
+			TotalComponents:     rw.TotalComponents,
+			ProgressPercent:     progressPercent,
+			EnrolledAt:          rw.EnrolledAt,
+			DerivedStatus:       derivedStatus,
 		}
 	}
 
