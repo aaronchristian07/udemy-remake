@@ -6,7 +6,7 @@ import (
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
-	pb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb"
+	authpb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb/auth"
 
 	"google.golang.org/grpc"
 )
@@ -17,7 +17,7 @@ func StartGRPCServer(authUsecase domain.AuthUsecase, port string) {
 		log.Fatalf("gRPC failed to listen: %v", err)
 	}
 	grpcServer := grpc.NewServer()
-	pb.RegisterAuthServiceServer(grpcServer, NewAuthServer(authUsecase))
+	authpb.RegisterAuthServiceServer(grpcServer, NewAuthServer(authUsecase))
 	log.Printf("gRPC server listening on :%s", port)
 	if err := grpcServer.Serve(lis); err != nil {
 		log.Fatalf("gRPC failed to serve: %v", err)

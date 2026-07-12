@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
-	authpb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb"
+	authpb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/auth"
 	"github.com/gin-gonic/gin"
 )
 

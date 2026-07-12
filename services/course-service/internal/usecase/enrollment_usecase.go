@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 )
@@ -44,7 +45,10 @@ func (u *enrollmentUsecase) GrantEnrollment(ctx context.Context, userID int64, c
 		return 0, err
 	}
 
-	_ = u.courseRepo.IncrementEnrollmentCount(ctx, courseID)
+	err = u.courseRepo.IncrementEnrollmentCount(ctx, courseID)
+	if err != nil {
+		fmt.Println("===== FAIL TO INCREMENT COURSE ENROLLMENT COUNT =====")
+	}
 
 	return enrollment.ID, nil
 }

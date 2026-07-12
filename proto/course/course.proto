@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package course;
+
+option go_package = "github.com/Acad600-TPA/WEB-AO-261/proto/course;coursepb";
+
+service CourseService {
+  rpc CheckEnrollment(CheckEnrollmentRequest) returns (CheckEnrollmentResponse);
+
+  rpc GrantEnrollment(GrantEnrollmentRequest) returns (GrantEnrollmentResponse);
+
+  rpc GetCourseSummary(GetCourseSummaryRequest) returns (GetCourseSummaryResponse);
+}
+
+
+message CheckEnrollmentRequest {
+  int64 user_id   = 1;
+  int64 course_id = 2;
+}
+
+message CheckEnrollmentResponse {
+  bool enrolled = 1;
+}
+
+
+message GrantEnrollmentRequest {
+  int64  user_id        = 1;
+  int64  course_id      = 2;
+  string transaction_id = 3;
+}
+
+message GrantEnrollmentResponse {
+  int64 enrollment_id = 1;
+}
+
+
+message GetCourseSummaryRequest {
+  int64 course_id = 1;
+}
+
+message GetCourseSummaryResponse {
+  int64  course_id               = 1;
+  string title                   = 2;
+  int64  price                   = 3;
+  string thumbnail_url           = 4;
+  string lecturer_username       = 5;
+  string lecturer_profile_picture = 6;
+}
