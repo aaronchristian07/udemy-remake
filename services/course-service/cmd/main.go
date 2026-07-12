@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -30,7 +31,7 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to connect to database: %s", err)
 	}
-
+	fmt.Println("running course migration")
 	if err := db.AutoMigrate(
 		&domain.Course{},
 		&domain.Category{},
@@ -42,6 +43,7 @@ func main() {
 	); err != nil {
 		log.Fatalf("failed to run migrations: %s", err)
 	}
+	fmt.Println("ran course migration")
 
 	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
 		Addrs:        strings.Split(cfg.RedisAddrs, ","),

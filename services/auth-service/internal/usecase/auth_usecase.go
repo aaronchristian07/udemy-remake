@@ -224,6 +224,7 @@ func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*
 
 	accessToken, refreshToken, err := u.IssueAuthTokens(ctx, userIDStr, user.Username, user.Role)
 	if err != nil {
+		fmt.Println("fail to issue tokens")
 		return nil, "", "", err
 	}
 
@@ -262,11 +263,13 @@ func (u *authUsecase) ValidateToken(ctx context.Context, accessToken string) (bo
 func (u *authUsecase) IssueAuthTokens(ctx context.Context, userID, username, role string) (string, string, error) {
 	accessToken, err := u.IssueAccessToken(userID, username, role)
 	if err != nil {
+		fmt.Println("fail to issue access token")
 		return "", "", err
 	}
 
 	refreshToken := uuid.NewString()
 	if err := u.refreshStore.StoreRefreshToken(ctx, refreshToken, userID, refreshTokenTTL); err != nil {
+		fmt.Println("fail to issue refresh token")
 		return "", "", err
 	}
 
