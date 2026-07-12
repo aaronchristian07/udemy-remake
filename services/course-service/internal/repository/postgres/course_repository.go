@@ -10,17 +10,12 @@ import (
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 )
 
-type trendingCache interface {
-	Get(ctx context.Context, key string) (string, error)
-	Set(ctx context.Context, key string, value string, ttl time.Duration) error
-}
-
 type courseRepository struct {
 	db    *gorm.DB
-	cache trendingCache
+	cache domain.TrendingCache
 }
 
-func NewCourseRepository(db *gorm.DB, cache trendingCache) domain.CourseRepository {
+func NewCourseRepository(db *gorm.DB, cache domain.TrendingCache) domain.CourseRepository {
 	return &courseRepository{db: db, cache: cache}
 }
 
