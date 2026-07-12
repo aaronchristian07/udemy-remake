@@ -183,12 +183,14 @@ func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
 func (h *AuthHandler) Login(ctx *gin.Context) {
 	var req domain.LoginRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
+		fmt.Println("bad request")
 		ctx.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
 	user, accessToken, refreshToken, err := h.authUsecase.Login(ctx.Request.Context(), req.Identifier, req.Password)
 	if err != nil {
+		fmt.Println("weird login")
 		ctx.JSON(http.StatusUnauthorized, gin.H{"error": err.Error()})
 		return
 	}

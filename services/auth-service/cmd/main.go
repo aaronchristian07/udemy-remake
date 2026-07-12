@@ -39,9 +39,11 @@ func main() {
 	if err != nil {
 		log.Fatalf("failed to connect to database: %s", err)
 	}
+	fmt.Println("running migration")
 	if err := db.AutoMigrate(&domain.User{}); err != nil {
 		log.Fatalf("failed to run migrations: %s", err)
 	}
+	fmt.Println("ran migration")
 
 	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
 		Addrs:        strings.Split(config.RedisAddrs, ","),

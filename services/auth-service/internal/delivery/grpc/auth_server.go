@@ -2,16 +2,16 @@ package grpc
 
 import (
 	"context"
-	"log"
+	"fmt"
 	"strconv"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 
-	pb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb"
+	authpb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb/auth"
 )
 
 type AuthServer struct {
-	pb.UnimplementedAuthServiceServer
+	authpb.UnimplementedAuthServiceServer
 	usecase domain.AuthUsecase
 }
 
@@ -19,18 +19,20 @@ func NewAuthServer(usecase domain.AuthUsecase) *AuthServer {
 	return &AuthServer{usecase: usecase}
 }
 
-func (s *AuthServer) ValidateToken(ctx context.Context, req *pb.ValidateTokenRequest) (*pb.ValidateTokenResponse, error) {
+func (s *AuthServer) ValidateToken(ctx context.Context, req *authpb.ValidateTokenRequest) (*authpb.ValidateTokenResponse, error) {
 	valid, userID, role, jti, err := s.usecase.ValidateToken(ctx, req.GetAccessToken())
 	if err != nil {
-		return &pb.ValidateTokenResponse{Valid: false}, nil
+		fmt.Printf("auth server error on token validation: %s | %s\n", err, err.Error())
+		return &authpb.ValidateTokenResponse{Valid: false}, nil
 	}
 
 	userIDInt, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
-		log.Fatalf("failed to convert userID to int: %s", err)
+		fmt.Printf("auth server error on userID parsing: %s | %s\n", err, err.Error())
+		return &authpb.ValidateTokenResponse{Valid: false}, nil
 	}
 
-	return &pb.ValidateTokenResponse{
+	return &authpb.ValidateTokenResponse{
 		Valid:  valid,
 		UserId: userIDInt,
 		Role:   role,
@@ -38,13 +40,13 @@ func (s *AuthServer) ValidateToken(ctx context.Context, req *pb.ValidateTokenReq
 	}, nil
 }
 
-func (s *AuthServer) GetUser(ctx context.Context, req *pb.GetUserRequest) (*pb.GetUserResponse, error) {
+func (s *AuthServer) FindUserByID(ctx context.Context, req *authpb.GetUserRequest) (*authpb.GetUserResponse, error) {
 	user, err := s.usecase.FindUserById(ctx, req.GetUserId())
 	if err != nil {
 		return nil, err
 	}
 
-	return &pb.GetUserResponse{
+	return &authpb.GetUserResponse{
 		UserId:         user.ID,
 		Username:       user.Username,
 		Role:           user.Role,

@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"log"
 	"math/rand"
 	"strconv"
 	"time"
@@ -224,6 +223,7 @@ func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*
 
 	accessToken, refreshToken, err := u.IssueAuthTokens(ctx, userIDStr, user.Username, user.Role)
 	if err != nil {
+		fmt.Println("fail to issue tokens")
 		return nil, "", "", err
 	}
 
@@ -262,11 +262,13 @@ func (u *authUsecase) ValidateToken(ctx context.Context, accessToken string) (bo
 func (u *authUsecase) IssueAuthTokens(ctx context.Context, userID, username, role string) (string, string, error) {
 	accessToken, err := u.IssueAccessToken(userID, username, role)
 	if err != nil {
+		fmt.Println("fail to issue access token")
 		return "", "", err
 	}
 
 	refreshToken := uuid.NewString()
 	if err := u.refreshStore.StoreRefreshToken(ctx, refreshToken, userID, refreshTokenTTL); err != nil {
+		fmt.Println("fail to issue refresh token")
 		return "", "", err
 	}
 
@@ -281,7 +283,7 @@ func (u *authUsecase) Refresh(ctx context.Context, refreshToken string) (string,
 
 	userIDInt, err := strconv.ParseInt(userID, 10, 64)
 	if err != nil {
-		log.Fatalf("failed to convert userID to int: %s", err)
+		return "", fmt.Errorf("failed to parse user ID: %w", err)
 	}
 
 	user, err := u.userRepo.FindByID(ctx, userIDInt)

@@ -1,0 +1,102 @@
+package main
+
+import (
+	"fmt"
+	"log"
+	"strings"
+	"time"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/delivery/http/handler"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/cache"
+	pg "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/postgres"
+	"github.com/gin-gonic/gin"
+	"github.com/redis/go-redis/v9"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/config"
+	grpcdelivery "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/delivery/grpc"
+	authpb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/auth"
+	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/course"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/usecase"
+)
+
+func main() {
+	cfg := config.Load()
+
+	db, err := gorm.Open(postgres.Open(cfg.DBString))
+	if err != nil {
+		log.Fatalf("failed to connect to database: %s", err)
+	}
+	fmt.Println("running course migration")
+	if err := db.AutoMigrate(
+		&domain.Course{},
+		&domain.Category{},
+		&domain.Module{},
+		&domain.Component{},
+		&domain.Enrollment{},
+		&domain.ComponentCompletion{},
+		&domain.CourseRating{},
+	); err != nil {
+		log.Fatalf("failed to run migrations: %s", err)
+	}
+	fmt.Println("ran course migration")
+
+	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
+		Addrs:        strings.Split(cfg.RedisAddrs, ","),
+		Password:     cfg.RedisPass,
+		DialTimeout:  10 * time.Second,
+		ReadTimeout:  30 * time.Second,
+		WriteTimeout: 30 * time.Second,
+		PoolSize:     10,
+		PoolTimeout:  30 * time.Second,
+	})
+
+	trendingCache := cache.NewTrendingStore(clusterClient)
+
+	courseRepo := pg.NewCourseRepository(db, trendingCache)
+	categoryRepo := pg.NewCategoryRepository(db)
+	moduleRepo := pg.NewModuleRepository(db)
+	componentRepo := pg.NewComponentRepository(db)
+	completionRepo := pg.NewCompletionRepository(db)
+	ratingRepo := pg.NewRatingRepository(db)
+	enrollRepo := pg.NewEnrollmentRepository(db)
+
+	authConn, err := grpc.NewClient(
+		cfg.AuthServiceGRPCAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("failed to dial auth-service: %v", err)
+	} else {
+		log.Println("auth service successfully dialed")
+	}
+	defer authConn.Close()
+
+	authClient := authpb.NewAuthServiceClient(authConn)
+
+	courseUC := usecase.NewCourseUsecase(courseRepo, categoryRepo, authClient)
+	moduleUC := usecase.NewModuleUsecase(moduleRepo, courseRepo)
+	componentUC := usecase.NewComponentUsecase(componentRepo, completionRepo, ratingRepo, moduleRepo, courseRepo)
+	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
+
+	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
+	courseHandler := handler.NewCourseHandler(courseUC, authClient)
+	moduleHandler := handler.NewModuleHandler(moduleUC, authClient)
+	componentHandler := handler.NewComponentHandler(componentUC, enrollRepo, authClient)
+
+	router := gin.Default()
+	handler.RegisterRoutes(router, courseHandler, componentHandler, enrollmentHandler, moduleHandler)
+
+	grpcServer := grpc.NewServer()
+	coursepb.RegisterCourseServiceServer(grpcServer, grpcdelivery.NewCourseServer(enrollUC, courseUC))
+
+	go grpcdelivery.StartGRPCServer(enrollUC, courseUC, cfg.GRPCPort)
+
+	if err := router.Run("0.0.0.0:" + cfg.HTTPPort); err != nil {
+		log.Fatalf("HTTP failed to serve: %v", err)
+	}
+}

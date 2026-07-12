@@ -1,0 +1,241 @@
+package postgres
+
+import (
+	"context"
+	"encoding/json"
+	"time"
+
+	"gorm.io/gorm"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
+)
+
+type courseRepository struct {
+	db    *gorm.DB
+	cache domain.TrendingCache
+}
+
+func NewCourseRepository(db *gorm.DB, cache domain.TrendingCache) domain.CourseRepository {
+	return &courseRepository{db: db, cache: cache}
+}
+
+func (r *courseRepository) Insert(ctx context.Context, course *domain.Course) error {
+	return r.db.WithContext(ctx).Create(course).Error
+}
+
+func (r *courseRepository) Update(ctx context.Context, course *domain.Course) error {
+	return r.db.WithContext(ctx).Save(course).Error
+}
+
+func (r *courseRepository) FindByIDCatalog(ctx context.Context, id int64) (*domain.CourseResponse, error) {
+	type row struct {
+		domain.Course
+		CategoryName string `gorm:"column:category_name"`
+		ModuleCount  int    `gorm:"column:module_count"`
+	}
+
+	var result row
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT c.*,
+		       cat.name AS category_name,
+		       (SELECT COUNT(*) FROM modules m
+		        WHERE m.course_id = c.id AND m.deleted_at IS NULL) AS module_count
+		FROM courses c
+		JOIN categories cat ON cat.id = c.category_id
+		WHERE c.id = ? AND c.deleted_at IS NULL
+	`, id).Scan(&result).Error
+	if err != nil {
+		return nil, err
+	}
+	if result.Course.ID == 0 {
+		return nil, domain.ErrNotFound
+	}
+
+	return courseToResponse(result.Course, result.CategoryName, result.ModuleCount, nil), nil
+}
+
+func (r *courseRepository) FindByIDWithModules(ctx context.Context, id int64) (*domain.CourseResponse, error) {
+	type courseRow struct {
+		domain.Course
+		CategoryName string `gorm:"column:category_name"`
+	}
+	var cr courseRow
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT c.*, cat.name AS category_name
+		FROM courses c
+		JOIN categories cat ON cat.id = c.category_id
+		WHERE c.id = ? AND c.deleted_at IS NULL
+	`, id).Scan(&cr).Error
+	if err != nil {
+		return nil, err
+	}
+	if cr.Course.ID == 0 {
+		return nil, domain.ErrNotFound
+	}
+
+	var modules []domain.Module
+	if err := r.db.WithContext(ctx).
+		Where("course_id = ?", id).
+		Order("sort_order ASC").
+		Find(&modules).Error; err != nil {
+		return nil, err
+	}
+
+	moduleIDs := make([]int64, len(modules))
+	for i, m := range modules {
+		moduleIDs[i] = m.ID
+	}
+
+	var components []domain.Component
+	if len(moduleIDs) > 0 {
+		if err := r.db.WithContext(ctx).
+			Where("module_id IN ? AND deleted_at IS NULL", moduleIDs).
+			Order("sort_order ASC").
+			Find(&components).Error; err != nil {
+			return nil, err
+		}
+	}
+
+	byModule := make(map[int64][]domain.Component)
+	for _, c := range components {
+		byModule[c.ModuleID] = append(byModule[c.ModuleID], c)
+	}
+
+	moduleResponses := make([]domain.ModuleResponse, len(modules))
+	for i, m := range modules {
+		comps := byModule[m.ID]
+		compResponses := make([]domain.ComponentResponse, len(comps))
+		for j, c := range comps {
+			compResponses[j] = domain.ComponentResponse{
+				ID:        c.ID,
+				ModuleID:  c.ModuleID,
+				Type:      c.Type,
+				Title:     c.Title,
+				Status:    c.Status,
+				SortOrder: c.SortOrder,
+				CreatedAt: c.CreatedAt,
+			}
+		}
+		moduleResponses[i] = domain.ModuleResponse{
+			ID:          m.ID,
+			CourseID:    m.CourseID,
+			Title:       m.Title,
+			Description: m.Description,
+			SortOrder:   m.SortOrder,
+			Components:  compResponses,
+			CreatedAt:   m.CreatedAt,
+		}
+	}
+
+	resp := courseToResponse(cr.Course, cr.CategoryName, len(modules), moduleResponses)
+	return resp, nil
+}
+
+func (r *courseRepository) FindByLecturer(ctx context.Context, lecturerID int64, status string) ([]*domain.Course, error) {
+	q := r.db.WithContext(ctx).Where("lecturer_id = ?", lecturerID)
+	if status != "" {
+		q = q.Where("status = ?", status)
+	}
+	var courses []*domain.Course
+	return courses, q.Find(&courses).Error
+}
+
+func (r *courseRepository) FindTrending(ctx context.Context, category string) ([]*domain.Course, error) {
+	cacheKey := "trending:all"
+	if category != "" {
+		cacheKey = "trending:" + category
+	}
+
+	if r.cache != nil {
+		if raw, err := r.cache.Get(ctx, cacheKey); err == nil && raw != "" {
+			var cached []*domain.Course
+			if json.Unmarshal([]byte(raw), &cached) == nil {
+				return cached, nil
+			}
+		}
+	}
+
+	q := r.db.WithContext(ctx).
+		Where("status = ?", domain.CourseStatusPublished).
+		Order("enrollment_count DESC").
+		Limit(10)
+
+	if category != "" {
+		q = q.Where("category_id = (SELECT id FROM categories WHERE name = ? AND deleted_at IS NULL)", category)
+	}
+
+	var courses []*domain.Course
+	if err := q.Find(&courses).Error; err != nil {
+		return nil, err
+	}
+
+	if r.cache != nil {
+		if data, err := json.Marshal(courses); err == nil {
+			_ = r.cache.Set(ctx, cacheKey, string(data), 10*time.Minute)
+		}
+	}
+
+	return courses, nil
+}
+
+func (r *courseRepository) Search(ctx context.Context, query string) ([]*domain.Course, error) {
+	var courses []*domain.Course
+	return courses, r.db.WithContext(ctx).Raw(`
+		SELECT *
+		FROM courses
+		WHERE search_vector @@ plainto_tsquery('english', ?)
+		  AND status = ?
+		  AND deleted_at IS NULL
+		ORDER BY ts_rank(search_vector, plainto_tsquery('english', ?)) DESC
+		LIMIT 10
+	`, query, domain.CourseStatusPublished, query).Scan(&courses).Error
+}
+
+func (r *courseRepository) IsEnrolled(ctx context.Context, userID int64, courseID int64) (bool, error) {
+	var exists bool
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT EXISTS(
+			SELECT 1 FROM enrollments
+			WHERE user_id = ? AND course_id = ?
+		)
+	`, userID, courseID).Scan(&exists).Error
+	return exists, err
+}
+
+func (r *courseRepository) IncrementEnrollmentCount(ctx context.Context, courseID int64) error {
+	return r.db.WithContext(ctx).
+		Model(&domain.Course{}).
+		Where("id = ?", courseID).
+		UpdateColumn("enrollment_count", gorm.Expr("enrollment_count + 1")).
+		Error
+}
+
+func (r *courseRepository) UpdateRating(ctx context.Context, courseID int64, avg float64) error {
+	return r.db.WithContext(ctx).
+		Model(&domain.Course{}).
+		Where("id = ?", courseID).
+		UpdateColumn("rating", avg).
+		Error
+}
+
+func courseToResponse(c domain.Course, categoryName string, moduleCount int, modules []domain.ModuleResponse) *domain.CourseResponse {
+	return &domain.CourseResponse{
+		ID:                     c.ID,
+		LecturerID:             c.LecturerID,
+		LecturerUsername:       c.LecturerUsername,
+		LecturerProfilePicture: c.LecturerProfilePicture,
+		Title:                  c.Title,
+		Description:            c.Description,
+		Price:                  c.Price,
+		Category:               domain.CategoryResponse{ID: c.CategoryID, Name: categoryName},
+		Level:                  c.Level,
+		ThumbnailURL:           c.ThumbnailURL,
+		Status:                 c.Status,
+		Rating:                 c.Rating,
+		EnrollmentCount:        c.EnrollmentCount,
+		ModuleCount:            moduleCount,
+		Modules:                modules,
+		CreatedAt:              c.CreatedAt,
+		UpdatedAt:              c.UpdatedAt,
+	}
+}
