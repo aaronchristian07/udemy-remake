@@ -10,28 +10,27 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 	lecturerMW := middleware.RoleMiddleware("lecturer")
 	userMW := middleware.RoleMiddleware("user")
 
+	r.GET("/enrolled", jwtMW, userMW, enrollmentHandler.GetEnrolled)
+
 	api := r.Group("/courses", jwtMW)
 	{
-		api.POST("/:course_id/modules/:module_id/components", lecturerMW, componentHandler.CreateShell)
+		api.GET("/categories", courseHandler.GetCategories)
+		api.POST("/categories", lecturerMW, courseHandler.CreateCategory)
+		api.GET("/trending", courseHandler.GetTrending)
+		api.GET("/search", courseHandler.Search)
+		api.GET("/mine", lecturerMW, courseHandler.GetMine)
 
 		api.PATCH("/components/:id/complete", componentHandler.Complete)
+
+		api.POST("/:id/modules/:module_id/components", lecturerMW, componentHandler.CreateShell)
+
+		api.POST("", lecturerMW, courseHandler.Create)
 		api.PATCH("/:id/rating", componentHandler.UpsertRating)
-
-		api.GET("/categories", courseHandler.GetCategories)
-
-		api.GET("/trending", jwtMW, courseHandler.GetTrending)
-		api.GET("/search", jwtMW, courseHandler.Search)
-
-		r.GET("/enrolled", jwtMW, userMW, enrollmentHandler.GetEnrolled)
-		api.GET("/mine", jwtMW, lecturerMW, courseHandler.GetMine)
-		api.GET("/:id", jwtMW, courseHandler.GetByID)
-
-		api.POST("", jwtMW, lecturerMW, courseHandler.Create)
-		api.PATCH("/:id", jwtMW, lecturerMW, courseHandler.Update)
-		api.POST("/categories", jwtMW, lecturerMW, courseHandler.CreateCategory)
+		api.PATCH("/:id", lecturerMW, courseHandler.Update)
+		api.GET("/:id", courseHandler.GetByID)
 	}
 
-	g := r.Group("/courses/:course_id/modules", jwtMW, lecturerMW)
+	g := r.Group("/courses/:id/modules", jwtMW, lecturerMW)
 	{
 		g.POST("", moduleHandler.Create)
 		g.PATCH("/reorder", moduleHandler.Reorder)
