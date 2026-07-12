@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/delivery/http/handler"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/cache"
 	pg "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/postgres"
 	"github.com/gin-gonic/gin"
@@ -28,6 +29,18 @@ func main() {
 	db, err := gorm.Open(postgres.Open(cfg.DBString))
 	if err != nil {
 		log.Fatalf("failed to connect to database: %s", err)
+	}
+
+	if err := db.AutoMigrate(
+		&domain.Course{},
+		&domain.Category{},
+		&domain.Module{},
+		&domain.Component{},
+		&domain.Enrollment{},
+		&domain.ComponentCompletion{},
+		&domain.CourseRating{},
+	); err != nil {
+		log.Fatalf("failed to run migrations: %s", err)
 	}
 
 	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
