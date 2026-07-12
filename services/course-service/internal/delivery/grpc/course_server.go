@@ -1,0 +1,82 @@
+package grpc
+
+import (
+	"context"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
+	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/course"
+)
+
+type CourseServer struct {
+	coursepb.UnimplementedCourseServiceServer
+	enrollUsecase domain.EnrollmentUsecase
+	courseUsecase domain.CourseUsecase
+}
+
+func NewCourseServer(
+	enrollUsecase domain.EnrollmentUsecase,
+	courseUsecase domain.CourseUsecase,
+) *CourseServer {
+	return &CourseServer{
+		enrollUsecase: enrollUsecase,
+		courseUsecase: courseUsecase,
+	}
+}
+
+func (s *CourseServer) CheckEnrollment(ctx context.Context, req *coursepb.CheckEnrollmentRequest) (*coursepb.CheckEnrollmentResponse, error) {
+	if req.UserId == 0 || req.CourseId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "user_id and course_id are required")
+	}
+
+	enrolled, err := s.enrollUsecase.CheckEnrollment(ctx, req.UserId, req.CourseId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "check enrollment: %v", err)
+	}
+
+	return &coursepb.CheckEnrollmentResponse{Enrolled: enrolled}, nil
+}
+
+func (s *CourseServer) GrantEnrollment(ctx context.Context, req *coursepb.GrantEnrollmentRequest) (*coursepb.GrantEnrollmentResponse, error) {
+	if req.UserId == 0 || req.CourseId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "user_id and course_id are required")
+	}
+	if req.TransactionId == "" {
+		return nil, status.Error(codes.InvalidArgument, "transaction_id is required")
+	}
+
+	enrollmentID, err := s.enrollUsecase.GrantEnrollment(ctx, req.UserId, req.CourseId, req.TransactionId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "grant enrollment: %v", err)
+	}
+
+	return &coursepb.GrantEnrollmentResponse{EnrollmentId: enrollmentID}, nil
+}
+
+func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCourseSummaryRequest) (*coursepb.GetCourseSummaryResponse, error) {
+	if req.CourseId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "course_id is required")
+	}
+
+	course, err := s.courseUsecase.GetCourseSummary(ctx, req.CourseId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "get course summary: %v", err)
+	}
+	if course == nil {
+		return nil, status.Errorf(codes.NotFound, "course %d not found", req.CourseId)
+	}
+	if course.Status != domain.CourseStatusPublished {
+		return nil, status.Errorf(codes.FailedPrecondition, "course %d is not published", req.CourseId)
+	}
+
+	return &coursepb.GetCourseSummaryResponse{
+		CourseId:               course.ID,
+		Title:                  course.Title,
+		Price:                  course.Price,
+		ThumbnailUrl:           course.ThumbnailURL,
+		LecturerUsername:       course.LecturerUsername,
+		LecturerProfilePicture: course.LecturerProfilePicture,
+	}, nil
+}
