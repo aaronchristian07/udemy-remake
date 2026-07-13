@@ -5,7 +5,8 @@ import { BUTTON_THEMES } from "../util/styles"
 import { formatPrice } from "../util/fmt"
 import { StarRating } from "../components/CourseItem"
 import { Dashboard } from "./Dashboard"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
+import { useNavigate } from "react-router"
 
 
 interface ModalProps {
@@ -107,10 +108,24 @@ function StudentCourseModal({ course, onClose, onAddToCart, showAddToCart }: Mod
 
 
 const StudentDashboard = () => {
+    const navigate = useNavigate();
     const user = useAuthStore((state) => state.user)
 
     const handleAddToCart = (course: CourseResponse) => {
         console.log("add to cart", course.id)
+    }
+
+    useEffect(() => {
+        if (!user) return;
+        
+        const role = user.role.toLowerCase();
+        if (role !== "user" && role !== "student") {
+            navigate("/dashboard", { replace: true });
+        }
+    }, [user, navigate]);
+
+    if (!user || user.role.toLowerCase() !== "user" && user.role.toLowerCase() !== "student") {
+        return null;
     }
 
     return (
@@ -130,4 +145,4 @@ const StudentDashboard = () => {
     )
 }
 
-export default StudentDashboard
+export default StudentDashboard;

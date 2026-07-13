@@ -13,6 +13,7 @@ import CourseCreationList from "./pages/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
 import { Dashboard } from "./pages/Dashboard";
+import DashboardNavigator from "./pages/DashboardNavigator";
 
 const router = createBrowserRouter([
   {
@@ -56,6 +57,10 @@ const router = createBrowserRouter([
       {
         element: <Layout />,
         children: [
+          {
+            path: "dashboard",
+            element: <DashboardNavigator />
+          },
           {
             path: "profile",
             element: <ProfilePage />

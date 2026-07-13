@@ -5,6 +5,8 @@ import { BUTTON_THEMES } from "../util/styles"
 import { Dashboard } from "./Dashboard"
 import { StarRating } from "../components/CourseItem"
 import type { CourseResponse } from "../api/course.api"
+import { Navigate, replace, useNavigate } from "react-router"
+import { useEffect } from "react"
 
 
 interface ModalProps {
@@ -95,10 +97,17 @@ function LecturerCourseModal({ course, onClose }: ModalProps) {
 }
 
 const LecturerDashboard = () => {
+    const navigate = useNavigate();
     const user = useAuthStore((state) => state.user)
 
-    if (user?.role !== "lecturer") {
-        return <p className="text-white font-serif p-10">Unauthorized access.</p>
+    useEffect(() => {
+        if (user && user.role.toLowerCase() !== "lecturer") {
+            navigate("/dashboard", { replace: true });
+        }
+    }, [user, navigate]);
+
+    if (!user || user.role.toLowerCase() !== "lecturer") {
+        return null;
     }
 
     return (
