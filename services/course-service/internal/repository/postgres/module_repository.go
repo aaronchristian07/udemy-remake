@@ -46,8 +46,8 @@ func (r *moduleRepository) Reorder(ctx context.Context, courseID int64, moduleID
 	args := make([]interface{}, 0, len(moduleIDs)*3+1)
 
 	for i, id := range moduleIDs {
-		whenParts[i] = "WHEN ? THEN ?"
-		args = append(args, id, i+1)
+		whenParts[i] = "WHEN ? THEN ?::bigint"
+		args = append(args, id, int64(i+1))
 	}
 	for i, id := range moduleIDs {
 		inParts[i] = "?"
@@ -55,7 +55,7 @@ func (r *moduleRepository) Reorder(ctx context.Context, courseID int64, moduleID
 	}
 	args = append(args, courseID)
 
-	sql := fmt.Sprintf(`
+	query := fmt.Sprintf(`
 		UPDATE modules
 		SET sort_order = CASE id %s END
 		WHERE id IN (%s) AND course_id = ? AND deleted_at IS NULL`,
@@ -63,5 +63,5 @@ func (r *moduleRepository) Reorder(ctx context.Context, courseID int64, moduleID
 		strings.Join(inParts, ","),
 	)
 
-	return r.db.WithContext(ctx).Exec(sql, args...).Error
+	return r.db.WithContext(ctx).Exec(query, args...).Error
 }
