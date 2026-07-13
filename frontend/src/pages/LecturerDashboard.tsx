@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Search, X, Star, BookOpen, Users } from "react-feather"
+import { Search, X, BookOpen, Users } from "react-feather"
 import { useAuthStore } from "../stores/authStore"
 import { useDebounce } from "../util/useDebounce"
 import {
@@ -9,84 +9,12 @@ import {
     type CourseResponse,
     type CategoryResponse,
     normalizeCourse,
+    normalizeCategory,
 } from "../api/course.api"
 import { BUTTON_THEMES } from "../util/styles"
-
-
-const LEVEL_BADGE: Record<string, string> = {
-    beginner: "bg-emerald-900/60 text-emerald-300",
-    intermediate: "bg-amber-900/60 text-amber-300",
-    advanced: "bg-red-900/60 text-red-300",
-}
-
-function StarRating({ rating }: { rating: number }) {
-    return (
-        <span className="flex items-center gap-1 text-amber-400 text-xs">
-            <Star size={12} fill="currentColor" />
-            {rating.toFixed(1)}
-        </span>
-    )
-}
-
-function formatPrice(price: number) {
-    return `$${price.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-}
-
-
-function SkeletonCard() {
-    return (
-        <div className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden animate-pulse">
-            <div className="h-36 bg-zinc-800" />
-            <div className="p-4 flex flex-col gap-2">
-                <div className="h-3 bg-zinc-700 rounded w-1/3" />
-                <div className="h-4 bg-zinc-700 rounded w-4/5" />
-                <div className="h-3 bg-zinc-700 rounded w-1/2" />
-                <div className="h-3 bg-zinc-700 rounded w-1/4 mt-2" />
-            </div>
-        </div>
-    )
-}
-
-
-interface CourseCardProps {
-    course: CourseResponse
-    onClick: () => void
-}
-
-function CourseCard({ course, onClick }: CourseCardProps) {
-    return (
-        <button
-            onClick={onClick}
-            className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden text-left hover:border-zinc-600 transition-colors duration-200 cursor-pointer active:scale-[0.98] transition-transform"
-        >
-            <div className="h-36 bg-zinc-800 overflow-hidden">
-                <img
-                    src={course.thumbnail_url}
-                    alt={course.title}
-                    className="w-full h-full object-cover"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
-                />
-            </div>
-            <div className="p-4 flex flex-col gap-1.5">
-                <span className="text-xs text-zinc-400 font-serif tracking-wide">
-                    {course.category.name}
-                </span>
-                <p className="font-serif text-white text-sm font-semibold leading-snug line-clamp-2">
-                    {course.title}
-                </p>
-                <div className="flex items-center gap-2 mt-1">
-                    <StarRating rating={course.rating} />
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-serif capitalize ${LEVEL_BADGE[course.level] ?? ""}`}>
-                        {course.level}
-                    </span>
-                </div>
-                <p className="font-serif text-white text-sm font-semibold mt-1">
-                    {formatPrice(course.price)}
-                </p>
-            </div>
-        </button>
-    )
-}
+import { formatPrice } from "../util/fmt"
+import CourseCard, { StarRating } from "../components/CourseItem"
+import { SkeletonCard } from "./CourseCreationList"
 
 
 interface ModalProps {
@@ -194,7 +122,9 @@ const LecturerDashboard = () => {
     const [error, setError] = useState("")
 
     useEffect(() => {
-        getCategories(setError).then(setCategories)
+        getCategories(setError).then((data) => {
+            setCategories((data as any[]).map(normalizeCategory))
+        })
     }, [])
 
     useEffect(() => {

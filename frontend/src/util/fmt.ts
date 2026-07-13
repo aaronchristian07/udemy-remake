@@ -3,3 +3,11 @@ export const formatPrice = (amount: number) =>
 
 export const handleInput = (input: string) =>
         input.slice(0, 30)
+
+export const formatDate = (iso: string) => {
+    return new Date(iso).toLocaleDateString("en-US", {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+    })
+}

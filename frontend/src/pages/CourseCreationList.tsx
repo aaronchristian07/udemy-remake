@@ -9,6 +9,9 @@ import {
     type CourseStatus,
 } from "../api/course.api"
 import CourseCreationForm from "./CourseCreationForm"
+import { formatDate, formatPrice } from "../util/fmt"
+import { LEVEL_BADGE } from "../util/styles"
+
 
 const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [
     { label: "All", value: "" },
@@ -16,26 +19,8 @@ const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [
     { label: "Draft", value: "draft" },
 ]
 
-const LEVEL_BADGE: Record<string, string> = {
-    beginner: "bg-emerald-900/60 text-emerald-300",
-    intermediate: "bg-amber-900/60 text-amber-300",
-    advanced: "bg-red-900/60 text-red-300",
-}
 
-function formatDate(iso: string) {
-    return new Date(iso).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    })
-}
-
-function formatPrice(price: number) {
-    return `$${price.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-}
-
-
-function SkeletonCard() {
+export function SkeletonCard() {
     return (
         <div className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden animate-pulse flex gap-4 p-4">
             <div className="w-40 h-24 bg-zinc-800 rounded-md flex-shrink-0" />
