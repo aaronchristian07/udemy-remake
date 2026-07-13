@@ -43,6 +43,19 @@ func main() {
 	); err != nil {
 		log.Fatalf("failed to run migrations: %s", err)
 	}
+
+	_ = db.Exec(`
+        ALTER TABLE courses
+            ADD COLUMN IF NOT EXISTS search_vector tsvector
+                GENERATED ALWAYS AS (
+                    setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
+                    setweight(to_tsvector('english', coalesce(description, '')), 'B')
+                ) STORED;
+
+        CREATE INDEX IF NOT EXISTS idx_courses_search_vector
+            ON courses USING GIN (search_vector);
+    `).Error
+
 	fmt.Println("ran course migration")
 
 	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{

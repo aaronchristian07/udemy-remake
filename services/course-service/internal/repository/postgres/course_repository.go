@@ -181,7 +181,11 @@ func (r *courseRepository) FindTrending(ctx context.Context, category string) ([
 func (r *courseRepository) Search(ctx context.Context, query string) ([]*domain.Course, error) {
 	var courses []*domain.Course
 	return courses, r.db.WithContext(ctx).Raw(`
-		SELECT *
+		SELECT
+			id, created_at, updated_at, deleted_at,
+			lecturer_id, lecturer_username, lecturer_profile_picture,
+			title, description, price, category_id,
+			level, thumbnail_url, status, rating, enrollment_count
 		FROM courses
 		WHERE search_vector @@ plainto_tsquery('english', ?)
 		  AND status = ?
