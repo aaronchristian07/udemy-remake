@@ -5,31 +5,19 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyOTPPage from "./pages/auth/VerifyOTPPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import HomePage from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
-import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
 import CartPage from "./pages/CartPage";
-import CourseCreationForm from "./pages/CourseCreationForm";
 import CourseCreationList from "./pages/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
+import { Dashboard } from "./pages/Dashboard";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Navigate to="/auth/login" replace />,
-  },
-  {
-    path: "/",
-    element: <Layout />,
-    children: [
-      {
-        path: "home",
-        element: <HomePage />
-      },
-    ]
   },
   {
     path: "/auth",
@@ -69,20 +57,12 @@ const router = createBrowserRouter([
         element: <Layout />,
         children: [
           {
-            path: "dashboard",
-            element: <Dashboard />
-          },
-          {
             path: "profile",
             element: <ProfilePage />
           },
           {
             path: "cart",
             element: <CartPage />
-          },
-          {
-            path: "lecturer/courses/new",
-            element: <CourseCreationForm />
           },
           {
             path: "lecturer/courses/list",
