@@ -8,6 +8,7 @@ import {
     getCategories,
     type CourseResponse,
     type CategoryResponse,
+    normalizeCourse,
 } from "../api/course.api"
 import { BUTTON_THEMES } from "../util/styles"
 
@@ -199,7 +200,7 @@ const LecturerDashboard = () => {
     useEffect(() => {
         setTrendingLoading(true)
         getTrendingCourses(activeCategory, setError).then((data) => {
-            setTrending(data)
+            setTrending((data as any[]).map(normalizeCourse))
             setTrendingLoading(false)
         })
     }, [activeCategory])
@@ -211,7 +212,7 @@ const LecturerDashboard = () => {
         }
         setSearchLoading(true)
         searchCourses(debouncedQuery, setError).then((data) => {
-            setSearchResults(data)
+            setSearchResults((data as any[]).map(normalizeCourse))
             setSearchLoading(false)
         })
     }, [debouncedQuery])

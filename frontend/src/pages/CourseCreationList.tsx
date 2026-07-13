@@ -1,33 +1,7 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 import { Plus, Edit2 } from "react-feather"
-import { getMyCourses, type CourseResponse, type CourseStatus } from "../api/course.api"
-
-function normalizeCourse(raw: any): CourseResponse {
-    const category = raw.category ?? raw.Category
-    return {
-        id:                       raw.id               ?? raw.ID               ?? 0,
-        lecturer_id:              raw.lecturer_id       ?? raw.LecturerID       ?? 0,
-        lecturer_username:        raw.lecturer_username ?? raw.LecturerUsername ?? "",
-        lecturer_profile_picture: raw.lecturer_profile_picture ?? raw.LecturerProfilePicture ?? "",
-        title:                    raw.title             ?? raw.Title            ?? "",
-        description:              raw.description       ?? raw.Description      ?? "",
-        price:                    raw.price             ?? raw.Price            ?? 0,
-        category: {
-            id:   category?.id   ?? category?.ID   ?? raw.category_id ?? raw.CategoryID ?? 0,
-            name: category?.name ?? category?.Name ?? "",
-        },
-        level:            raw.level            ?? raw.Level           ?? "beginner",
-        thumbnail_url:    raw.thumbnail_url    ?? raw.ThumbnailURL    ?? "",
-        status:           raw.status           ?? raw.Status          ?? "draft",
-        rating:           raw.rating           ?? raw.Rating          ?? 0,
-        enrollment_count: raw.enrollment_count ?? raw.EnrollmentCount ?? 0,
-        module_count:     raw.module_count     ?? raw.ModuleCount     ?? 0,
-        created_at:       raw.created_at       ?? raw.CreatedAt       ?? "",
-        updated_at:       raw.updated_at       ?? raw.UpdatedAt       ?? "",
-    }
-}
-
+import { getMyCourses, normalizeCourse, type CourseResponse, type CourseStatus } from "../api/course.api"
 
 const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [
     { label: "All", value: "" },
