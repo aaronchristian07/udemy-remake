@@ -18,18 +18,25 @@ interface CourseCardProps {
 }
 
 const CourseCard = ({ course, onClick }: CourseCardProps) => {
+    const hasThumbnail = course.thumbnail_url && course.thumbnail_url.trim() !== "";
+    
     return (
         <button
             onClick={onClick}
             className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-zinc-800 bg-[#1b1b1b] text-zinc-100 text-left transition-all duration-300 ease-out hover:-translate-y-1 hover:border-[#c67c5e]/60 hover:shadow-[0_8px_30px_rgb(0,0,0,0.5)] active:scale-[0.98]"
         >
-            <div className="overflow-hidden h-36 bg-zinc-800">
-                <img
-                    src={course.thumbnail_url}
-                    alt={course.title}
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
-                />
+            <div className={`overflow-hidden h-36 bg-zinc-800 ${hasThumbnail ? "" : "flex items-center justify-center"}`}>
+                {hasThumbnail
+                    ? <img
+                        src={course.thumbnail_url}
+                        alt={course.title}
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
+                    />
+                    : <span className="font-serif text-zinc-500 text-xs font-medium line-clamp-2">
+                        {course.title}
+                    </span>
+                }
             </div>
 
             <div className="flex flex-col flex-grow p-5">
