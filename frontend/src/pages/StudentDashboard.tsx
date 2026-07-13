@@ -8,6 +8,8 @@ import {
     getCategories,
     type CourseResponse,
     type CategoryResponse,
+    normalizeCategory,
+    normalizeCourse,
 } from "../api/course.api"
 import { BUTTON_THEMES } from "../util/styles"
 
@@ -203,13 +205,15 @@ const StudentDashboard = () => {
     const [error, setError] = useState("")
 
     useEffect(() => {
-        getCategories(setError).then(setCategories)
+        getCategories(setError).then((data) => {
+            setCategories((data as any[]).map(normalizeCategory))
+        })
     }, [])
 
     useEffect(() => {
         setTrendingLoading(true)
         getTrendingCourses(activeCategory, setError).then((data) => {
-            setTrending(data)
+            setTrending((data as any[]).map(normalizeCourse))
             setTrendingLoading(false)
         })
     }, [activeCategory])

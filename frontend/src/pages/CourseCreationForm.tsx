@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate, useParams } from "react-router"
 import { ChevronDown, Plus, Upload, X } from "react-feather"
-import { createCategory, createCourse, getCategories, getCourseByID, updateCourse, type CategoryResponse, type CourseLevel, type CourseStatus, type CreateCourseRequest } from "../api/course.api"
-import { ERROR_THEMES, INPUT_THEMES } from "../util/styles"
+import {
+    getCategories,
+    createCategory,
+    createCourse,
+    updateCourse,
+    getCourseByID,
+    type CategoryResponse,
+    type CourseLevel,
+    type CourseStatus,
+    type CreateCourseRequest,
+    normalizeCategory,
+} from "../api/course.api"
+import { INPUT_THEMES, ERROR_THEMES } from "../util/styles"
+
 
 
 interface FormState {
@@ -154,7 +166,7 @@ const CourseCreationForm = () => {
 
     useEffect(() => {
         getCategories(setError).then((data) => {
-            setCategories(data)
+            setCategories((data as any[]).map(normalizeCategory))
             setLoadingCats(false)
         })
     }, [])
@@ -189,8 +201,9 @@ const CourseCreationForm = () => {
 
     const handleCreateCategory = async (name: string) => {
         setCreatingCat(true)
-        const created = await createCategory({ name }, setError)
-        if (created) {
+        const raw = await createCategory({ name }, setError)
+        if (raw) {
+            const created = normalizeCategory(raw as any)
             setCategories((prev) => [...prev, created])
             set("category_id", created.id)
         }
@@ -238,6 +251,7 @@ const CourseCreationForm = () => {
         <div className="bg-[#141414] h-full w-full py-10 overflow-y-auto flex flex-col items-center [scrollbar-color:_#6b7280_#141414]">
             <div className="w-3/5 flex flex-col gap-8">
 
+                {/* header */}
                 <div>
                     <p className="font-serif text-white text-lg tracking-widest">
                         {isEdit ? "EDIT COURSE" : "COURSE CREATION"}
@@ -247,10 +261,13 @@ const CourseCreationForm = () => {
                     </p>
                 </div>
 
+                {/* error */}
                 {error && <p className={ERROR_THEMES.text}>{error}</p>}
 
+                {/* form body */}
                 <div className="rounded-lg bg-[#1b1b1b] border-2 border-zinc-800 p-8 flex flex-col gap-6">
 
+                    {/* title */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Course title <span className="text-red-500">*</span>
@@ -264,6 +281,7 @@ const CourseCreationForm = () => {
                         />
                     </div>
 
+                    {/* description */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Description <span className="text-red-500">*</span>
@@ -277,6 +295,7 @@ const CourseCreationForm = () => {
                         />
                     </div>
 
+                    {/* price */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Price <span className="text-red-500">*</span>
@@ -297,6 +316,7 @@ const CourseCreationForm = () => {
                         </div>
                     </div>
 
+                    {/* category */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Category <span className="text-red-500">*</span>
@@ -317,6 +337,7 @@ const CourseCreationForm = () => {
                         </p>
                     </div>
 
+                    {/* level */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Level <span className="text-red-500">*</span>
@@ -339,11 +360,13 @@ const CourseCreationForm = () => {
                         </div>
                     </div>
 
+                    {/* thumbnail */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Thumbnail
                         </label>
                         <div className="flex gap-4 items-start">
+                            {/* preview */}
                             <div className="w-40 h-24 bg-zinc-800 rounded-md overflow-hidden flex-shrink-0 relative">
                                 {thumbnailPreview ? (
                                     <>
@@ -369,12 +392,14 @@ const CourseCreationForm = () => {
                                     </div>
                                 )}
                             </div>
+                            {/* upload button */}
                             <label className="flex items-center gap-2 border border-zinc-700 rounded-md px-4 py-2 text-zinc-300 text-sm font-serif hover:border-zinc-500 hover:text-white cursor-pointer active:scale-95 transition-all duration-200 self-center">
                                 <Upload size={14} />
                                 Upload image
                                 <input
                                     type="file"
-                                    accept="imagidden"
+                                    accept="image/*"
+                                    className="hidden"
                                     onChange={handleThumbnailChange}
                                 />
                             </label>
@@ -386,6 +411,7 @@ const CourseCreationForm = () => {
 
                 </div>
 
+                {/* submit row */}
                 <div className="flex gap-3 pb-10">
                     <button
                         type="button"

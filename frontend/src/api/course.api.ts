@@ -2,6 +2,7 @@ import axios from "axios";
 import API_BASE_URL from "../config/api";
 import { useAuthStore } from "../stores/authStore";
 import { parseApiError } from "../util/errorHandling";
+import { refreshApi } from "./authApi";
 
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
 export type CourseStatus = "draft" | "published";
@@ -112,14 +113,22 @@ function authHeader() {
 
 
 export const getCategories = async (
-    setError: (e: string) => void
+    setError: (e: string) => void,
+    retry = true
 ): Promise<CategoryResponse[]> => {
     try {
         const response = await axios.get<CategoryResponse[]>(
-            `${API_BASE_URL}/courses/categories`
+            `${API_BASE_URL}/courses/categories`,
+            { headers: authHeader() },
         );
         return response.data;
     } catch (err) {
+        if (axios.isAxiosError(err) && err.response?.status === 401 && retry) {
+            const refreshed = await refreshApi();
+            if (refreshed) {
+                return getCategories(setError, false);
+            }
+        }
         setError(parseApiError(err));
         return [];
     }
@@ -403,5 +412,12 @@ export function normalizeCourse(raw: any): CourseResponse {
         module_count:     raw.module_count     ?? raw.ModuleCount     ?? 0,
         created_at:       raw.created_at       ?? raw.CreatedAt       ?? "",
         updated_at:       raw.updated_at       ?? raw.UpdatedAt       ?? "",
+    }
+}
+
+export function normalizeCategory(raw: any): CategoryResponse {
+    return {
+        id:   raw.id   ?? raw.ID   ?? 0,
+        name: raw.name ?? raw.Name ?? "",
     }
 }
