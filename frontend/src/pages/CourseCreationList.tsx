@@ -1,7 +1,32 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 import { Plus, Edit2 } from "react-feather"
-import { getMyCourses, type CourseResponse, type CourseStatus } from "../api/course.api";
+import { getMyCourses, type CourseResponse, type CourseStatus } from "../api/course.api"
+
+function normalizeCourse(raw: any): CourseResponse {
+    const category = raw.category ?? raw.Category
+    return {
+        id:                       raw.id               ?? raw.ID               ?? 0,
+        lecturer_id:              raw.lecturer_id       ?? raw.LecturerID       ?? 0,
+        lecturer_username:        raw.lecturer_username ?? raw.LecturerUsername ?? "",
+        lecturer_profile_picture: raw.lecturer_profile_picture ?? raw.LecturerProfilePicture ?? "",
+        title:                    raw.title             ?? raw.Title            ?? "",
+        description:              raw.description       ?? raw.Description      ?? "",
+        price:                    raw.price             ?? raw.Price            ?? 0,
+        category: {
+            id:   category?.id   ?? category?.ID   ?? raw.category_id ?? raw.CategoryID ?? 0,
+            name: category?.name ?? category?.Name ?? "",
+        },
+        level:            raw.level            ?? raw.Level           ?? "beginner",
+        thumbnail_url:    raw.thumbnail_url    ?? raw.ThumbnailURL    ?? "",
+        status:           raw.status           ?? raw.Status          ?? "draft",
+        rating:           raw.rating           ?? raw.Rating          ?? 0,
+        enrollment_count: raw.enrollment_count ?? raw.EnrollmentCount ?? 0,
+        module_count:     raw.module_count     ?? raw.ModuleCount     ?? 0,
+        created_at:       raw.created_at       ?? raw.CreatedAt       ?? "",
+        updated_at:       raw.updated_at       ?? raw.UpdatedAt       ?? "",
+    }
+}
 
 
 const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [
@@ -50,7 +75,6 @@ interface CourseCardProps {
 
 function CourseCard({ course, onEdit }: CourseCardProps) {
     const isPublished = course.status === "published"
-    console.log("course:", course)
 
     return (
         <div className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden flex gap-4 p-4 items-start">
@@ -87,7 +111,7 @@ function CourseCard({ course, onEdit }: CourseCardProps) {
                     <span className={`px-2 py-0.5 rounded-full font-serif capitalize ${LEVEL_BADGE[course.level] ?? ""}`}>
                         {course.level}
                     </span>
-                    <span>{course.category.name ?? "SAMPLE"}</span>
+                    <span>{course.category.name || "—"}</span>
                     <span>{formatPrice(course.price)}</span>
                     <span className="ml-auto">Created {formatDate(course.created_at)}</span>
                 </div>
@@ -118,7 +142,7 @@ const CourseCreationList = () => {
     useEffect(() => {
         setLoading(true)
         getMyCourses(activeFilter, setError).then((data) => {
-            setCourses(data)
+            setCourses((data as any[]).map(normalizeCourse))
             setLoading(false)
         })
     }, [activeFilter])
