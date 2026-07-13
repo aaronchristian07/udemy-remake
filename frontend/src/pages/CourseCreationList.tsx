@@ -4,6 +4,7 @@ import { Plus, Edit2 } from "react-feather"
 import {
     getMyCourses,
     normalizeCourse,
+    type CourseLevel,
     type CourseResponse,
     type CourseStatus,
 } from "../api/course.api"
@@ -110,10 +111,30 @@ function CourseCard({ course, onEdit }: CourseCardProps) {
     )
 }
 
+interface FormState {
+    title: string
+    description: string
+    price: string
+    category_id: number | null
+    level: CourseLevel | ""
+    thumbnail_url: string
+    status: CourseStatus
+}
+
+const EMPTY_FORM: FormState = {
+    title: "",
+    description: "",
+    price: "",
+    category_id: null,
+    level: "",
+    thumbnail_url: "",
+    status: "draft",
+}
 
 const CourseCreationList = () => {
     const navigate = useNavigate()
 
+    const [form, setForm] = useState<FormState>(EMPTY_FORM)
     const [showDrawer, setShowDrawer] = useState(false)
     const [activeFilter, setActiveFilter] = useState<CourseStatus | "">("")
     const [courses, setCourses] = useState<CourseResponse[]>([])
@@ -228,6 +249,8 @@ const CourseCreationList = () => {
             >
                 {showDrawer && (
                     <CourseCreationForm
+                        form={form}
+                        setForm={setForm}
                         onSuccess={handleCourseCreated}
                         onClose={() => setShowDrawer(false)}
                     />

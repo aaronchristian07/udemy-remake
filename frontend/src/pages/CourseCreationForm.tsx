@@ -22,7 +22,6 @@ function normalizeCategory(raw: any): CategoryResponse {
 }
 
 
-
 interface FormState {
     title: string
     description: string
@@ -33,15 +32,7 @@ interface FormState {
     status: CourseStatus
 }
 
-const EMPTY_FORM: FormState = {
-    title: "",
-    description: "",
-    price: "",
-    category_id: null,
-    level: "",
-    thumbnail_url: "",
-    status: "draft",
-}
+
 
 const LEVELS: { label: string; value: CourseLevel }[] = [
     { label: "Beginner", value: "beginner" },
@@ -158,16 +149,17 @@ function CategoryDropdown({
 
 
 interface CourseCreationFormProps {
+    form: FormState
+    setForm: React.Dispatch<React.SetStateAction<FormState>>
     onSuccess?: (courseId: number) => void
     onClose?: () => void
 }
 
-const CourseCreationForm = ({ onSuccess, onClose }: CourseCreationFormProps = {}) => {
+const CourseCreationForm = ({ form, setForm, onSuccess, onClose }: CourseCreationFormProps) => {
     const navigate = useNavigate()
     const { courseID } = useParams<{ courseID?: string }>()
     const isEdit = Boolean(courseID)
 
-    const [form, setForm] = useState<FormState>(EMPTY_FORM)
     const [categories, setCategories] = useState<CategoryResponse[]>([])
     const [loadingCats, setLoadingCats] = useState(true)
     const [creatingCat, setCreatingCat] = useState(false)
