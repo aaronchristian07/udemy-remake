@@ -48,7 +48,7 @@ type CourseProgressResponse struct {
 	TotalComponents     int       `json:"total_components"`
 	ProgressPercent     float64   `json:"progress_percent"`
 	EnrolledAt          time.Time `json:"enrolled_at"`
-	DerivedStatus       string    `json:"status"`
+	DerivedStatus       string    `json:"derived_status"`
 }
 type RateCourseRequest struct {
 	Stars int `json:"stars" binding:"required,min=1,max=5"`

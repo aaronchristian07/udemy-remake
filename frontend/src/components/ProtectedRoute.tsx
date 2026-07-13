@@ -4,31 +4,31 @@ import { refreshApi } from "../api/authApi";
 import { useEffect, useState } from "react";
 
 const ProtectedRoute = () => {
-    // const { user, accessToken } = useAuthStore();
-    // const [checking, setChecking] = useState(true);
-    // const [valid, setValid] = useState(false);
+    const { user, accessToken } = useAuthStore();
+    const [checking, setChecking] = useState(true);
+    const [valid, setValid] = useState(false);
 
-    // useEffect(() => {
-    //     if (user && accessToken) {
-    //         setValid(true);
-    //         setChecking(false);
-    //         return;
-    //     }
+    useEffect(() => {
+        if (user && accessToken) {
+            setValid(true);
+            setChecking(false);
+            return;
+        }
 
-    //     refreshApi()
-    //         .then((response) => {
-    //             setValid(!!response);
-    //         })
-    //         .catch(() => {
-    //             setValid(false);
-    //         })
-    //         .finally(() => {
-    //             setChecking(false);
-    //         });
-    // }, []);
+        refreshApi()
+            .then((response) => {
+                setValid(!!response);
+            })
+            .catch(() => {
+                setValid(false);
+            })
+            .finally(() => {
+                setChecking(false);
+            });
+    }, []);
 
-    // if (checking) return null;
-    // if (!valid) return <Navigate to="/auth/login" replace />;
+    if (checking) return null;
+    if (!valid) return <Navigate to="/auth/login" replace />;
     return <Outlet />;
 };
 
