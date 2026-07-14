@@ -10,10 +10,9 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 	lecturerMW := middleware.RoleMiddleware("lecturer")
 	userMW := middleware.RoleMiddleware("user")
 
-	r.GET("/enrolled", jwtMW, userMW, enrollmentHandler.GetEnrolled)
-
 	api := r.Group("/courses", jwtMW)
 	{
+		api.GET("/enrolled", jwtMW, userMW, enrollmentHandler.GetEnrolled)
 		api.GET("/categories", courseHandler.GetCategories)
 		api.POST("/categories", lecturerMW, courseHandler.CreateCategory)
 		api.GET("/trending", courseHandler.GetTrending)
