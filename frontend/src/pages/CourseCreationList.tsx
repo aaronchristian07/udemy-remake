@@ -141,7 +141,7 @@ const CourseCreationList = () => {
             )
             if (!confirmed) return
         }
-        navigate(`/lecturer/courses/${course.id}/edit`)
+        navigate(`/lecturer/courses/${course.id}/content`)
     }
 
     // const handleCourseCreated = (courseId: number) => {

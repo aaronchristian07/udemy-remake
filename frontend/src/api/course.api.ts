@@ -213,7 +213,7 @@ export const getEnrolledCourses = async (
     status: EnrolledStatus | "",
     setError: (e: string) => void
 ): Promise<CourseProgressResponse[]> => {
-    try {
+    try {     
         const response = await axios.get<CourseProgressResponse[]>(
             `${API_BASE_URL}/courses/enrolled`,
             {
