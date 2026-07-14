@@ -1,7 +1,7 @@
 import { LogOut } from "react-feather";
-import { useAuthStore } from "../stores/authStore";
-import { BUTTON_THEMES } from "../util/styles";
-import { logoutApi } from "../api/authApi";
+import { useAuthStore } from "../../stores/authStore";
+import { BUTTON_THEMES } from "../../util/styles";
+import { logoutApi } from "../../api/authApi";
 import { useNavigate } from "react-router";
 import { useEffect } from "react";
 

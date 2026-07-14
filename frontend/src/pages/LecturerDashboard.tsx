@@ -5,7 +5,7 @@ import { BUTTON_THEMES } from "../util/styles"
 import { Dashboard } from "./Dashboard"
 import { StarRating } from "../components/CourseItem"
 import type { CourseResponse } from "../api/course.api"
-import { Navigate, replace, useNavigate } from "react-router"
+import { useNavigate } from "react-router"
 import { useEffect } from "react"
 
 

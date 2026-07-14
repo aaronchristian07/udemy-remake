@@ -12,8 +12,10 @@ import CartPage from "./pages/CartPage";
 import CourseCreationList from "./pages/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
-import DashboardNavigator from "./pages/DashboardNavigator";
+import DashboardNavigator from "./pages/navigator/DashboardNavigator";
 import ContentCreationPage from "./pages/ContentCreationPage";
+import MyCoursesPage from "./pages/MyCoursesPage";
+import CourseListNavigator from "./pages/navigator/CourseListNavigator";
 
 const router = createBrowserRouter([
   {
@@ -78,7 +80,15 @@ const router = createBrowserRouter([
             element: <CartPage />
           },
           {
-            path: "lecturer/courses/list",
+            path: "/courses/list",
+            element: <CourseListNavigator />
+          },
+          {
+            path: "/student/courses/list",
+            element: <MyCoursesPage />
+          },
+          {
+            path: "/lecturer/courses/list",
             element: <CourseCreationList />
           },
           {

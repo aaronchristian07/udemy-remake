@@ -6,13 +6,7 @@ import {
     type CourseProgressResponse,
     type EnrolledStatus,
 } from "../api/course.api"
-
-
-const LEVEL_BADGE: Record<string, string> = {
-    beginner: "bg-emerald-900/60 text-emerald-300",
-    intermediate: "bg-amber-900/60 text-amber-300",
-    advanced: "bg-red-900/60 text-red-300",
-}
+import { LEVEL_BADGE } from "../util/styles"
 
 const STATUS_FILTERS: { label: string; value: EnrolledStatus | "" }[] = [
     { label: "All", value: "" },
