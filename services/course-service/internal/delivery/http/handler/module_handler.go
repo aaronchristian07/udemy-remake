@@ -22,7 +22,7 @@ func (h *ModuleHandler) Create(c *gin.Context) {
 	courseID, err := parseID(c, "id")
 	if err != nil {
 		fmt.Printf("invalid course id: %s | %s", err, err.Error())
-		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course id"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": "module invalid course id"})
 		return
 	}
 

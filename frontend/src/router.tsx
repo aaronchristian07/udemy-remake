@@ -5,31 +5,22 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyOTPPage from "./pages/auth/VerifyOTPPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
-import HomePage from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
-import Dashboard from "./pages/Dashboard";
 import ProfilePage from "./pages/ProfilePage";
 import CartPage from "./pages/CartPage";
-import CourseCreationForm from "./pages/CourseCreationForm";
 import CourseCreationList from "./pages/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
+import DashboardNavigator from "./pages/navigator/DashboardNavigator";
+import ContentCreationPage from "./pages/ContentCreationPage";
+import MyCoursesPage from "./pages/MyCoursesPage";
+import CourseListNavigator from "./pages/navigator/CourseListNavigator";
 
 const router = createBrowserRouter([
   {
     path: "/",
     element: <Navigate to="/auth/login" replace />,
-  },
-  {
-    path: "/",
-    element: <Layout />,
-    children: [
-      {
-        path: "home",
-        element: <HomePage />
-      },
-    ]
   },
   {
     path: "/auth",
@@ -70,7 +61,15 @@ const router = createBrowserRouter([
         children: [
           {
             path: "dashboard",
-            element: <Dashboard />
+            element: <DashboardNavigator />
+          },
+          {
+            path: "lecturer/dashboard",
+            element: <LecturerDashboard />
+          },
+          {
+            path: "student/dashboard",
+            element: <StudentDashboard />
           },
           {
             path: "profile",
@@ -81,20 +80,20 @@ const router = createBrowserRouter([
             element: <CartPage />
           },
           {
-            path: "lecturer/courses/new",
-            element: <CourseCreationForm />
+            path: "/courses/list",
+            element: <CourseListNavigator />
           },
           {
-            path: "lecturer/courses/list",
+            path: "/student/courses/list",
+            element: <MyCoursesPage />
+          },
+          {
+            path: "/lecturer/courses/list",
             element: <CourseCreationList />
           },
           {
-            path: "lecturer/dashboard",
-            element: <LecturerDashboard />
-          },
-          {
-            path: "student/dashboard",
-            element: <StudentDashboard />
+            path: "/lecturer/courses/:courseID/content",
+            element: <ContentCreationPage />
           },
         ]
       },

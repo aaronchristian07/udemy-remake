@@ -1,4 +1,4 @@
-import { Home, LogOut, ShoppingCart, User } from "react-feather";
+import { BookOpen, Home, LogOut, ShoppingCart, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
 import { useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/authApi";
@@ -11,10 +11,11 @@ const Sidebar = () => {
         0: "/dashboard",
         1: "/profile",
         2: "/cart",
+        3: "/courses/list"
     };
 
     const selectTabTheme = (localTab: number): string => {
-        const isActive = pathname.startsWith(TAB_ROUTES[localTab]);
+        const isActive = pathname.endsWith(TAB_ROUTES[localTab]);
         return BUTTON_THEMES["navbar"][isActive ? "active" : "inactive"];
     };
 
@@ -49,6 +50,11 @@ const Sidebar = () => {
                     onClick={() => handleClick(2)}
                 >
                     <ShoppingCart size={20} className={selectTabTheme(2)}/>
+                </button>
+                <button
+                    onClick={() => handleClick(3)}
+                >
+                    <BookOpen size={20} className={selectTabTheme(3)}/>
                 </button>
                 
                 
