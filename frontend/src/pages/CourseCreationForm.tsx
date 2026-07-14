@@ -11,10 +11,15 @@ import {
     type CourseLevel,
     type CourseStatus,
     type CreateCourseRequest,
-    normalizeCategory,
 } from "../api/course.api"
 import { INPUT_THEMES, ERROR_THEMES } from "../util/styles"
 
+function normalizeCategory(raw: any): CategoryResponse {
+    return {
+        id:   raw.id   ?? raw.ID   ?? 0,
+        name: raw.name ?? raw.Name ?? "",
+    }
+}
 
 
 interface FormState {
@@ -27,15 +32,7 @@ interface FormState {
     status: CourseStatus
 }
 
-const EMPTY_FORM: FormState = {
-    title: "",
-    description: "",
-    price: "",
-    category_id: null,
-    level: "",
-    thumbnail_url: "",
-    status: "draft",
-}
+
 
 const LEVELS: { label: string; value: CourseLevel }[] = [
     { label: "Beginner", value: "beginner" },
@@ -151,12 +148,18 @@ function CategoryDropdown({
 }
 
 
-const CourseCreationForm = () => {
+interface CourseCreationFormProps {
+    form: FormState
+    setForm: React.Dispatch<React.SetStateAction<FormState>>
+    onSuccess?: (courseId: number) => void
+    onClose?: () => void
+}
+
+const CourseCreationForm = ({ form, setForm, onSuccess, onClose }: CourseCreationFormProps) => {
     const navigate = useNavigate()
     const { courseID } = useParams<{ courseID?: string }>()
     const isEdit = Boolean(courseID)
 
-    const [form, setForm] = useState<FormState>(EMPTY_FORM)
     const [categories, setCategories] = useState<CategoryResponse[]>([])
     const [loadingCats, setLoadingCats] = useState(true)
     const [creatingCat, setCreatingCat] = useState(false)
@@ -196,6 +199,7 @@ const CourseCreationForm = () => {
         if (!file) return
         const url = URL.createObjectURL(file)
         setThumbnailPreview(url)
+        // TODO: upload to seaweed, get back permanent url, set thumbnail url
         set("thumbnail_url", url)
     }
 
@@ -241,7 +245,13 @@ const CourseCreationForm = () => {
             if (ok) navigate(`/lecturer/courses`)
         } else {
             const result = await createCourse(payload, setError)
-            if (result) navigate(`/lecturer/courses/${result.course_id}/content`)
+            if (result) {
+                if (onSuccess) {
+                    onSuccess(result.course_id)
+                } else {
+                    navigate(`/lecturer/courses/${result.course_id}/content`)
+                }
+            }
         }
 
         setSubmitting(false)
@@ -251,23 +261,31 @@ const CourseCreationForm = () => {
         <div className="bg-[#141414] h-full w-full py-10 overflow-y-auto flex flex-col items-center [scrollbar-color:_#6b7280_#141414]">
             <div className="w-3/5 flex flex-col gap-8">
 
-                {/* header */}
-                <div>
-                    <p className="font-serif text-white text-lg tracking-widest">
-                        {isEdit ? "EDIT COURSE" : "COURSE CREATION"}
-                    </p>
-                    <p className="font-serif text-white text-5xl mt-3">
-                        {isEdit ? "Edit course details" : "Create a new course"}
-                    </p>
+                <div className="flex items-start justify-between gap-4">
+                    <div>
+                        <p className="font-serif text-white text-lg tracking-widest">
+                            {isEdit ? "EDIT COURSE" : "COURSE CREATION"}
+                        </p>
+                        <p className="font-serif text-white text-5xl mt-3">
+                            {isEdit ? "Edit course details" : "Create a new course"}
+                        </p>
+                    </div>
+                    {onClose && (
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="mt-1 flex-shrink-0 text-zinc-500 hover:text-white active:scale-90 transition-all duration-200"
+                            aria-label="Close"
+                        >
+                            <X size={20} />
+                        </button>
+                    )}
                 </div>
 
-                {/* error */}
                 {error && <p className={ERROR_THEMES.text}>{error}</p>}
 
-                {/* form body */}
                 <div className="rounded-lg bg-[#1b1b1b] border-2 border-zinc-800 p-8 flex flex-col gap-6">
 
-                    {/* title */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Course title <span className="text-red-500">*</span>
@@ -281,7 +299,6 @@ const CourseCreationForm = () => {
                         />
                     </div>
 
-                    {/* description */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Description <span className="text-red-500">*</span>
@@ -295,7 +312,6 @@ const CourseCreationForm = () => {
                         />
                     </div>
 
-                    {/* price */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Price <span className="text-red-500">*</span>
@@ -316,7 +332,6 @@ const CourseCreationForm = () => {
                         </div>
                     </div>
 
-                    {/* category */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Category <span className="text-red-500">*</span>
@@ -337,7 +352,6 @@ const CourseCreationForm = () => {
                         </p>
                     </div>
 
-                    {/* level */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Level <span className="text-red-500">*</span>
@@ -360,13 +374,11 @@ const CourseCreationForm = () => {
                         </div>
                     </div>
 
-                    {/* thumbnail */}
                     <div className="flex flex-col gap-2">
                         <label className="font-serif text-white text-sm tracking-wide">
                             Thumbnail
                         </label>
                         <div className="flex gap-4 items-start">
-                            {/* preview */}
                             <div className="w-40 h-24 bg-zinc-800 rounded-md overflow-hidden flex-shrink-0 relative">
                                 {thumbnailPreview ? (
                                     <>
@@ -392,7 +404,6 @@ const CourseCreationForm = () => {
                                     </div>
                                 )}
                             </div>
-                            {/* upload button */}
                             <label className="flex items-center gap-2 border border-zinc-700 rounded-md px-4 py-2 text-zinc-300 text-sm font-serif hover:border-zinc-500 hover:text-white cursor-pointer active:scale-95 transition-all duration-200 self-center">
                                 <Upload size={14} />
                                 Upload image
@@ -411,7 +422,6 @@ const CourseCreationForm = () => {
 
                 </div>
 
-                {/* submit row */}
                 <div className="flex gap-3 pb-10">
                     <button
                         type="button"

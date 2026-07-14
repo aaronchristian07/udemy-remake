@@ -19,5 +19,11 @@ export const INPUT_THEMES = {
     passwordParent: "border border-gray-500 rounded-md flex flex-row gap-2 items-center w-9/10"
 }
 
+export const LEVEL_BADGE: Record<string, string> = {
+    beginner:     "bg-emerald-900/60 text-emerald-300",
+    intermediate: "bg-amber-900/60 text-amber-300",
+    advanced:     "bg-red-900/60 text-red-300",
+}
+
 // apply overflow-y-auto to pages you want scrollable
 // [scrollbar-color:_#6b7280_#141414] -> makes the tracker bg black
