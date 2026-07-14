@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
-import { Plus, Edit2 } from "react-feather"
+import { Plus } from "react-feather"
 import {
     getMyCourses,
     normalizeCourse,
+    updateCourse,
     type CourseLevel,
     type CourseResponse,
     type CourseStatus,
+    type UpdateCourseRequest,
 } from "../api/course.api"
 import CourseCreationForm from "./CourseCreationForm"
-import { formatDate, formatPrice } from "../util/fmt"
-import { LEVEL_BADGE } from "../util/styles"
+import { CourseListCard } from "../components/CourseListCard"
 
 
 const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [
@@ -28,69 +29,6 @@ export function SkeletonCard() {
                 <div className="h-4 bg-zinc-700 rounded w-2/3" />
                 <div className="h-3 bg-zinc-700 rounded w-full" />
                 <div className="h-3 bg-zinc-700 rounded w-1/3" />
-            </div>
-        </div>
-    )
-}
-
-
-interface CourseCardProps {
-    course: CourseResponse
-    onEdit: () => void
-}
-
-function CourseCard({ course, onEdit }: CourseCardProps) {
-    const isPublished = course.status === "published"
-
-    return (
-        <div className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden flex gap-4 p-4 items-start">
-            <div className="w-40 h-24 bg-zinc-800 rounded-md flex-shrink-0 overflow-hidden">
-                <img
-                    src={course.thumbnail_url}
-                    alt={course.title}
-                    className="w-full h-full object-cover"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = "none" }}
-                />
-            </div>
-
-            <div className="flex flex-col flex-1 min-w-0 gap-1.5">
-                <div className="flex items-start gap-3">
-                    <p className="font-serif text-white font-semibold leading-snug truncate flex-1">
-                        {course.title}
-                    </p>
-                    <span
-                        className={`flex-shrink-0 text-xs font-serif px-2 py-0.5 rounded-full border ${
-                            isPublished
-                                ? "border-emerald-700 text-emerald-400"
-                                : "border-zinc-600 text-zinc-400"
-                        }`}
-                    >
-                        {isPublished ? "Published" : "Draft"}
-                    </span>
-                </div>
-
-                <p className="text-zinc-400 text-sm line-clamp-2 leading-snug">
-                    {course.description}
-                </p>
-
-                <div className="flex items-center gap-3 text-xs text-zinc-500 mt-0.5">
-                    <span className={`px-2 py-0.5 rounded-full font-serif capitalize ${LEVEL_BADGE[course.level] ?? ""}`}>
-                        {course.level}
-                    </span>
-                    <span>{course.category.name || "—"}</span>
-                    <span>{formatPrice(course.price)}</span>
-                    <span className="ml-auto">Created {formatDate(course.created_at)}</span>
-                </div>
-            </div>
-
-            <div className="flex-shrink-0 self-center">
-                <button
-                    onClick={onEdit}
-                    className="flex items-center gap-2 border border-zinc-700 rounded-md px-3 py-1.5 text-zinc-300 text-sm font-serif hover:border-zinc-500 hover:text-white active:scale-95 transition-all duration-200"
-                >
-                    <Edit2 size={13} />
-                    Edit
-                </button>
             </div>
         </div>
     )
@@ -142,6 +80,23 @@ const CourseCreationList = () => {
             if (!confirmed) return
         }
         navigate(`/lecturer/courses/${course.id}/content`)
+    }
+
+    const handlePublish = async (course: CourseResponse) => {
+        if (course.status === "published") {
+            return;
+        }
+        const payload: UpdateCourseRequest = {
+            status: "published"
+        }
+        
+        const ok = await updateCourse(Number(course.id), payload, setError)
+        if (ok) {
+            setCourses(prev =>
+                prev.filter(c => c.id !== course.id)
+            )
+            alert("Successfully published!")
+        }
     }
 
     // const handleCourseCreated = (courseId: number) => {
@@ -210,10 +165,11 @@ const CourseCreationList = () => {
                             </div>
                         )
                         : courses.map((course) => (
-                              <CourseCard
+                              <CourseListCard
                                   key={course.id}
                                   course={course}
                                   onEdit={() => handleEdit(course)}
+                                  onPublish={() => handlePublish(course)}
                               />
                           ))}
                 </div>
