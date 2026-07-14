@@ -1,15 +1,10 @@
 import { useEffect, useState, useCallback } from "react"
 import { useNavigate, useParams } from "react-router"
 import {
-    Plus, ChevronDown, ChevronRight,
+    ChevronUp, Plus, ChevronDown, ChevronRight,
     Video, FileText, HelpCircle, Eye, Loader, CheckCircle,
     AlertCircle, X, Save, BookOpen,
-    MoreVertical,
 } from "react-feather"
-import { DndContext, closestCenter, PointerSensor, useSensor, useSensors } from "@dnd-kit/core"
-import type { DragEndEvent } from "@dnd-kit/core"
-import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from "@dnd-kit/sortable"
-import { CSS } from "@dnd-kit/utilities"
 import axios from "axios"
 import { useAuthStore } from "../stores/authStore"
 import {
@@ -26,7 +21,9 @@ import {
 } from "../api/course.api"
 import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../util/styles"
 import { parseApiError } from "../util/errorHandling"
-import API_BASE_URL from "../config/api"
+
+
+const API_BASE = import.meta.env.VITE_API_BASE_URL
 
 function authHeader() {
     const token = useAuthStore.getState().accessToken
@@ -44,7 +41,7 @@ async function uploadVideo(
         const form = new FormData()
         form.append("file", file)
         await axios.post(
-            `${API_BASE_URL}/api/courses/${courseID}/components/${componentID}/video`,
+            `${API_BASE}/api/courses/${courseID}/components/${componentID}/video`,
             form,
             {
                 headers: { ...authHeader(), "Content-Type": "multipart/form-data" },
@@ -69,7 +66,7 @@ async function uploadDocument(
         const form = new FormData()
         form.append("file", file)
         await axios.post(
-            `${API_BASE_URL}/api/courses/components/${componentID}/document`,
+            `${API_BASE}/api/courses/components/${componentID}/document`,
             form,
             { headers: { ...authHeader(), "Content-Type": "multipart/form-data" } }
         )
@@ -83,14 +80,14 @@ async function uploadDocument(
 async function pollVideoStatus(componentID: number): Promise<ComponentStatus> {
     try {
         const res = await axios.get(
-            `${API_BASE_URL}/api/courses/components/${componentID}/status`,
+            `${API_BASE}/api/courses/components/${componentID}/status`,
             { headers: authHeader() }
         )
         const raw = res.data as any
         const s: string = raw.status ?? raw.Status ?? "empty"
         if (s === "ready") return "ready"
         if (s === "failed") return "empty"
-        else return "empty"
+        return "processing"
     } catch {
         return "processing"
     }
@@ -117,7 +114,7 @@ async function fetchQuizQuestions(
 ): Promise<QuizQuestion[]> {
     try {
         const res = await axios.get(
-            `${API_BASE_URL}/api/courses/components/${componentID}/quiz`,
+            `${API_BASE}/api/courses/components/${componentID}/quiz`,
             { headers: authHeader() }
         )
         const raw = res.data as any
@@ -141,7 +138,7 @@ async function saveQuiz(
 ): Promise<boolean> {
     try {
         await axios.put(
-            `${API_BASE_URL}/api/courses/components/${componentID}/quiz`,
+            `${API_BASE}/api/courses/components/${componentID}/quiz`,
             { questions },
             { headers: authHeader() }
         )
@@ -254,12 +251,17 @@ function AddComponentForm({ onAdd, onCancel }: AddComponentFormProps) {
 }
 
 
-interface SortableModuleItemProps {
+interface ModuleItemProps {
     module: ModuleResponse
+    isFirst: boolean
+    isLast: boolean
+    isMoving: boolean
     isSelected: boolean
     isExpanded: boolean
     selectedComponentId: number | null
     addingComponentToModuleId: number | null
+    onMoveUp: () => void
+    onMoveDown: () => void
     onSelect: () => void
     onToggleExpand: () => void
     onSelectComponent: (id: number) => void
@@ -267,51 +269,60 @@ interface SortableModuleItemProps {
     onAddComponent: (moduleId: number, type: ComponentType, title: string) => void
 }
 
-function SortableModuleItem({
+function ModuleItem({
     module,
+    isFirst,
+    isLast,
+    isMoving,
     isSelected,
     isExpanded,
     selectedComponentId,
     addingComponentToModuleId,
+    onMoveUp,
+    onMoveDown,
     onSelect,
     onToggleExpand,
     onSelectComponent,
     onSetAddingComponent,
     onAddComponent,
-}: SortableModuleItemProps) {
-    const {
-        attributes,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-        isDragging,
-    } = useSortable({ id: module.id })
-
-    const style = {
-        transform: CSS.Transform.toString(transform),
-        transition,
-        opacity: isDragging ? 0.4 : 1,
-    }
-
+}: ModuleItemProps) {
     const components = module.components ?? []
 
     return (
-        <div ref={setNodeRef} style={style} className="flex flex-col">
+        <div
+            className={`flex flex-col rounded-lg transition-all duration-300 ${
+                isMoving ? "ring-1 ring-zinc-500 bg-zinc-700/30" : ""
+            }`}
+        >
+            {/* module row */}
             <div
                 className={`flex items-center gap-1.5 rounded-lg px-2 py-2 group transition-colors duration-150 ${
                     isSelected ? "bg-zinc-700" : "hover:bg-zinc-800"
                 }`}
             >
-                <button
-                    {...attributes}
-                    {...listeners}
-                    className="text-zinc-600 hover:text-zinc-400 cursor-grab active:cursor-grabbing flex-shrink-0 transition-colors"
-                    tabIndex={-1}
-                >
-                    <MoreVertical size={14} />
-                </button>
+                {/* up/down reorder buttons — visible on group hover */}
+                <div className="flex flex-col opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex-shrink-0">
+                    <button
+                        onClick={onMoveUp}
+                        disabled={isFirst}
+                        className="text-zinc-500 hover:text-zinc-200 disabled:opacity-20 disabled:cursor-not-allowed active:scale-90 transition-all duration-150"
+                        title="Move up"
+                        tabIndex={-1}
+                    >
+                        <ChevronUp size={12} />
+                    </button>
+                    <button
+                        onClick={onMoveDown}
+                        disabled={isLast}
+                        className="text-zinc-500 hover:text-zinc-200 disabled:opacity-20 disabled:cursor-not-allowed active:scale-90 transition-all duration-150"
+                        title="Move down"
+                        tabIndex={-1}
+                    >
+                        <ChevronDown size={12} />
+                    </button>
+                </div>
 
+                {/* expand toggle */}
                 <button
                     onClick={onToggleExpand}
                     className="text-zinc-500 hover:text-zinc-300 flex-shrink-0 transition-colors"
@@ -321,6 +332,7 @@ function SortableModuleItem({
                         : <ChevronRight size={13} />}
                 </button>
 
+                {/* module title — click to select in right panel */}
                 <button
                     onClick={onSelect}
                     className={`flex-1 text-left text-sm font-serif truncate transition-colors ${
@@ -330,6 +342,7 @@ function SortableModuleItem({
                     {module.title || "Untitled Module"}
                 </button>
 
+                {/* add component */}
                 <button
                     onClick={() => {
                         if (!isExpanded) onToggleExpand()
@@ -342,6 +355,7 @@ function SortableModuleItem({
                 </button>
             </div>
 
+            {/* component list + add form */}
             {isExpanded && (
                 <div className="ml-7 flex flex-col gap-0.5 mt-0.5">
                     {components.map((comp) => (
@@ -753,6 +767,7 @@ function QuizEditor({ component }: QuizEditorProps) {
                     key={qIdx}
                     className="rounded-lg bg-[#1b1b1b] border border-zinc-800 p-5 flex flex-col gap-4"
                 >
+                    {/* question header */}
                     <div className="flex items-center justify-between">
                         <p className="font-serif text-white text-sm font-semibold">
                             Question {qIdx + 1}
@@ -765,6 +780,7 @@ function QuizEditor({ component }: QuizEditorProps) {
                         </button>
                     </div>
 
+                    {/* question text */}
                     <input
                         type="text"
                         value={q.question}
@@ -773,6 +789,7 @@ function QuizEditor({ component }: QuizEditorProps) {
                         className={INPUT_THEMES.text}
                     />
 
+                    {/* options */}
                     <div className="flex flex-col gap-2">
                         <p className="text-xs text-zinc-500 font-serif">Options — select the correct answer</p>
                         {q.options.map((opt, optIdx) => (
@@ -795,6 +812,7 @@ function QuizEditor({ component }: QuizEditorProps) {
                         ))}
                     </div>
 
+                    {/* reason */}
                     <div className="flex flex-col gap-1">
                         <label className="text-xs text-zinc-500 font-serif">
                             Reason for correct answer
@@ -811,6 +829,7 @@ function QuizEditor({ component }: QuizEditorProps) {
                 </div>
             ))}
 
+            {/* action row */}
             <div className="flex items-center gap-3 pt-1">
                 <button
                     onClick={addQuestion}
@@ -859,15 +878,11 @@ const ContentCreationPage = () => {
     const [expandedModules, setExpandedModules] = useState<Set<number>>(new Set())
     const [showAddModule, setShowAddModule] = useState(false)
     const [addingComponentToModule, setAddingComponentToModule] = useState<number | null>(null)
-
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
-    )
+    const [movingModuleId, setMovingModuleId] = useState<number | null>(null)
 
     useEffect(() => {
         getCourseByID(cID, setError).then((raw) => {
             if (!raw) { setLoading(false); return }
-            
             const course = raw as any
             setCourseTitle(course.title ?? course.Title ?? "")
             const rawModules: any[] = course.modules ?? course.Modules ?? []
@@ -964,17 +979,18 @@ const ContentCreationPage = () => {
         []
     )
 
-    const handleDragEnd = async (event: DragEndEvent) => {
-        const { active, over } = event
-        if (!over || active.id === over.id) return
-        const oldIdx = modules.findIndex((m) => m.id === active.id)
-        const newIdx = modules.findIndex((m) => m.id === over.id)
-        const reordered = arrayMove(modules, oldIdx, newIdx).map((m, i) => ({
-            ...m,
-            sort_order: i,
-        }))
-        setModules(reordered)
-        await reorderModules(cID, { module_ids: reordered.map((m) => m.id) }, setError)
+    const moveModule = async (moduleId: number, direction: "up" | "down") => {
+        const idx = modules.findIndex((m) => m.id === moduleId)
+        if (direction === "up" && idx === 0) return
+        if (direction === "down" && idx === modules.length - 1) return
+        const newIdx = direction === "up" ? idx - 1 : idx + 1
+        const reordered = [...modules]
+        ;[reordered[idx], reordered[newIdx]] = [reordered[newIdx], reordered[idx]]
+        const withOrder = reordered.map((m, i) => ({ ...m, sort_order: i }))
+        setMovingModuleId(moduleId)
+        setTimeout(() => setMovingModuleId(null), 400)
+        setModules(withOrder)
+        await reorderModules(cID, { module_ids: withOrder.map((m) => m.id) }, setError)
     }
 
     
@@ -1045,6 +1061,7 @@ const ContentCreationPage = () => {
     return (
         <div className="bg-[#141414] h-full w-full flex flex-col overflow-hidden">
 
+            {/* top bar */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 flex-shrink-0">
                 <div>
                     <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase">
@@ -1069,8 +1086,10 @@ const ContentCreationPage = () => {
                 </p>
             )}
 
+            {/* body */}
             <div className="flex flex-1 overflow-hidden">
 
+                {/* left panel — module + component tree */}
                 <div className="w-72 flex-shrink-0 border-r border-zinc-800 flex flex-col overflow-hidden">
                     <div className="px-4 py-3 border-b border-zinc-800 flex-shrink-0">
                         <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase">
@@ -1079,32 +1098,26 @@ const ContentCreationPage = () => {
                     </div>
 
                     <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-1 [scrollbar-color:_#6b7280_#141414]">
-                        <DndContext
-                            sensors={sensors}
-                            collisionDetection={closestCenter}
-                            onDragEnd={handleDragEnd}
-                        >
-                            <SortableContext
-                                items={modules.map((m) => m.id)}
-                                strategy={verticalListSortingStrategy}
-                            >
-                                {modules.map((mod) => (
-                                    <SortableModuleItem
-                                        key={mod.id}
-                                        module={mod}
-                                        isSelected={selectedModuleId === mod.id}
-                                        isExpanded={expandedModules.has(mod.id)}
-                                        selectedComponentId={selectedComponentId}
-                                        addingComponentToModuleId={addingComponentToModule}
-                                        onSelect={() => handleSelectModule(mod.id)}
-                                        onToggleExpand={() => toggleExpand(mod.id)}
-                                        onSelectComponent={handleSelectComponent}
-                                        onSetAddingComponent={setAddingComponentToModule}
-                                        onAddComponent={handleAddComponent}
-                                    />
-                                ))}
-                            </SortableContext>
-                        </DndContext>
+                        {modules.map((mod, idx) => (
+                            <ModuleItem
+                                key={mod.id}
+                                module={mod}
+                                isFirst={idx === 0}
+                                isLast={idx === modules.length - 1}
+                                isMoving={movingModuleId === mod.id}
+                                isSelected={selectedModuleId === mod.id}
+                                isExpanded={expandedModules.has(mod.id)}
+                                selectedComponentId={selectedComponentId}
+                                addingComponentToModuleId={addingComponentToModule}
+                                onMoveUp={() => moveModule(mod.id, "up")}
+                                onMoveDown={() => moveModule(mod.id, "down")}
+                                onSelect={() => handleSelectModule(mod.id)}
+                                onToggleExpand={() => toggleExpand(mod.id)}
+                                onSelectComponent={handleSelectComponent}
+                                onSetAddingComponent={setAddingComponentToModule}
+                                onAddComponent={handleAddComponent}
+                            />
+                        ))}
 
                         {modules.length === 0 && !showAddModule && (
                             <p className="text-xs text-zinc-600 font-serif italic px-2 py-3">
@@ -1129,6 +1142,7 @@ const ContentCreationPage = () => {
                     </div>
                 </div>
 
+                {/* right panel — editor */}
                 <div className="flex-1 overflow-y-auto p-8 [scrollbar-color:_#6b7280_#141414]">
                     {renderRightPanel()}
                 </div>
