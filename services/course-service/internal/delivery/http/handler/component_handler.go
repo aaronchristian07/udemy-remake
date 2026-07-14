@@ -32,7 +32,7 @@ func (h *ComponentHandler) CreateShell(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid course_id"})
 		return
 	}
-	moduleID, err := parseID(c, "id")
+	moduleID, err := parseID(c, "module_id")
 	if err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid module_id"})
 		return
