@@ -19,7 +19,11 @@ func NewEarningsHandler(uc usecase.EarningsUsecase) *EarningsHandler {
 }
 
 func (h *EarningsHandler) GetSummary(c *gin.Context) {
-	lecturerID := c.GetInt64(middleware.ContextKeyUserID)
+	lecturerID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 	resp, err := h.uc.GetSummary(c.Request.Context(), lecturerID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -29,7 +33,11 @@ func (h *EarningsHandler) GetSummary(c *gin.Context) {
 }
 
 func (h *EarningsHandler) GetTransactions(c *gin.Context) {
-	lecturerID := c.GetInt64(middleware.ContextKeyUserID)
+	lecturerID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	filter := domain.EarningsFilter{
 		Page:  1,
@@ -68,7 +76,11 @@ func (h *EarningsHandler) GetTransactions(c *gin.Context) {
 }
 
 func (h *EarningsHandler) Withdraw(c *gin.Context) {
-	lecturerID := c.GetInt64(middleware.ContextKeyUserID)
+	lecturerID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	var req domain.WithdrawRequest
 	if err := c.ShouldBindJSON(&req); err != nil {

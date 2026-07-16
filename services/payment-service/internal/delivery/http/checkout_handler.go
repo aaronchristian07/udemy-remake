@@ -20,7 +20,11 @@ func NewCheckoutHandler(uc usecase.CheckoutUsecase) *CheckoutHandler {
 }
 
 func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
-	userID := c.GetInt64(middleware.ContextKeyUserID)
+	userID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	var req domain.CheckoutRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -45,7 +49,11 @@ func (h *CheckoutHandler) CreateCheckout(c *gin.Context) {
 }
 
 func (h *CheckoutHandler) GetTransactionStatus(c *gin.Context) {
-	callerUserID := c.GetInt64(middleware.ContextKeyUserID)
+	callerUserID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	transactionID, err := strconv.ParseInt(c.Param("transaction_id"), 10, 64)
 	if err != nil {

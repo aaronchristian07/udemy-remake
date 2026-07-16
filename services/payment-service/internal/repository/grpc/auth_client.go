@@ -16,12 +16,12 @@ func NewAuthGRPCClient(client authpb.AuthServiceClient) domain.AuthClient {
 	return &authGRPCClient{client: client}
 }
 
-func (c *authGRPCClient) ValidateToken(ctx context.Context, accessToken string) (int64, string, string, bool, error) {
+func (c *authGRPCClient) ValidateToken(ctx context.Context, accessToken string) (*authpb.ValidateTokenResponse, error) {
 	resp, err := c.client.ValidateToken(ctx, &authpb.ValidateTokenRequest{AccessToken: accessToken})
 	if err != nil {
-		return 0, "", "", false, err
+		return nil, err
 	}
-	return resp.UserId, resp.Role, resp.Jti, resp.Valid, nil
+	return resp, nil
 }
 
 func (c *authGRPCClient) FindUserByID(ctx context.Context, userID int64) (domain.UserSummary, error) {

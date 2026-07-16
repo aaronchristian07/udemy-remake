@@ -19,7 +19,12 @@ func NewCartHandler(uc usecase.CartUsecase) *CartHandler {
 }
 
 func (h *CartHandler) GetCart(c *gin.Context) {
-	userID := c.GetInt64(middleware.ContextKeyUserID)
+	userID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+
 	resp, err := h.usecase.GetCart(c.Request.Context(), userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
@@ -29,7 +34,11 @@ func (h *CartHandler) GetCart(c *gin.Context) {
 }
 
 func (h *CartHandler) AddItem(c *gin.Context) {
-	userID := c.GetInt64(middleware.ContextKeyUserID)
+	userID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	var req domain.AddToCartRequest
 	if err := c.ShouldBindJSON(&req); err != nil {
@@ -45,7 +54,11 @@ func (h *CartHandler) AddItem(c *gin.Context) {
 }
 
 func (h *CartHandler) RemoveItem(c *gin.Context) {
-	userID := c.GetInt64(middleware.ContextKeyUserID)
+	userID, err := middleware.GetUserID(c)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
 
 	courseID, err := strconv.ParseInt(c.Param("course_id"), 10, 64)
 	if err != nil {
