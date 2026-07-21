@@ -35,16 +35,13 @@ func NewCheckoutUsecase(
 	txRepo domain.TransactionRepository,
 	courseClient domain.CourseClient,
 	authClient domain.AuthClient,
-	serverKey string,
-	midtransEnv midtrans.EnvironmentType,
+	snapClient snap.Client,
 ) CheckoutUsecase {
-	var sc snap.Client
-	sc.New(serverKey, midtransEnv)
 	return &checkoutUsecase{
 		txRepo:       txRepo,
 		courseClient: courseClient,
 		authClient:   authClient,
-		snapClient:   sc,
+		snapClient:   snapClient,
 	}
 }
 
@@ -106,9 +103,9 @@ func (u *checkoutUsecase) CreateCheckout(ctx context.Context, userID int64, req 
 			GrossAmt: totalAmount,
 		},
 	}
-	snapResp, err := u.snapClient.CreateTransaction(snapReq)
-	if err != nil {
-		return domain.CheckoutResponse{}, fmt.Errorf("midtrans: %w", err)
+	snapResp, merr := u.snapClient.CreateTransaction(snapReq)
+	if merr != nil && merr.Message != "" {
+		return domain.CheckoutResponse{}, fmt.Errorf("midtrans: %s", merr.Message)
 	}
 
 	created, err := u.txRepo.Insert(ctx, tx)
