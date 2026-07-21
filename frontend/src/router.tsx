@@ -8,7 +8,8 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import ProfilePage from "./pages/ProfilePage";
-import CartPage from "./pages/CartPage";
+// import CartPage from "./pages/CartPage";
+import { CartPage } from "./pages/CartPage1";
 import CourseCreationList from "./pages/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
@@ -16,6 +17,8 @@ import DashboardNavigator from "./pages/navigator/DashboardNavigator";
 import ContentCreationPage from "./pages/ContentCreationPage";
 import MyCoursesPage from "./pages/MyCoursesPage";
 import CourseListNavigator from "./pages/navigator/CourseListNavigator";
+import { PaymentHistoryPage } from "./pages/PaymentHistoryPage";
+import { PaymentStatusPage } from "./pages/PaymentStatusPage";
 
 const router = createBrowserRouter([
   {
@@ -94,6 +97,14 @@ const router = createBrowserRouter([
           {
             path: "/lecturer/courses/:courseID/content",
             element: <ContentCreationPage />
+          },
+          {
+            path: "/payment/history",
+            element: <PaymentHistoryPage />
+          },
+          {
+            path: "/payment/status",
+            element: <PaymentStatusPage />
           },
         ]
       },
