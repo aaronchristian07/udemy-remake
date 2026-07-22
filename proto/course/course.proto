@@ -43,6 +43,7 @@ message GetCourseSummaryResponse {
   string title                   = 2;
   int64  price                   = 3;
   string thumbnail_url           = 4;
-  string lecturer_username       = 5;
-  string lecturer_profile_picture = 6;
+  int64 lecturer_id           = 5;
+  string lecturer_username       = 6;
+  string lecturer_profile_picture = 7;
 }

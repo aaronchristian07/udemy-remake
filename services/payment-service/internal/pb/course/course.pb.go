@@ -271,8 +271,9 @@ type GetCourseSummaryResponse struct {
 	Title                  string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	Price                  int64                  `protobuf:"varint,3,opt,name=price,proto3" json:"price,omitempty"`
 	ThumbnailUrl           string                 `protobuf:"bytes,4,opt,name=thumbnail_url,json=thumbnailUrl,proto3" json:"thumbnail_url,omitempty"`
-	LecturerUsername       string                 `protobuf:"bytes,5,opt,name=lecturer_username,json=lecturerUsername,proto3" json:"lecturer_username,omitempty"`
-	LecturerProfilePicture string                 `protobuf:"bytes,6,opt,name=lecturer_profile_picture,json=lecturerProfilePicture,proto3" json:"lecturer_profile_picture,omitempty"`
+	LecturerId             int64                  `protobuf:"varint,5,opt,name=lecturer_id,json=lecturerId,proto3" json:"lecturer_id,omitempty"`
+	LecturerUsername       string                 `protobuf:"bytes,6,opt,name=lecturer_username,json=lecturerUsername,proto3" json:"lecturer_username,omitempty"`
+	LecturerProfilePicture string                 `protobuf:"bytes,7,opt,name=lecturer_profile_picture,json=lecturerProfilePicture,proto3" json:"lecturer_profile_picture,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -335,6 +336,13 @@ func (x *GetCourseSummaryResponse) GetThumbnailUrl() string {
 	return ""
 }
 
+func (x *GetCourseSummaryResponse) GetLecturerId() int64 {
+	if x != nil {
+		return x.LecturerId
+	}
+	return 0
+}
+
 func (x *GetCourseSummaryResponse) GetLecturerUsername() string {
 	if x != nil {
 		return x.LecturerUsername
@@ -366,14 +374,16 @@ const file_course_course_proto_rawDesc = "" +
 	"\x17GrantEnrollmentResponse\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x03R\fenrollmentId\"6\n" +
 	"\x17GetCourseSummaryRequest\x12\x1b\n" +
-	"\tcourse_id\x18\x01 \x01(\x03R\bcourseId\"\xef\x01\n" +
+	"\tcourse_id\x18\x01 \x01(\x03R\bcourseId\"\x90\x02\n" +
 	"\x18GetCourseSummaryResponse\x12\x1b\n" +
 	"\tcourse_id\x18\x01 \x01(\x03R\bcourseId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
 	"\x05price\x18\x03 \x01(\x03R\x05price\x12#\n" +
-	"\rthumbnail_url\x18\x04 \x01(\tR\fthumbnailUrl\x12+\n" +
-	"\x11lecturer_username\x18\x05 \x01(\tR\x10lecturerUsername\x128\n" +
-	"\x18lecturer_profile_picture\x18\x06 \x01(\tR\x16lecturerProfilePicture2\x8e\x02\n" +
+	"\rthumbnail_url\x18\x04 \x01(\tR\fthumbnailUrl\x12\x1f\n" +
+	"\vlecturer_id\x18\x05 \x01(\x03R\n" +
+	"lecturerId\x12+\n" +
+	"\x11lecturer_username\x18\x06 \x01(\tR\x10lecturerUsername\x128\n" +
+	"\x18lecturer_profile_picture\x18\a \x01(\tR\x16lecturerProfilePicture2\x8e\x02\n" +
 	"\rCourseService\x12R\n" +
 	"\x0fCheckEnrollment\x12\x1e.course.CheckEnrollmentRequest\x1a\x1f.course.CheckEnrollmentResponse\x12R\n" +
 	"\x0fGrantEnrollment\x12\x1e.course.GrantEnrollmentRequest\x1a\x1f.course.GrantEnrollmentResponse\x12U\n" +

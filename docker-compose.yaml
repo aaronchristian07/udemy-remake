@@ -315,6 +315,7 @@ services:
     depends_on:
       - auth-service
       - course-service
+      - payment-service
     networks:
       - esdemy-net
 
@@ -350,14 +351,41 @@ services:
     environment:
     - DB_HOST=postgres-master
     - DB_PORT=5432
-    - DB_USER=${COURSE_DB_USER}       # Read from local service .env
-    - DB_PASSWORD=${COURSE_DB_PASSWORD} # Read from local service .env
-    - DB_NAME=${COURSE_DB_NAME}       # Read from local service .env
+    - DB_USER=${COURSE_DB_USER}
+    - DB_PASSWORD=${COURSE_DB_PASSWORD}
+    - DB_NAME=${COURSE_DB_NAME}
     ports:
       - "${COURSE_SERVICE_PORT}:${COURSE_SERVICE_PORT}"
       - "${COURSE_GRPC_PORT}:${COURSE_GRPC_PORT}"
     volumes:
       - ./services/course-service:/app
+    depends_on:
+      postgres-master:
+        condition: service_healthy
+      redis-node-1:
+        condition: service_started
+    networks:
+      - esdemy-net
+
+  payment-service:
+    build:
+      context: ./services/payment-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/payment-service/.env
+    environment:
+    - DB_HOST=postgres-master
+    - DB_PORT=5432
+    - DB_USER=${PAYMENT_DB_USER}
+    - DB_PASSWORD=${PAYMENT_DB_PASSWORD}
+    - DB_NAME=${PAYMENT_DB_NAME}
+    ports:
+      - "${PAYMENT_SERVICE_PORT}:${PAYMENT_SERVICE_PORT}"
+      - "${PAYMENT_GRPC_PORT}:${PAYMENT_GRPC_PORT}"
+    volumes:
+      - ./services/payment-service:/app
     depends_on:
       postgres-master:
         condition: service_healthy
