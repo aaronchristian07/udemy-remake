@@ -193,7 +193,7 @@ const CartPage = () => {
                     <div className="flex items-center justify-between rounded-lg bg-[#1b1b1b] border-2 border-zinc-800 py-3 px-6">
                         <p className="text-sm text-emerald-500">Payment confirmed. Your courses are now available.</p>
                         <button
-                            onClick={() => navigate("/my-courses")}
+                            onClick={() => navigate("/students/courses/list")}
                             className="text-sm text-zinc-400 hover:text-white transition-colors"
                         >
                             Go to My Courses
