@@ -213,7 +213,7 @@ export const getEnrolledCourses = async (
     status: EnrolledStatus | "",
     setError: (e: string) => void
 ): Promise<CourseProgressResponse[]> => {
-    try {
+    try {     
         const response = await axios.get<CourseProgressResponse[]>(
             `${API_BASE_URL}/courses/enrolled`,
             {
@@ -250,7 +250,7 @@ export const createCourse = async (
 ): Promise<{ course_id: number } | null> => {
     try {
         const response = await axios.post<{ course_id: number }>(
-            `${API_BASE_URL}/courses`,
+            `${API_BASE_URL}/courses/`,
             req,
             { headers: authHeader() }
         );

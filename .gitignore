@@ -1,1 +1,10 @@
 .env
+
+**/tmp/
+*.log
+
+**/main
+**/server
+*.exe
+*.dll
+*.so

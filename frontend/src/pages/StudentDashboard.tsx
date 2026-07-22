@@ -5,9 +5,10 @@ import { BUTTON_THEMES } from "../util/styles"
 import { formatPrice } from "../util/fmt"
 import { StarRating } from "../components/CourseItem"
 import { Dashboard } from "./Dashboard"
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
-
+import { addToCartApi } from "../api/paymentApi"
+import type { AddToCartRequest } from "../dto/paymentDto"
 
 interface ModalProps {
     course: CourseResponse
@@ -109,10 +110,30 @@ function StudentCourseModal({ course, onClose, onAddToCart, showAddToCart }: Mod
 
 const StudentDashboard = () => {
     const navigate = useNavigate();
-    const user = useAuthStore((state) => state.user)
 
-    const handleAddToCart = (course: CourseResponse) => {
-        console.log("add to cart", course.id)
+    const [loading, setLoading] = useState<boolean>(false);
+    const [error, setError] = useState<string>("");
+
+    const user = useAuthStore((state) => state.user)
+    const accessToken = useAuthStore((state) => state.accessToken)
+
+    const handleAddToCart = async (course: CourseResponse) => {
+        if (loading) return;
+        setLoading(true);
+        try {
+            if (!accessToken) {
+                console.error("no access token. cannot add to cart")
+                return;
+            }
+            const req: AddToCartRequest = { course_id: course.id }
+            const response = await addToCartApi({req, accessToken, setError})
+            if (response) {
+                alert("Course successfully added to cart!")
+                
+            }
+        } finally {
+            setLoading(false);
+        }
     }
 
     useEffect(() => {
@@ -134,7 +155,7 @@ const StudentDashboard = () => {
             greetingTitle={`Back at it, ${user?.username ?? "Pupil"}`}
             searchPlaceholder="E.g. How to split an atom..."
             renderModal={(course, onClose) => (
-                <StudentCourseModal 
+                <StudentCourseModal
                     course={course} 
                     onClose={onClose} 
                     onAddToCart={handleAddToCart}
