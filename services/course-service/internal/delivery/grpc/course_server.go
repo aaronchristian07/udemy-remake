@@ -76,6 +76,7 @@ func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCo
 		Title:                  course.Title,
 		Price:                  course.Price,
 		ThumbnailUrl:           course.ThumbnailURL,
+		LecturerId:             course.LecturerID,
 		LecturerUsername:       course.LecturerUsername,
 		LecturerProfilePicture: course.LecturerProfilePicture,
 	}, nil

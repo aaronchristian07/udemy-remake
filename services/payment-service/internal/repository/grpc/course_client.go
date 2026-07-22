@@ -37,6 +37,7 @@ func (c *courseGRPCClient) GetCourseSummary(ctx context.Context, courseID int64)
 		Title:                  resp.Title,
 		Price:                  resp.Price,
 		ThumbnailURL:           resp.ThumbnailUrl,
+		LecturerID:             resp.LecturerId,
 		LecturerUsername:       resp.LecturerUsername,
 		LecturerProfilePicture: resp.LecturerProfilePicture,
 	}, nil

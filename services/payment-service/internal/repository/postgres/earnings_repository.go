@@ -22,17 +22,17 @@ func (r *earningsRepository) GetSummary(ctx context.Context, lecturerID int64) (
 		TotalEnrollments int64
 		AvailableBalance int64
 	}
+
 	var row summaryRow
 	if err := r.db.WithContext(ctx).Raw(`
 		SELECT
-		    COALESCE(SUM(ti.amount), 0) AS total_earnings,
-		    COUNT(ti.id)                AS total_enrollments,
-		    COALESCE(lb.balance, 0)     AS available_balance
+		COALESCE(SUM(ti.amount), 0) AS total_earnings,
+		COUNT(ti.id)                AS total_enrollments,
+		COALESCE((SELECT balance FROM lecturer_balances WHERE lecturer_id = ?), 0) AS available_balance
 		FROM transaction_items ti
 		JOIN transactions t ON t.id = ti.transaction_id
-		LEFT JOIN lecturer_balances lb ON lb.lecturer_id = ?
 		WHERE ti.lecturer_id = ?
-		  AND t.status = 'paid'`,
+		AND t.status = 'paid'`,
 		lecturerID, lecturerID,
 	).Scan(&row).Error; err != nil {
 		return domain.LecturerSummaryResponse{}, err

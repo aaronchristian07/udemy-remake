@@ -95,7 +95,6 @@ func main() {
 
 	router := gin.Default()
 	http.RegisterRoutes(router, cartHandler, checkoutHandler, earningsHandler, webhookHandler, authClient)
-
 	if err := router.Run("0.0.0.0:" + cfg.HTTPPort); err != nil {
 		log.Fatalf("HTTP failed to serve: %v", err)
 	}
