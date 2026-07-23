@@ -3,7 +3,7 @@ import { Eye, EyeOff } from "react-feather";
 import { useNavigate } from "react-router";
 import type { LoginRequest } from "../../dto/authDto";
 import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../../util/styles";
-import { login } from "../../api/authApi";
+import { login } from "../../api/auth/authApi";
 
 const LoginPage = () => {
     const navigate = useNavigate();
