@@ -122,8 +122,8 @@ const ProfilePage = () => {
                         </div>
                         <div>
                             <p className="text-sm font-semibold">{profile?.email ?? "-"}</p>
-                            <p className="text-sm font-semibold">{profile?.enrolledCount?? "-"}</p>
-                            <p className="text-sm font-semibold">{profile?.completedCount?? "-"}</p>
+                            <p className="text-sm font-semibold">{profile?.enrolled_count ?? "-"}</p>
+                            <p className="text-sm font-semibold">{profile?.completed_count ?? "-"}</p>
                         </div>
                         
                     </div>
