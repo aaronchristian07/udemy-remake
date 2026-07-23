@@ -12,6 +12,8 @@ export interface UserProfile {
     role: string;
     profilePicture: string;
     dateOfBirth: string;
+    enrolledCount: number;
+    completedCount: number;
 }
 
 export interface GetUserProfileRequest {
