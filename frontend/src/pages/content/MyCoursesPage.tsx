@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react"
 import { useNavigate } from "react-router"
 import { BookOpen } from "react-feather"
-import {
-    getEnrolledCourses,
-    type CourseProgressResponse,
-    type EnrolledStatus,
-} from "../api/course.api"
-import { LEVEL_BADGE } from "../util/styles"
+import { getEnrolledCourses } from "../../api/course/courseApi"
+import type {
+    CourseProgressResponse,
+    EnrolledStatus,
+} from "../../dto/course/courseDto"
+import { LEVEL_BADGE } from "../../util/styles"
 
 const STATUS_FILTERS: { label: string; value: EnrolledStatus | "" }[] = [
     { label: "All", value: "" },

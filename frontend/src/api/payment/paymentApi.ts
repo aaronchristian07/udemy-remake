@@ -1,5 +1,5 @@
 import axios from "axios";
-import API_BASE_URL from "../config/api";
+import API_BASE_URL from "../../config/api";
 import type {
     AddToCartRequest,
     AddToCartResponse,
@@ -13,8 +13,8 @@ import type {
     TransactionStatusResponse,
     WithdrawRequest,
     WithdrawResponse,
-} from "../dto/paymentDto";
-import { parseApiError } from "../util/errorHandling";
+} from "../../dto/paymentDto";
+import { parseApiError } from "../../util/errorHandling";
 
 interface AccessTokenProps {
     accessToken: string;

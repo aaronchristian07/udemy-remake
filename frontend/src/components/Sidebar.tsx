@@ -1,7 +1,7 @@
 import { BookOpen, Home, LogOut, ShoppingCart, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
 import { useLocation, useNavigate } from "react-router";
-import { logoutApi } from "../api/authApi";
+import { logoutApi } from "../api/auth/authApi";
 
 const Sidebar = () => {
     const navigate = useNavigate();

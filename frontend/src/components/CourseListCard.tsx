@@ -1,7 +1,7 @@
 import { Edit2, Upload } from "react-feather"
 import { formatDate, formatPrice } from "../util/fmt"
 import { LEVEL_BADGE } from "../util/styles"
-import type { CourseResponse } from "../api/course.api"
+import type { CourseResponse } from "../dto/course/courseDto"
 
 interface CourseCardProps {
     course: CourseResponse

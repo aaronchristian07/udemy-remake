@@ -6,21 +6,23 @@ import {
     AlertCircle, X, Save, BookOpen,
 } from "react-feather"
 import axios from "axios"
-import { useAuthStore } from "../stores/authStore"
+import { useAuthStore } from "../../stores/authStore"
 import {
     getCourseByID,
     createModule,
     updateModule,
     reorderModules,
     createComponent,
-    type ModuleResponse,
-    type ComponentResponse,
-    type ComponentType,
-    type ComponentStatus,
     normalizeModule,
-} from "../api/course.api"
-import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../util/styles"
-import { parseApiError } from "../util/errorHandling"
+} from "../../api/course/courseApi"
+import type {
+    ModuleResponse,
+    ComponentResponse,
+    ComponentType,
+    ComponentStatus,
+} from "../../dto/course/courseDto"
+import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../../util/styles"
+import { parseApiError } from "../../util/errorHandling"
 
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
@@ -294,13 +296,11 @@ function ModuleItem({
                 isMoving ? "ring-1 ring-zinc-500 bg-zinc-700/30" : ""
             }`}
         >
-            {/* module row */}
             <div
                 className={`flex items-center gap-1.5 rounded-lg px-2 py-2 group transition-colors duration-150 ${
                     isSelected ? "bg-zinc-700" : "hover:bg-zinc-800"
                 }`}
             >
-                {/* up/down reorder buttons — visible on group hover */}
                 <div className="flex flex-col opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex-shrink-0">
                     <button
                         onClick={onMoveUp}
@@ -322,7 +322,6 @@ function ModuleItem({
                     </button>
                 </div>
 
-                {/* expand toggle */}
                 <button
                     onClick={onToggleExpand}
                     className="text-zinc-500 hover:text-zinc-300 flex-shrink-0 transition-colors"
@@ -332,7 +331,6 @@ function ModuleItem({
                         : <ChevronRight size={13} />}
                 </button>
 
-                {/* module title — click to select in right panel */}
                 <button
                     onClick={onSelect}
                     className={`flex-1 text-left text-sm font-serif truncate transition-colors ${
@@ -342,7 +340,6 @@ function ModuleItem({
                     {module.title || "Untitled Module"}
                 </button>
 
-                {/* add component */}
                 <button
                     onClick={() => {
                         if (!isExpanded) onToggleExpand()
@@ -355,7 +352,6 @@ function ModuleItem({
                 </button>
             </div>
 
-            {/* component list + add form */}
             {isExpanded && (
                 <div className="ml-7 flex flex-col gap-0.5 mt-0.5">
                     {components.map((comp) => (
@@ -767,7 +763,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                     key={qIdx}
                     className="rounded-lg bg-[#1b1b1b] border border-zinc-800 p-5 flex flex-col gap-4"
                 >
-                    {/* question header */}
                     <div className="flex items-center justify-between">
                         <p className="font-serif text-white text-sm font-semibold">
                             Question {qIdx + 1}
@@ -780,7 +775,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                         </button>
                     </div>
 
-                    {/* question text */}
                     <input
                         type="text"
                         value={q.question}
@@ -789,7 +783,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                         className={INPUT_THEMES.text}
                     />
 
-                    {/* options */}
                     <div className="flex flex-col gap-2">
                         <p className="text-xs text-zinc-500 font-serif">Options — select the correct answer</p>
                         {q.options.map((opt, optIdx) => (
@@ -812,7 +805,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                         ))}
                     </div>
 
-                    {/* reason */}
                     <div className="flex flex-col gap-1">
                         <label className="text-xs text-zinc-500 font-serif">
                             Reason for correct answer
@@ -829,7 +821,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                 </div>
             ))}
 
-            {/* action row */}
             <div className="flex items-center gap-3 pt-1">
                 <button
                     onClick={addQuestion}
@@ -1061,7 +1052,6 @@ const ContentCreationPage = () => {
     return (
         <div className="bg-[#141414] h-full w-full flex flex-col overflow-hidden">
 
-            {/* top bar */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 flex-shrink-0">
                 <div>
                     <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase">
@@ -1086,10 +1076,8 @@ const ContentCreationPage = () => {
                 </p>
             )}
 
-            {/* body */}
             <div className="flex flex-1 overflow-hidden">
 
-                {/* left panel — module + component tree */}
                 <div className="w-72 flex-shrink-0 border-r border-zinc-800 flex flex-col overflow-hidden">
                     <div className="px-4 py-3 border-b border-zinc-800 flex-shrink-0">
                         <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase">
@@ -1142,7 +1130,6 @@ const ContentCreationPage = () => {
                     </div>
                 </div>
 
-                {/* right panel — editor */}
                 <div className="flex-1 overflow-y-auto p-8 [scrollbar-color:_#6b7280_#141414]">
                     {renderRightPanel()}
                 </div>
