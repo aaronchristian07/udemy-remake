@@ -78,6 +78,7 @@ func main() {
 	completionRepo := pg.NewCompletionRepository(db)
 	ratingRepo := pg.NewRatingRepository(db)
 	enrollRepo := pg.NewEnrollmentRepository(db)
+	quizRepo := pg.NewQuizRepository(db)
 
 	authConn, err := grpc.NewClient(
 		cfg.AuthServiceGRPCAddr,
@@ -96,14 +97,16 @@ func main() {
 	moduleUC := usecase.NewModuleUsecase(moduleRepo, courseRepo)
 	componentUC := usecase.NewComponentUsecase(componentRepo, completionRepo, ratingRepo, moduleRepo, courseRepo)
 	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
+	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
 
 	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
 	courseHandler := handler.NewCourseHandler(courseUC, authClient)
 	moduleHandler := handler.NewModuleHandler(moduleUC, authClient)
 	componentHandler := handler.NewComponentHandler(componentUC, enrollRepo, authClient)
+	quizHandler := handler.NewQuizHandler(quizUC, authClient)
 
 	router := gin.Default()
-	handler.RegisterRoutes(router, courseHandler, componentHandler, enrollmentHandler, moduleHandler)
+	handler.RegisterRoutes(router, courseHandler, componentHandler, enrollmentHandler, moduleHandler, quizHandler)
 
 	grpcServer := grpc.NewServer()
 	coursepb.RegisterCourseServiceServer(grpcServer, grpcdelivery.NewCourseServer(enrollUC, courseUC))
