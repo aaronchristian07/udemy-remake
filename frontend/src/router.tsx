@@ -9,15 +9,16 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import ProfilePage from "./pages/ProfilePage";
 import CartPage from "./pages/CartPage";
-import CourseCreationList from "./pages/CourseCreationList";
+import CourseCreationList from "./pages/content/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
 import StudentDashboard from "./pages/StudentDashboard";
 import DashboardNavigator from "./pages/navigator/DashboardNavigator";
-import ContentCreationPage from "./pages/ContentCreationPage";
-import MyCoursesPage from "./pages/MyCoursesPage";
+import ContentCreationPage from "./pages/content/ContentCreationPage";
+import MyCoursesPage from "./pages/content/MyCoursesPage";
 import CourseListNavigator from "./pages/navigator/CourseListNavigator";
-import { PaymentHistoryPage } from "./pages/PaymentHistoryPage";
-import { PaymentStatusPage } from "./pages/PaymentStatusPage";
+import { PaymentHistoryPage } from "./pages/payment/PaymentHistoryPage";
+import { PaymentStatusPage } from "./pages/payment/PaymentStatusPage";
+import CourseContentPage from "./pages/content/CourseContentPage";
 
 const router = createBrowserRouter([
   {
@@ -105,6 +106,14 @@ const router = createBrowserRouter([
             path: "/payment/status",
             element: <PaymentStatusPage />
           },
+          { 
+            path: "/lecturer/courses/:id/preview", 
+            element: <CourseContentPage previewMode />
+          },
+          { 
+            path: "/courses/:id", 
+            element: <CourseContentPage />
+          }
         ]
       },
     ]

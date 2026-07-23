@@ -11,8 +11,8 @@ import {
     type CourseLevel,
     type CourseStatus,
     type CreateCourseRequest,
-} from "../api/course.api"
-import { INPUT_THEMES, ERROR_THEMES } from "../util/styles"
+} from "../../api/course.api"
+import { INPUT_THEMES, ERROR_THEMES } from "../../util/styles"
 
 function normalizeCategory(raw: any): CategoryResponse {
     return {

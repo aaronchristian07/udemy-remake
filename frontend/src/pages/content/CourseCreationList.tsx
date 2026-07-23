@@ -9,9 +9,9 @@ import {
     type CourseResponse,
     type CourseStatus,
     type UpdateCourseRequest,
-} from "../api/course.api"
+} from "../../api/course.api"
 import CourseCreationForm from "./CourseCreationForm"
-import { CourseListCard } from "../components/CourseListCard"
+import { CourseListCard } from "../../components/CourseListCard"
 
 
 const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [

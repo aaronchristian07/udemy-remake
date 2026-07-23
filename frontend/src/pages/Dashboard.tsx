@@ -12,7 +12,7 @@ import {
 } from "../api/course.api"
 import { BUTTON_THEMES } from "../util/styles"
 import CourseCard from "../components/CourseItem"
-import { SkeletonCard } from "./CourseCreationList"
+import { SkeletonCard } from "./content/CourseCreationList"
 
 interface DashboardProps {
     greetingTitle: string

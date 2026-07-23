@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CheckCircle, XCircle, Clock } from "react-feather";
-import { useAuthStore } from "../stores/authStore";
-import { getTransactionStatusApi } from "../api/paymentApi";
-import type { TransactionItemDTO, TransactionStatus } from "../dto/paymentDto";
-import { BUTTON_THEMES, ERROR_THEMES } from "../util/styles";
+import { useAuthStore } from "../../stores/authStore";
+import { getTransactionStatusApi } from "../../api/paymentApi";
+import type { TransactionItemDTO, TransactionStatus } from "../../dto/paymentDto";
+import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
 
 const formatIDR = (amount: number): string => {
     return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);

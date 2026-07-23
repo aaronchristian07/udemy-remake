@@ -5,8 +5,8 @@ import {
     getEnrolledCourses,
     type CourseProgressResponse,
     type EnrolledStatus,
-} from "../api/course.api"
-import { LEVEL_BADGE } from "../util/styles"
+} from "../../api/course.api"
+import { LEVEL_BADGE } from "../../util/styles"
 
 const STATUS_FILTERS: { label: string; value: EnrolledStatus | "" }[] = [
     { label: "All", value: "" },
