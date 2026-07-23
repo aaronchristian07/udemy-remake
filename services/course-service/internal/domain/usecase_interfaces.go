@@ -31,4 +31,5 @@ type EnrollmentUsecase interface {
 	GetEnrolledCourses(ctx context.Context, userID int64, status string) ([]*CourseProgressResponse, error)
 	GrantEnrollment(ctx context.Context, userID int64, courseID int64, transactionID string) (int64, error)
 	CheckEnrollment(ctx context.Context, userID int64, courseID int64) (bool, error)
+	GetUserCourseStats(ctx context.Context, userID int64) (enrolledCount int64, completedCount int64, err error)
 }
