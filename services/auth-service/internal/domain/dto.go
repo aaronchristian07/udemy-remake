@@ -44,12 +44,14 @@ type UserResponse struct {
 }
 
 type UserProfile struct {
-	ID          int64   `json:"id"`
-	Username    string  `json:"username"`
-	Email       string  `json:"email"`
-	Role        string  `json:"role"`
-	ProfilePic  *string `json:"profile_pic"`
-	DateOfBirth string  `json:"date_of_birth"`
+	ID             int64   `json:"id"`
+	Username       string  `json:"username"`
+	Email          string  `json:"email"`
+	Role           string  `json:"role"`
+	ProfilePic     *string `json:"profile_pic"`
+	DateOfBirth    string  `json:"date_of_birth"`
+	EnrolledCount  int64   `json:"enrolled_count"`
+	CompletedCount int64   `json:"completed_count"`
 }
 
 func ToUserResponse(u *User) UserResponse {
@@ -58,16 +60,5 @@ func ToUserResponse(u *User) UserResponse {
 		Username:   u.Username,
 		Role:       u.Role,
 		ProfilePic: u.ProfilePicture,
-	}
-}
-
-func ToUserProfile(u *User) UserProfile {
-	return UserProfile{
-		ID:          u.ID,
-		Username:    u.Username,
-		Email:       u.Email,
-		Role:        u.Role,
-		ProfilePic:  u.ProfilePicture,
-		DateOfBirth: u.DateOfBirth,
 	}
 }
