@@ -10,6 +10,8 @@ service CourseService {
   rpc GrantEnrollment(GrantEnrollmentRequest) returns (GrantEnrollmentResponse);
 
   rpc GetCourseSummary(GetCourseSummaryRequest) returns (GetCourseSummaryResponse);
+
+  rpc GetUserCourseStats(GetUserCourseStatsRequest) returns (GetUserCourseStatsResponse);
 }
 
 
@@ -27,6 +29,15 @@ message GrantEnrollmentRequest {
   int64  user_id        = 1;
   int64  course_id      = 2;
   string transaction_id = 3;
+}
+
+message GetUserCourseStatsRequest {
+  int64 user_id = 1;
+}
+
+message GetUserCourseStatsResponse {
+  int64 enrolled_count  = 1;
+  int64 completed_count = 2;
 }
 
 message GrantEnrollmentResponse {

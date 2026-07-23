@@ -47,9 +47,18 @@ type authUsecase struct {
 	tokenBlacklist domain.TokenBlacklist
 	mailer         domain.Mailer
 	cfg            config.Config
+	courseClient   domain.CourseClient
 }
 
-func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, refreshStore domain.RefreshStore, tokenBlacklist domain.TokenBlacklist, mailer domain.Mailer, cfg config.Config) AuthUsecase {
+func NewAuthUsecase(
+	userRepo domain.UserRepository,
+	otpStore domain.OTPStore,
+	refreshStore domain.RefreshStore,
+	tokenBlacklist domain.TokenBlacklist,
+	mailer domain.Mailer,
+	cfg config.Config,
+	courseClient domain.CourseClient,
+) AuthUsecase {
 	return &authUsecase{
 		userRepo:       userRepo,
 		otpStore:       otpStore,
@@ -57,6 +66,7 @@ func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, re
 		tokenBlacklist: tokenBlacklist,
 		mailer:         mailer,
 		cfg:            cfg,
+		courseClient:   courseClient,
 	}
 }
 
@@ -200,8 +210,22 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 	if user == nil {
 		return nil, fmt.Errorf("Null user")
 	}
-	userProfile := domain.ToUserProfile(user)
-	return &userProfile, nil
+
+	courseStats, err := u.courseClient.GetUserCourseStats(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get user stats: %w", err)
+	}
+
+	return &domain.UserProfile{
+		ID:             user.ID,
+		Username:       user.Username,
+		Email:          user.Email,
+		Role:           user.Role,
+		ProfilePic:     user.ProfilePicture,
+		DateOfBirth:    user.DateOfBirth,
+		EnrolledCount:  courseStats.EnrolledCount,
+		CompletedCount: courseStats.CompletedCount,
+	}, nil
 }
 
 func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error) {

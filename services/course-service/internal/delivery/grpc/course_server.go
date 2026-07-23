@@ -81,3 +81,19 @@ func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCo
 		LecturerProfilePicture: course.LecturerProfilePicture,
 	}, nil
 }
+
+func (s *CourseServer) GetUserCourseStats(ctx context.Context, req *coursepb.GetUserCourseStatsRequest) (*coursepb.GetUserCourseStatsResponse, error) {
+	if req.UserId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "user_id is required")
+	}
+
+	enrolled, completed, err := s.enrollUsecase.GetUserCourseStats(ctx, req.UserId)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "get user course stats: %v", err)
+	}
+
+	return &coursepb.GetUserCourseStatsResponse{
+		EnrolledCount:  enrolled,
+		CompletedCount: completed,
+	}, nil
+}

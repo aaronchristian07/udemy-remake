@@ -24,6 +24,8 @@ type Config struct {
 	HTTPPort     string
 	GRPCProtocol string
 	GRPCPort     string
+
+	CourseGRPCAddr string
 }
 
 func Load() Config {
@@ -34,22 +36,23 @@ func Load() Config {
 	}
 
 	return Config{
-		DBString:     mustEnv("DB_STRING"),
-		DBHost:       mustEnv("DB_HOST"),
-		DBPort:       mustEnv("DB_PORT"),
-		DBName:       mustEnv("DB_NAME"),
-		DBUser:       mustEnv("DB_USER"),
-		DBPassword:   mustEnv("POSTGRES_PASSWORD"),
-		RedisAddrs:   mustEnv("REDIS_ADDRS"),
-		RedisPass:    mustEnv("REDIS_PASS"),
-		SMTPHost:     mustEnv("SMTP_HOST"),
-		SMTPPort:     mustEnv("SMTP_PORT"),
-		SMTPUser:     mustEnv("SMTP_USER"),
-		SMTPPass:     mustEnv("SMTP_PASS"),
-		JWTSecret:    mustEnv("JWT_SECRET"),
-		HTTPPort:     mustEnv("HTTP_PORT"),
-		GRPCProtocol: mustEnv("GRPC_PROTOCOL"),
-		GRPCPort:     mustEnv("GRPC_PORT"),
+		DBString:       mustEnv("DB_STRING"),
+		DBHost:         mustEnv("DB_HOST"),
+		DBPort:         mustEnv("DB_PORT"),
+		DBName:         mustEnv("DB_NAME"),
+		DBUser:         mustEnv("DB_USER"),
+		DBPassword:     mustEnv("POSTGRES_PASSWORD"),
+		RedisAddrs:     mustEnv("REDIS_ADDRS"),
+		RedisPass:      mustEnv("REDIS_PASS"),
+		SMTPHost:       mustEnv("SMTP_HOST"),
+		SMTPPort:       mustEnv("SMTP_PORT"),
+		SMTPUser:       mustEnv("SMTP_USER"),
+		SMTPPass:       mustEnv("SMTP_PASS"),
+		JWTSecret:      mustEnv("JWT_SECRET"),
+		HTTPPort:       mustEnv("HTTP_PORT"),
+		GRPCProtocol:   mustEnv("GRPC_PROTOCOL"),
+		GRPCPort:       mustEnv("GRPC_PORT"),
+		CourseGRPCAddr: mustEnv("COURSE_SERVICE_GRPC_ADDR"),
 	}
 }
 

@@ -7,11 +7,14 @@ import (
 	"strings"
 	"time"
 
+	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb/course"
+	grpcclient "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/grpc"
 	repository "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/user"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
+	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
-	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/grpc"
+	deliverygrpc "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/grpc"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/http"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/mailer"
@@ -19,6 +22,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
+	"google.golang.org/grpc"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
@@ -45,6 +49,17 @@ func main() {
 	}
 	fmt.Println("ran migration")
 
+	courseConn, err := grpc.NewClient(
+		config.CourseGRPCAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("failed to dial course-service: %v", err)
+	}
+	defer courseConn.Close()
+
+	courseClient := grpcclient.NewCourseGRPCClient(coursepb.NewCourseServiceClient(courseConn))
+
 	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
 		Addrs:        strings.Split(config.RedisAddrs, ","),
 		Password:     config.RedisPass,
@@ -61,13 +76,13 @@ func main() {
 	refreshStore := cache.NewRedisRefreshStore(clusterClient)
 	smtpMailer := mailer.NewSMTPMailer(config.SMTPHost, smtpPortInt, config.SMTPUser, config.SMTPPass)
 
-	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, config)
+	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, config, courseClient)
 	authHandler := http.NewAuthHandler(authUsecase)
 
 	router := gin.Default()
 	http.RegisterRoutes(router, authUsecase, authHandler, tokenBlacklist, config)
 
-	go grpc.StartGRPCServer(authUsecase, config.GRPCPort)
+	go deliverygrpc.StartGRPCServer(authUsecase, config.GRPCPort)
 
 	if err := router.Run("0.0.0.0:" + config.HTTPPort); err != nil {
 		log.Fatalf("HTTP failed to serve: %v", err)
