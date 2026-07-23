@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "../../stores/authStore";
-import { getLecturerSummaryApi, getLecturerTransactionsApi, withdrawApi } from "../../api/paymentApi";
+import { getLecturerSummaryApi, getLecturerTransactionsApi, withdrawApi } from "../../api/payment/paymentApi";
 import type { LecturerSummaryResponse, LecturerTransactionRow } from "../../dto/paymentDto";
 import { WithdrawModal } from "../../components/WithdrawModal";
 import { ERROR_THEMES, BUTTON_THEMES } from "../../util/styles";

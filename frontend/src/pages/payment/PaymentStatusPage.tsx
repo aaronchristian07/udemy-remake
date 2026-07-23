@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { CheckCircle, XCircle, Clock } from "react-feather";
 import { useAuthStore } from "../../stores/authStore";
-import { getTransactionStatusApi } from "../../api/paymentApi";
+import { getTransactionStatusApi } from "../../api/payment/paymentApi";
 import type { TransactionItemDTO, TransactionStatus } from "../../dto/paymentDto";
 import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
 
