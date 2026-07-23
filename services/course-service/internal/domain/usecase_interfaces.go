@@ -1,6 +1,8 @@
 package domain
 
-import "context"
+import (
+	"context"
+)
 
 type CourseUsecase interface {
 	Create(ctx context.Context, course *Course) error
@@ -32,4 +34,10 @@ type EnrollmentUsecase interface {
 	GrantEnrollment(ctx context.Context, userID int64, courseID int64, transactionID string) (int64, error)
 	CheckEnrollment(ctx context.Context, userID int64, courseID int64) (bool, error)
 	GetUserCourseStats(ctx context.Context, userID int64) (enrolledCount int64, completedCount int64, err error)
+}
+
+type QuizUsecase interface {
+	UpsertQuiz(ctx context.Context, componentID int64, courseID int64, lecturerID int64, questions []QuizQuestionInput) error
+	GetQuiz(ctx context.Context, componentID int64, userID int64, role string) ([]*QuizQuestion, error)
+	SubmitQuiz(ctx context.Context, componentID int64, userID int64, answers []QuizAnswer) (*QuizSubmitResponse, error)
 }

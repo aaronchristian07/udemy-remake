@@ -114,3 +114,47 @@ type GrantEnrollmentRequest struct {
 	CourseID      int64
 	TransactionID string
 }
+
+type QuizQuestionInput struct {
+	Question      string `json:"question"       binding:"required"`
+	OptionA       string `json:"option_a"       binding:"required"`
+	OptionB       string `json:"option_b"       binding:"required"`
+	OptionC       string `json:"option_c"       binding:"required"`
+	OptionD       string `json:"option_d"       binding:"required"`
+	CorrectOption string `json:"correct_option" binding:"required,oneof=A B C D"`
+	Reason        string `json:"reason"         binding:"required"`
+}
+
+type UpsertQuizRequest struct {
+	Questions []QuizQuestionInput `json:"questions" binding:"required,min=1"`
+}
+
+type QuizQuestionResponse struct {
+	ID       int64  `json:"id"`
+	Question string `json:"question"`
+	OptionA  string `json:"option_a"`
+	OptionB  string `json:"option_b"`
+	OptionC  string `json:"option_c"`
+	OptionD  string `json:"option_d"`
+}
+
+type QuizSubmitRequest struct {
+	Answers []QuizAnswer `json:"answers" binding:"required,min=1"`
+}
+
+type QuizAnswer struct {
+	QuestionID     int64  `json:"question_id"     binding:"required"`
+	SelectedOption string `json:"selected_option" binding:"required,oneof=A B C D"`
+}
+
+type QuizSubmitResponse struct {
+	Results []QuizQuestionResult `json:"results"`
+	Passed  bool                 `json:"passed"`
+}
+
+type QuizQuestionResult struct {
+	QuestionID    int64  `json:"question_id"`
+	Correct       bool   `json:"correct"`
+	CorrectOption string `json:"correct_option"`
+	Reason        string `json:"reason"`
+}

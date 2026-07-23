@@ -5,7 +5,14 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandler *ComponentHandler, enrollmentHandler *EnrollmentHandler, moduleHandler *ModuleHandler) {
+func RegisterRoutes(
+	r *gin.Engine,
+	courseHandler *CourseHandler,
+	componentHandler *ComponentHandler,
+	enrollmentHandler *EnrollmentHandler,
+	moduleHandler *ModuleHandler,
+	quizHandler *QuizHandler,
+) {
 	jwtMW := middleware.JWTMiddleware(componentHandler.authClient)
 	lecturerMW := middleware.RoleMiddleware("lecturer")
 	userMW := middleware.RoleMiddleware("user")
@@ -20,6 +27,9 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 		api.GET("/mine", lecturerMW, courseHandler.GetMine)
 
 		api.PATCH("/components/:id/complete", componentHandler.Complete)
+		api.PUT("/components/:id/quiz", quizHandler.UpsertQuiz)
+		api.GET("/components/:id/quiz", quizHandler.GetQuiz)
+		api.POST("/components/:id/quiz/submit", quizHandler.SubmitQuiz)
 
 		api.POST("/:id/modules/:module_id/components", lecturerMW, componentHandler.CreateShell)
 
@@ -27,6 +37,7 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 		api.PATCH("/:id/rating", componentHandler.UpsertRating)
 		api.PATCH("/:id", lecturerMW, courseHandler.Update)
 		api.GET("/:id", courseHandler.GetByID)
+
 	}
 
 	g := r.Group("/courses/:id/modules", jwtMW, lecturerMW)
@@ -35,4 +46,5 @@ func RegisterRoutes(r *gin.Engine, courseHandler *CourseHandler, componentHandle
 		g.PATCH("/reorder", moduleHandler.Reorder)
 		g.PATCH("/:module_id", moduleHandler.Update)
 	}
+
 }
