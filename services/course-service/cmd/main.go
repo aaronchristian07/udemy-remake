@@ -40,6 +40,7 @@ func main() {
 		&domain.Enrollment{},
 		&domain.ComponentCompletion{},
 		&domain.CourseRating{},
+		&domain.QuizQuestion{},
 	); err != nil {
 		log.Fatalf("failed to run migrations: %s", err)
 	}
