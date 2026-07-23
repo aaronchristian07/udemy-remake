@@ -47,9 +47,18 @@ type authUsecase struct {
 	tokenBlacklist domain.TokenBlacklist
 	mailer         domain.Mailer
 	cfg            config.Config
+	courseClient   domain.CourseClient
 }
 
-func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, refreshStore domain.RefreshStore, tokenBlacklist domain.TokenBlacklist, mailer domain.Mailer, cfg config.Config) AuthUsecase {
+func NewAuthUsecase(
+	userRepo domain.UserRepository,
+	otpStore domain.OTPStore,
+	refreshStore domain.RefreshStore,
+	tokenBlacklist domain.TokenBlacklist,
+	mailer domain.Mailer,
+	cfg config.Config,
+	courseClient domain.CourseClient,
+) AuthUsecase {
 	return &authUsecase{
 		userRepo:       userRepo,
 		otpStore:       otpStore,
@@ -57,6 +66,7 @@ func NewAuthUsecase(userRepo domain.UserRepository, otpStore domain.OTPStore, re
 		tokenBlacklist: tokenBlacklist,
 		mailer:         mailer,
 		cfg:            cfg,
+		courseClient:   courseClient,
 	}
 }
 
