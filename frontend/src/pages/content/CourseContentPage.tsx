@@ -77,8 +77,6 @@ function isModuleDone(mod: ModuleData): boolean {
     return mod.components.length > 0 && mod.components.every((c) => c.is_completed)
 }
 
-/** Per vault: modules complete in order, module N locked until module N-1 done.
- *  Lecturer preview never locks — sequential gating is visual-only there. */
 function isModuleLocked(modules: ModuleData[], index: number, previewMode: boolean): boolean {
     if (previewMode) return false
     if (index === 0) return false
@@ -249,9 +247,6 @@ function AITab({ courseID, previewMode }: { courseID: number; previewMode: boole
 
 
 interface CourseContentPageProps {
-    /** When true: disables rating, completion mutations, and quiz submission,
-     *  and does not enforce sequential module gating. Used by the lecturer's
-     *  "Preview Course" flow to view exactly what a student sees. */
     previewMode?: boolean
 }
 
