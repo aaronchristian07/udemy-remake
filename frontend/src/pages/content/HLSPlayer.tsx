@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import Hls from "hls.js"
 import { Loader, AlertCircle, Settings } from "react-feather"
-import { markComponentComplete } from "../../api/course.api"
+import { markComponentComplete } from "../../api/course/courseApi"
 
 interface HLSPlayerProps {
     componentID: number

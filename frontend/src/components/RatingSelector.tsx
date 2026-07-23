@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { Star, Loader } from "react-feather"
-import { rateCourse } from "../api/course.api"
+import { rateCourse } from "../api/course/courseApi"
 
 interface RatingSelectorProps {
     courseID: number

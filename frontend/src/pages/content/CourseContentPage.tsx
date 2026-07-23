@@ -4,7 +4,7 @@ import {
     Lock, CheckCircle, ChevronDown, ChevronRight,
     Video, FileText, HelpCircle, Loader, MessageSquare, BookOpen, Plus,
 } from "react-feather"
-import { getCourseByID } from "../../api/course.api"
+import { getCourseByID } from "../../api/course/courseApi"
 import RatingSelector from "../../components/RatingSelector"
 import DocumentViewer from "../../components/DocumentViewer"
 import QuizViewer from "../../components/QuizViewer"

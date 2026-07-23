@@ -1,5 +1,5 @@
 import { useAuthStore } from "../stores/authStore"
-import { type CourseResponse } from "../api/course.api"
+import { type CourseResponse } from "../dto/course/courseDto"
 import { BookOpen, Users, X } from "react-feather"
 import { BUTTON_THEMES } from "../util/styles"
 import { formatPrice } from "../util/fmt"
@@ -7,7 +7,7 @@ import { StarRating } from "../components/CourseItem"
 import { Dashboard } from "./Dashboard"
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router"
-import { addToCartApi } from "../api/paymentApi"
+import { addToCartApi } from "../api/payment/paymentApi"
 import type { AddToCartRequest } from "../dto/paymentDto"
 
 interface ModalProps {

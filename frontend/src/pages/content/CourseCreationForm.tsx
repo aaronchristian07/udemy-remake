@@ -7,11 +7,13 @@ import {
     createCourse,
     updateCourse,
     getCourseByID,
-    type CategoryResponse,
-    type CourseLevel,
-    type CourseStatus,
-    type CreateCourseRequest,
-} from "../../api/course.api"
+} from "../../api/course/courseApi"
+import type {
+    CategoryResponse,
+    CourseLevel,
+    CourseStatus,
+    CreateCourseRequest,
+} from "../../dto/course/courseDto"
 import { INPUT_THEMES, ERROR_THEMES } from "../../util/styles"
 
 function normalizeCategory(raw: any): CategoryResponse {

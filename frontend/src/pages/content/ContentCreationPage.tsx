@@ -13,12 +13,14 @@ import {
     updateModule,
     reorderModules,
     createComponent,
-    type ModuleResponse,
-    type ComponentResponse,
-    type ComponentType,
-    type ComponentStatus,
     normalizeModule,
-} from "../../api/course.api"
+} from "../../api/course/courseApi"
+import type {
+    ModuleResponse,
+    ComponentResponse,
+    ComponentType,
+    ComponentStatus,
+} from "../../dto/course/courseDto"
 import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../../util/styles"
 import { parseApiError } from "../../util/errorHandling"
 

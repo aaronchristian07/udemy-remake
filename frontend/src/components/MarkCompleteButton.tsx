@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { CheckCircle, Loader, AlertCircle } from "react-feather"
-import { markComponentComplete } from "../api/course.api"
+import { markComponentComplete } from "../api/course/courseApi"
 
 interface MarkCompleteButtonProps {
     componentID: number

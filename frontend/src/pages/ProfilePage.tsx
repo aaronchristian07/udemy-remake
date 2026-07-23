@@ -2,7 +2,7 @@ import { Eye, EyeOff } from "react-feather";
 import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../util/styles";
 import { useEffect, useState } from "react";
 import type { GetUserProfileRequest, UserProfile } from "../dto/userDto";
-import { changePasswordApi, getUserProfileApi } from "../api/userApi";
+import { changePasswordApi, getUserProfileApi } from "../api/auth/userApi";
 import { useAuthStore } from "../stores/authStore";
 import type { ChangePasswordRequest } from "../dto/authDto";
 import { handleInput } from "../util/fmt";
