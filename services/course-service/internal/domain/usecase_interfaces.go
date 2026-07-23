@@ -38,5 +38,6 @@ type EnrollmentUsecase interface {
 
 type QuizUsecase interface {
 	UpsertQuiz(ctx context.Context, componentID int64, courseID int64, lecturerID int64, questions []QuizQuestionInput) error
+	GetQuiz(ctx context.Context, componentID int64, userID int64, role string) ([]*QuizQuestion, error)
 	SubmitQuiz(ctx context.Context, componentID int64, userID int64, answers []QuizAnswer) (*QuizSubmitResponse, error)
 }
