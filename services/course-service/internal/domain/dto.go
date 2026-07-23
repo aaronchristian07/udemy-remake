@@ -50,6 +50,7 @@ type CourseProgressResponse struct {
 	EnrolledAt          time.Time `json:"enrolled_at"`
 	DerivedStatus       string    `json:"derived_status"`
 }
+
 type RateCourseRequest struct {
 	Stars int `json:"stars" binding:"required,min=1,max=5"`
 }

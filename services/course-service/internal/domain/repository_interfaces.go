@@ -49,4 +49,5 @@ type EnrollmentRepository interface {
 	IsEnrolled(ctx context.Context, userID int64, courseID int64) (bool, error)
 	IsEnrolledByComponent(ctx context.Context, userID int64, componentID int64) (bool, error)
 	FindEnrolledCoursesWithProgress(ctx context.Context, userID int64, status string) ([]*CourseProgressResponse, error)
+	GetUserCourseStats(ctx context.Context, userID int64) (enrolledCount int64, completedCount int64, err error)
 }

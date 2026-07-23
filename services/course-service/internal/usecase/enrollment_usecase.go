@@ -52,3 +52,7 @@ func (u *enrollmentUsecase) GrantEnrollment(ctx context.Context, userID int64, c
 
 	return enrollment.ID, nil
 }
+
+func (u *enrollmentUsecase) GetUserCourseStats(ctx context.Context, userID int64) (enrolledCount int64, completedCount int64, err error) {
+	return u.enrollRepo.GetUserCourseStats(ctx, userID)
+}

@@ -177,6 +177,102 @@ func (x *GrantEnrollmentRequest) GetTransactionId() string {
 	return ""
 }
 
+type GetUserCourseStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int64                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserCourseStatsRequest) Reset() {
+	*x = GetUserCourseStatsRequest{}
+	mi := &file_course_course_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserCourseStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserCourseStatsRequest) ProtoMessage() {}
+
+func (x *GetUserCourseStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_course_course_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserCourseStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetUserCourseStatsRequest) Descriptor() ([]byte, []int) {
+	return file_course_course_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetUserCourseStatsRequest) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+type GetUserCourseStatsResponse struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	EnrolledCount  int64                  `protobuf:"varint,1,opt,name=enrolled_count,json=enrolledCount,proto3" json:"enrolled_count,omitempty"`
+	CompletedCount int64                  `protobuf:"varint,2,opt,name=completed_count,json=completedCount,proto3" json:"completed_count,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *GetUserCourseStatsResponse) Reset() {
+	*x = GetUserCourseStatsResponse{}
+	mi := &file_course_course_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserCourseStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserCourseStatsResponse) ProtoMessage() {}
+
+func (x *GetUserCourseStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_course_course_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserCourseStatsResponse.ProtoReflect.Descriptor instead.
+func (*GetUserCourseStatsResponse) Descriptor() ([]byte, []int) {
+	return file_course_course_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetUserCourseStatsResponse) GetEnrolledCount() int64 {
+	if x != nil {
+		return x.EnrolledCount
+	}
+	return 0
+}
+
+func (x *GetUserCourseStatsResponse) GetCompletedCount() int64 {
+	if x != nil {
+		return x.CompletedCount
+	}
+	return 0
+}
+
 type GrantEnrollmentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	EnrollmentId  int64                  `protobuf:"varint,1,opt,name=enrollment_id,json=enrollmentId,proto3" json:"enrollment_id,omitempty"`
@@ -186,7 +282,7 @@ type GrantEnrollmentResponse struct {
 
 func (x *GrantEnrollmentResponse) Reset() {
 	*x = GrantEnrollmentResponse{}
-	mi := &file_course_course_proto_msgTypes[3]
+	mi := &file_course_course_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -198,7 +294,7 @@ func (x *GrantEnrollmentResponse) String() string {
 func (*GrantEnrollmentResponse) ProtoMessage() {}
 
 func (x *GrantEnrollmentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_course_course_proto_msgTypes[3]
+	mi := &file_course_course_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -211,7 +307,7 @@ func (x *GrantEnrollmentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GrantEnrollmentResponse.ProtoReflect.Descriptor instead.
 func (*GrantEnrollmentResponse) Descriptor() ([]byte, []int) {
-	return file_course_course_proto_rawDescGZIP(), []int{3}
+	return file_course_course_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GrantEnrollmentResponse) GetEnrollmentId() int64 {
@@ -230,7 +326,7 @@ type GetCourseSummaryRequest struct {
 
 func (x *GetCourseSummaryRequest) Reset() {
 	*x = GetCourseSummaryRequest{}
-	mi := &file_course_course_proto_msgTypes[4]
+	mi := &file_course_course_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -242,7 +338,7 @@ func (x *GetCourseSummaryRequest) String() string {
 func (*GetCourseSummaryRequest) ProtoMessage() {}
 
 func (x *GetCourseSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_course_course_proto_msgTypes[4]
+	mi := &file_course_course_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -255,7 +351,7 @@ func (x *GetCourseSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCourseSummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetCourseSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_course_course_proto_rawDescGZIP(), []int{4}
+	return file_course_course_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetCourseSummaryRequest) GetCourseId() int64 {
@@ -280,7 +376,7 @@ type GetCourseSummaryResponse struct {
 
 func (x *GetCourseSummaryResponse) Reset() {
 	*x = GetCourseSummaryResponse{}
-	mi := &file_course_course_proto_msgTypes[5]
+	mi := &file_course_course_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -292,7 +388,7 @@ func (x *GetCourseSummaryResponse) String() string {
 func (*GetCourseSummaryResponse) ProtoMessage() {}
 
 func (x *GetCourseSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_course_course_proto_msgTypes[5]
+	mi := &file_course_course_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -305,7 +401,7 @@ func (x *GetCourseSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetCourseSummaryResponse.ProtoReflect.Descriptor instead.
 func (*GetCourseSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_course_course_proto_rawDescGZIP(), []int{5}
+	return file_course_course_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GetCourseSummaryResponse) GetCourseId() int64 {
@@ -370,7 +466,12 @@ const file_course_course_proto_rawDesc = "" +
 	"\x16GrantEnrollmentRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\x03R\x06userId\x12\x1b\n" +
 	"\tcourse_id\x18\x02 \x01(\x03R\bcourseId\x12%\n" +
-	"\x0etransaction_id\x18\x03 \x01(\tR\rtransactionId\">\n" +
+	"\x0etransaction_id\x18\x03 \x01(\tR\rtransactionId\"4\n" +
+	"\x19GetUserCourseStatsRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x03R\x06userId\"l\n" +
+	"\x1aGetUserCourseStatsResponse\x12%\n" +
+	"\x0eenrolled_count\x18\x01 \x01(\x03R\renrolledCount\x12'\n" +
+	"\x0fcompleted_count\x18\x02 \x01(\x03R\x0ecompletedCount\">\n" +
 	"\x17GrantEnrollmentResponse\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x03R\fenrollmentId\"6\n" +
 	"\x17GetCourseSummaryRequest\x12\x1b\n" +
@@ -383,11 +484,12 @@ const file_course_course_proto_rawDesc = "" +
 	"\vlecturer_id\x18\x05 \x01(\x03R\n" +
 	"lecturerId\x12+\n" +
 	"\x11lecturer_username\x18\x06 \x01(\tR\x10lecturerUsername\x128\n" +
-	"\x18lecturer_profile_picture\x18\a \x01(\tR\x16lecturerProfilePicture2\x8e\x02\n" +
+	"\x18lecturer_profile_picture\x18\a \x01(\tR\x16lecturerProfilePicture2\xeb\x02\n" +
 	"\rCourseService\x12R\n" +
 	"\x0fCheckEnrollment\x12\x1e.course.CheckEnrollmentRequest\x1a\x1f.course.CheckEnrollmentResponse\x12R\n" +
 	"\x0fGrantEnrollment\x12\x1e.course.GrantEnrollmentRequest\x1a\x1f.course.GrantEnrollmentResponse\x12U\n" +
-	"\x10GetCourseSummary\x12\x1f.course.GetCourseSummaryRequest\x1a .course.GetCourseSummaryResponseB9Z7github.com/Acad600-TPA/WEB-AO-261/proto/course;coursepbb\x06proto3"
+	"\x10GetCourseSummary\x12\x1f.course.GetCourseSummaryRequest\x1a .course.GetCourseSummaryResponse\x12[\n" +
+	"\x12GetUserCourseStats\x12!.course.GetUserCourseStatsRequest\x1a\".course.GetUserCourseStatsResponseB9Z7github.com/Acad600-TPA/WEB-AO-261/proto/course;coursepbb\x06proto3"
 
 var (
 	file_course_course_proto_rawDescOnce sync.Once
@@ -401,24 +503,28 @@ func file_course_course_proto_rawDescGZIP() []byte {
 	return file_course_course_proto_rawDescData
 }
 
-var file_course_course_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_course_course_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_course_course_proto_goTypes = []any{
-	(*CheckEnrollmentRequest)(nil),   // 0: course.CheckEnrollmentRequest
-	(*CheckEnrollmentResponse)(nil),  // 1: course.CheckEnrollmentResponse
-	(*GrantEnrollmentRequest)(nil),   // 2: course.GrantEnrollmentRequest
-	(*GrantEnrollmentResponse)(nil),  // 3: course.GrantEnrollmentResponse
-	(*GetCourseSummaryRequest)(nil),  // 4: course.GetCourseSummaryRequest
-	(*GetCourseSummaryResponse)(nil), // 5: course.GetCourseSummaryResponse
+	(*CheckEnrollmentRequest)(nil),     // 0: course.CheckEnrollmentRequest
+	(*CheckEnrollmentResponse)(nil),    // 1: course.CheckEnrollmentResponse
+	(*GrantEnrollmentRequest)(nil),     // 2: course.GrantEnrollmentRequest
+	(*GetUserCourseStatsRequest)(nil),  // 3: course.GetUserCourseStatsRequest
+	(*GetUserCourseStatsResponse)(nil), // 4: course.GetUserCourseStatsResponse
+	(*GrantEnrollmentResponse)(nil),    // 5: course.GrantEnrollmentResponse
+	(*GetCourseSummaryRequest)(nil),    // 6: course.GetCourseSummaryRequest
+	(*GetCourseSummaryResponse)(nil),   // 7: course.GetCourseSummaryResponse
 }
 var file_course_course_proto_depIdxs = []int32{
 	0, // 0: course.CourseService.CheckEnrollment:input_type -> course.CheckEnrollmentRequest
 	2, // 1: course.CourseService.GrantEnrollment:input_type -> course.GrantEnrollmentRequest
-	4, // 2: course.CourseService.GetCourseSummary:input_type -> course.GetCourseSummaryRequest
-	1, // 3: course.CourseService.CheckEnrollment:output_type -> course.CheckEnrollmentResponse
-	3, // 4: course.CourseService.GrantEnrollment:output_type -> course.GrantEnrollmentResponse
-	5, // 5: course.CourseService.GetCourseSummary:output_type -> course.GetCourseSummaryResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	6, // 2: course.CourseService.GetCourseSummary:input_type -> course.GetCourseSummaryRequest
+	3, // 3: course.CourseService.GetUserCourseStats:input_type -> course.GetUserCourseStatsRequest
+	1, // 4: course.CourseService.CheckEnrollment:output_type -> course.CheckEnrollmentResponse
+	5, // 5: course.CourseService.GrantEnrollment:output_type -> course.GrantEnrollmentResponse
+	7, // 6: course.CourseService.GetCourseSummary:output_type -> course.GetCourseSummaryResponse
+	4, // 7: course.CourseService.GetUserCourseStats:output_type -> course.GetUserCourseStatsResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -435,7 +541,7 @@ func file_course_course_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_course_course_proto_rawDesc), len(file_course_course_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -187,3 +187,32 @@ func (r *enrollmentRepository) FindEnrolledCoursesWithProgress(ctx context.Conte
 
 	return result, nil
 }
+
+func (r *enrollmentRepository) GetUserCourseStats(ctx context.Context, userID int64) (enrolledCount int64, completedCount int64, err error) {
+	err = r.db.WithContext(ctx).
+		Model(&domain.Enrollment{}).
+		Where("user_id = ?", userID).
+		Count(&enrolledCount).Error
+	if err != nil {
+		return 0, 0, err
+	}
+
+	err = r.db.WithContext(ctx).Raw(`
+		SELECT COUNT(*) FROM (
+			SELECT e.course_id
+			FROM enrollments e
+			JOIN components c ON c.module_id IN (
+				SELECT id FROM modules WHERE course_id = e.course_id AND deleted_at IS NULL
+			)
+			LEFT JOIN component_completions cc
+				ON cc.component_id = c.id AND cc.user_id = e.user_id
+			WHERE e.user_id = ?
+			  AND c.deleted_at IS NULL
+			GROUP BY e.course_id
+			HAVING COUNT(c.id) > 0
+			   AND COUNT(c.id) = COUNT(cc.id)
+		) completed_courses
+	`, userID).Scan(&completedCount).Error
+
+	return enrolledCount, completedCount, err
+}

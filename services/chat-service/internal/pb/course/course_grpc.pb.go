@@ -19,9 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CourseService_CheckEnrollment_FullMethodName  = "/course.CourseService/CheckEnrollment"
-	CourseService_GrantEnrollment_FullMethodName  = "/course.CourseService/GrantEnrollment"
-	CourseService_GetCourseSummary_FullMethodName = "/course.CourseService/GetCourseSummary"
+	CourseService_CheckEnrollment_FullMethodName    = "/course.CourseService/CheckEnrollment"
+	CourseService_GrantEnrollment_FullMethodName    = "/course.CourseService/GrantEnrollment"
+	CourseService_GetCourseSummary_FullMethodName   = "/course.CourseService/GetCourseSummary"
+	CourseService_GetUserCourseStats_FullMethodName = "/course.CourseService/GetUserCourseStats"
 )
 
 // CourseServiceClient is the client API for CourseService service.
@@ -31,6 +32,7 @@ type CourseServiceClient interface {
 	CheckEnrollment(ctx context.Context, in *CheckEnrollmentRequest, opts ...grpc.CallOption) (*CheckEnrollmentResponse, error)
 	GrantEnrollment(ctx context.Context, in *GrantEnrollmentRequest, opts ...grpc.CallOption) (*GrantEnrollmentResponse, error)
 	GetCourseSummary(ctx context.Context, in *GetCourseSummaryRequest, opts ...grpc.CallOption) (*GetCourseSummaryResponse, error)
+	GetUserCourseStats(ctx context.Context, in *GetUserCourseStatsRequest, opts ...grpc.CallOption) (*GetUserCourseStatsResponse, error)
 }
 
 type courseServiceClient struct {
@@ -71,6 +73,16 @@ func (c *courseServiceClient) GetCourseSummary(ctx context.Context, in *GetCours
 	return out, nil
 }
 
+func (c *courseServiceClient) GetUserCourseStats(ctx context.Context, in *GetUserCourseStatsRequest, opts ...grpc.CallOption) (*GetUserCourseStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetUserCourseStatsResponse)
+	err := c.cc.Invoke(ctx, CourseService_GetUserCourseStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CourseServiceServer is the server API for CourseService service.
 // All implementations must embed UnimplementedCourseServiceServer
 // for forward compatibility.
@@ -78,6 +90,7 @@ type CourseServiceServer interface {
 	CheckEnrollment(context.Context, *CheckEnrollmentRequest) (*CheckEnrollmentResponse, error)
 	GrantEnrollment(context.Context, *GrantEnrollmentRequest) (*GrantEnrollmentResponse, error)
 	GetCourseSummary(context.Context, *GetCourseSummaryRequest) (*GetCourseSummaryResponse, error)
+	GetUserCourseStats(context.Context, *GetUserCourseStatsRequest) (*GetUserCourseStatsResponse, error)
 	mustEmbedUnimplementedCourseServiceServer()
 }
 
@@ -96,6 +109,9 @@ func (UnimplementedCourseServiceServer) GrantEnrollment(context.Context, *GrantE
 }
 func (UnimplementedCourseServiceServer) GetCourseSummary(context.Context, *GetCourseSummaryRequest) (*GetCourseSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCourseSummary not implemented")
+}
+func (UnimplementedCourseServiceServer) GetUserCourseStats(context.Context, *GetUserCourseStatsRequest) (*GetUserCourseStatsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetUserCourseStats not implemented")
 }
 func (UnimplementedCourseServiceServer) mustEmbedUnimplementedCourseServiceServer() {}
 func (UnimplementedCourseServiceServer) testEmbeddedByValue()                       {}
@@ -172,6 +188,24 @@ func _CourseService_GetCourseSummary_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CourseService_GetUserCourseStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserCourseStatsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CourseServiceServer).GetUserCourseStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CourseService_GetUserCourseStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CourseServiceServer).GetUserCourseStats(ctx, req.(*GetUserCourseStatsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CourseService_ServiceDesc is the grpc.ServiceDesc for CourseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -190,6 +224,10 @@ var CourseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCourseSummary",
 			Handler:    _CourseService_GetCourseSummary_Handler,
+		},
+		{
+			MethodName: "GetUserCourseStats",
+			Handler:    _CourseService_GetUserCourseStats_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
