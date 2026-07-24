@@ -18,9 +18,10 @@ const (
 
 type Component struct {
 	Base
-	ModuleID  int64           `gorm:"not null;index"`
-	Type      ComponentType   `gorm:"type:varchar(20);not null"`
-	Title     string          `gorm:"type:varchar(200);not null"`
-	Status    ComponentStatus `gorm:"type:varchar(20);not null;default:'empty'"`
-	SortOrder int             `gorm:"column:sort_order;not null;default:0"`
+	ModuleID       int64           `gorm:"not null;index"`
+	Type           ComponentType   `gorm:"type:varchar(20);not null"`
+	Title          string          `gorm:"type:varchar(200);not null"`
+	Status         ComponentStatus `gorm:"type:varchar(20);not null;default:'empty'"`
+	SortOrder      int             `gorm:"column:sort_order;not null;default:0"`
+	StoredFilename string          `gorm:"type:varchar(500);default:''"`
 }

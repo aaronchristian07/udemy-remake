@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"gorm.io/gorm"
@@ -94,4 +95,26 @@ func (r *componentRepository) FindByModuleID(ctx context.Context, moduleID int64
 		Where("module_id = ?", moduleID).
 		Order("sort_order ASC").
 		Find(&components).Error
+}
+
+func (r *componentRepository) UpdateStatus(ctx context.Context, componentID int64, status domain.ComponentStatus) error {
+	err := r.db.WithContext(ctx).
+		Model(&domain.Component{}).
+		Where("id = ?", componentID).
+		Update("status", status).Error
+	if err != nil {
+		return fmt.Errorf("failed to update component status: %w", err)
+	}
+	return nil
+}
+
+func (r *componentRepository) SetStoredFilename(ctx context.Context, componentID int64, filename string) error {
+	err := r.db.WithContext(ctx).
+		Model(&domain.Component{}).
+		Where("id = ?", componentID).
+		Update("filename", filename).Error
+	if err != nil {
+		return fmt.Errorf("failed to set component filename: %w", err)
+	}
+	return nil
 }
