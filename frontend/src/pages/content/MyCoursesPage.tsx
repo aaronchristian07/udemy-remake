@@ -94,7 +94,7 @@ function CourseRow({ course, onClick }: CourseRowProps) {
                 <div className="mt-2 flex flex-col gap-1">
                     <ProgressBar percent={course.progress_percent} />
                     <p className="text-xs text-zinc-500 font-serif">
-                        {course.progress_percent}% complete
+                        {course.progress_percent.toFixed(2)}% complete
                         {" · "}
                         {course.completed_components}/{course.total_components} components
                     </p>

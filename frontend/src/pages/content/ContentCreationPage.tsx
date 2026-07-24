@@ -7,6 +7,7 @@ import {
 } from "react-feather"
 import axios from "axios"
 import { useAuthStore } from "../../stores/authStore"
+import { parseApiError } from "../../util/errorHandling"
 import {
     getCourseByID,
     createModule,
@@ -15,14 +16,19 @@ import {
     createComponent,
     normalizeModule,
 } from "../../api/course/courseApi"
+import {
+    upsertQuiz,
+    getQuiz,
+} from "../../api/course/quizApi"
 import type {
     ModuleResponse,
     ComponentResponse,
     ComponentType,
     ComponentStatus,
 } from "../../dto/course/courseDto"
+import type { QuizQuestionInput } from "../../dto/course/quizDto"
 import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../../util/styles"
-import { parseApiError } from "../../util/errorHandling"
+
 
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
@@ -96,60 +102,15 @@ async function pollVideoStatus(componentID: number): Promise<ComponentStatus> {
 }
 
 
-interface QuizQuestion {
-    id?: number
-    question: string
-    options: [string, string, string, string]
-    correct_option: number
-    reason: string
-}
-
-const BLANK_QUESTION = (): QuizQuestion => ({
+const BLANK_QUESTION = (): QuizQuestionInput => ({
     question: "",
-    options: ["", "", "", ""],
-    correct_option: 0,
+    option_a: "",
+    option_b: "",
+    option_c: "",
+    option_d: "",
+    correct_option: "A",
     reason: "",
 })
-
-async function fetchQuizQuestions(
-    componentID: number
-): Promise<QuizQuestion[]> {
-    try {
-        const res = await axios.get(
-            `${API_BASE}/api/courses/components/${componentID}/quiz`,
-            { headers: authHeader() }
-        )
-        const raw = res.data as any
-        const arr: any[] = raw.questions ?? raw.Questions ?? []
-        return arr.map((q: any) => ({
-            id:             q.id            ?? q.ID            ?? undefined,
-            question:       q.question      ?? q.Question      ?? "",
-            options:        q.options       ?? q.Options       ?? ["", "", "", ""],
-            correct_option: q.correct_option ?? q.CorrectOption ?? 0,
-            reason:         q.reason        ?? q.Reason        ?? "",
-        }))
-    } catch {
-        return []
-    }
-}
-
-async function saveQuiz(
-    componentID: number,
-    questions: QuizQuestion[],
-    setError: (e: string) => void
-): Promise<boolean> {
-    try {
-        await axios.put(
-            `${API_BASE}/api/courses/components/${componentID}/quiz`,
-            { questions },
-            { headers: authHeader() }
-        )
-        return true
-    } catch (err) {
-        setError(parseApiError(err))
-        return false
-    }
-}
 
 
 const COMPONENT_ICON: Record<ComponentType, React.ReactNode> = {
@@ -693,10 +654,11 @@ function DocumentEditor({ component, onStatusChange }: DocumentEditorProps) {
 
 interface QuizEditorProps {
     component: ComponentResponse
+    courseID: number
 }
 
-function QuizEditor({ component }: QuizEditorProps) {
-    const [questions, setQuestions] = useState<QuizQuestion[]>([])
+function QuizEditor({ component, courseID }: QuizEditorProps) {
+    const [questions, setQuestions] = useState<QuizQuestionInput[]>([])
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [saved, setSaved] = useState(false)
@@ -705,8 +667,16 @@ function QuizEditor({ component }: QuizEditorProps) {
     useEffect(() => {
         setLoading(true)
         setSaved(false)
-        fetchQuizQuestions(component.id).then((qs) => {
-            setQuestions(qs.length > 0 ? qs : [])
+        getQuiz(component.id, setError).then((qs) => {
+            setQuestions(qs.map((q) => ({
+                question:       q.question,
+                option_a:       q.option_a,
+                option_b:       q.option_b,
+                option_c:       q.option_c,
+                option_d:       q.option_d,
+                correct_option: "A" as const,
+                reason:         "",
+            })))
             setLoading(false)
         })
     }, [component.id])
@@ -716,24 +686,14 @@ function QuizEditor({ component }: QuizEditorProps) {
     const removeQuestion = (idx: number) =>
         setQuestions((prev) => prev.filter((_, i) => i !== idx))
 
-    const updateQuestion = (idx: number, patch: Partial<QuizQuestion>) =>
+    const updateQuestion = (idx: number, patch: Partial<QuizQuestionInput>) =>
         setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)))
 
-    const updateOption = (qIdx: number, optIdx: number, value: string) => {
-        setQuestions((prev) =>
-            prev.map((q, i) => {
-                if (i !== qIdx) return q
-                const opts = [...q.options] as [string, string, string, string]
-                opts[optIdx] = value
-                return { ...q, options: opts }
-            })
-        )
-    }
 
     const handleSave = async () => {
         setSaving(true)
         setSaved(false)
-        const ok = await saveQuiz(component.id, questions, setError)
+        const ok = await upsertQuiz(component.id, courseID, questions, setError)
         if (ok) setSaved(true)
         setSaving(false)
     }
@@ -785,24 +745,27 @@ function QuizEditor({ component }: QuizEditorProps) {
 
                     <div className="flex flex-col gap-2">
                         <p className="text-xs text-zinc-500 font-serif">Options — select the correct answer</p>
-                        {q.options.map((opt, optIdx) => (
-                            <div key={optIdx} className="flex items-center gap-3">
-                                <input
-                                    type="radio"
-                                    name={`correct-${qIdx}`}
-                                    checked={q.correct_option === optIdx}
-                                    onChange={() => updateQuestion(qIdx, { correct_option: optIdx })}
-                                    className="accent-white flex-shrink-0 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={opt}
-                                    onChange={(e) => updateOption(qIdx, optIdx, e.target.value)}
-                                    placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                                    className={`${INPUT_THEMES.text} flex-1`}
-                                />
-                            </div>
-                        ))}
+                        {(["A", "B", "C", "D"] as const).map((letter) => {
+                            const field = `option_${letter.toLowerCase()}` as keyof QuizQuestionInput
+                            return (
+                                <div key={letter} className="flex items-center gap-3">
+                                    <input
+                                        type="radio"
+                                        name={`correct-${qIdx}`}
+                                        checked={q.correct_option === letter}
+                                        onChange={() => updateQuestion(qIdx, { correct_option: letter })}
+                                        className="accent-white flex-shrink-0 cursor-pointer"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={q[field] as string}
+                                        onChange={(e) => updateQuestion(qIdx, { [field]: e.target.value })}
+                                        placeholder={`Option ${letter}`}
+                                        className={`${INPUT_THEMES.text} flex-1`}
+                                    />
+                                </div>
+                            )
+                        })}
                     </div>
 
                     <div className="flex flex-col gap-1">
@@ -1022,7 +985,7 @@ const ContentCreationPage = () => {
                         />
                     )}
                     {selectedComponent.type === "quiz" && (
-                        <QuizEditor component={selectedComponent} />
+                        <QuizEditor component={selectedComponent} courseID={cID} />
                     )}
                 </div>
             )

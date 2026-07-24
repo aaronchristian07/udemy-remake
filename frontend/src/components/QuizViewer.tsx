@@ -77,7 +77,7 @@ const QuizViewer = ({ componentID, previewMode, onCompleted }: QuizViewerProps) 
     }
 
     return (
-        <div className="flex flex-col gap-5 max-w-2xl">
+        <div className="flex flex-col gap-5 max-w-2xl pb-8">
             {previewMode && (
                 <div className="flex items-center gap-2 p-3 bg-zinc-800/60 border border-zinc-700 rounded-lg">
                     <AlertCircle size={14} className="text-zinc-400 flex-shrink-0" />
