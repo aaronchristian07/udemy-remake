@@ -1,7 +1,7 @@
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
 export type CourseStatus = "draft" | "published";
 export type ComponentType = "video" | "document" | "quiz";
-export type ComponentStatus = "empty" | "processing" | "ready";
+export type ComponentStatus = "empty" | "processing" | "ready" | "failed";
 export type EnrolledStatus = "not_started" | "in_progress" | "completed";
 
 export interface CategoryResponse {
