@@ -173,7 +173,7 @@ interface ComponentViewerProps {
 
 function ComponentViewer({ component, previewMode, onCompleted }: ComponentViewerProps) {
     return (
-        <div className="flex flex-col gap-5 max-w-3xl">
+        <div className="flex flex-col gap-5 max-w-3xl w-full">
             <div>
                 <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase mb-1 capitalize">
                     {component.type}
