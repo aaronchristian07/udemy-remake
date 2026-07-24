@@ -12,7 +12,7 @@ export const upsertQuiz = async (
 ): Promise<boolean> => {
     try {
         await axios.put(
-            `${API_BASE_URL}/api/courses/components/${componentID}/quiz`,
+            `${API_BASE_URL}/courses/components/${componentID}/quiz`,
             { questions },
             {
                 headers: authHeader(),
@@ -32,7 +32,7 @@ export const getQuiz = async (
 ): Promise<QuizQuestionResponse[]> => {
     try {
         const response = await axios.get<QuizQuestionResponse[]>(
-            `${API_BASE_URL}/api/courses/components/${componentID}/quiz`,
+            `${API_BASE_URL}/courses/components/${componentID}/quiz`,
             { headers: authHeader() }
         );
         return response.data;
@@ -49,7 +49,7 @@ export const submitQuiz = async (
 ): Promise<QuizSubmitResponse | null> => {
     try {
         const response = await axios.post<QuizSubmitResponse>(
-            `${API_BASE_URL}/api/courses/components/${componentID}/quiz/submit`,
+            `${API_BASE_URL}/courses/components/${componentID}/quiz/submit`,
             { answers },
             { headers: authHeader() }
         );
