@@ -5,13 +5,15 @@ import {
     getMyCourses,
     normalizeCourse,
     updateCourse,
-    type CourseLevel,
-    type CourseResponse,
-    type CourseStatus,
-    type UpdateCourseRequest,
-} from "../api/course.api"
+} from "../../api/course/courseApi"
+import type {
+    CourseResponse,
+    CourseLevel,
+    CourseStatus,
+    UpdateCourseRequest,
+} from "../../dto/course/courseDto"
 import CourseCreationForm from "./CourseCreationForm"
-import { CourseListCard } from "../components/CourseListCard"
+import { CourseListCard } from "../../components/CourseListCard"
 
 
 const STATUS_FILTERS: { label: string; value: CourseStatus | "" }[] = [

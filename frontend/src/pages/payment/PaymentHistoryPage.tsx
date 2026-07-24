@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { useAuthStore } from "../stores/authStore";
-import { getLecturerSummaryApi, getLecturerTransactionsApi, withdrawApi } from "../api/paymentApi";
-import type { LecturerSummaryResponse, LecturerTransactionRow } from "../dto/paymentDto";
-import { WithdrawModal } from "../components/WithdrawModal";
-import { ERROR_THEMES, BUTTON_THEMES } from "../util/styles";
+import { useAuthStore } from "../../stores/authStore";
+import { getLecturerSummaryApi, getLecturerTransactionsApi, withdrawApi } from "../../api/payment/paymentApi";
+import type { LecturerSummaryResponse, LecturerTransactionRow } from "../../dto/paymentDto";
+import { WithdrawModal } from "../../components/WithdrawModal";
+import { ERROR_THEMES, BUTTON_THEMES } from "../../util/styles";
 
 const formatIDR = (amount: number): string => {
     return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);

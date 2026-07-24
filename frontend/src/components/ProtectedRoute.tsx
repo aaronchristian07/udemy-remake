@@ -1,6 +1,6 @@
 import { Navigate, Outlet } from "react-router"; 
 import { useAuthStore } from "../stores/authStore";
-import { refreshApi } from "../api/authApi";
+import { refreshApi } from "../api/auth/authApi";
 import { useEffect, useState } from "react";
 
 const ProtectedRoute = () => {

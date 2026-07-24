@@ -1,8 +1,8 @@
 import axios from "axios";
-import type { AuthResponse, LoginRequest, RefreshApiResponse } from "../dto/authDto";
-import API_BASE_URL from "../config/api";
-import { parseApiError } from "../util/errorHandling";
-import { useAuthStore } from "../stores/authStore";
+import type { AuthResponse, LoginRequest, RefreshApiResponse } from "../../dto/authDto";
+import API_BASE_URL from "../../config/api";
+import { parseApiError } from "../../util/errorHandling";
+import { useAuthStore } from "../../stores/authStore";
 
 interface LoginProps {
     req: LoginRequest;

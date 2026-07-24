@@ -5,14 +5,16 @@ import {
     getTrendingCourses,
     searchCourses,
     getCategories,
-    type CourseResponse,
-    type CategoryResponse,
     normalizeCategory,
     normalizeCourse,
-} from "../api/course.api"
+} from "../api/course/courseApi"
+import type {
+    CourseResponse,
+    CategoryResponse,
+} from "../dto/course/courseDto"
 import { BUTTON_THEMES } from "../util/styles"
 import CourseCard from "../components/CourseItem"
-import { SkeletonCard } from "./CourseCreationList"
+import { SkeletonCard } from "./content/CourseCreationList"
 
 interface DashboardProps {
     greetingTitle: string

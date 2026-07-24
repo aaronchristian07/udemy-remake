@@ -1,8 +1,8 @@
 import axios from "axios";
-import API_BASE_URL from "../config/api";
-import { parseApiError } from "../util/errorHandling";
-import type { GetUserProfileRequest, GetUserProfileResponse, UserProfile } from "../dto/userDto";
-import type { ChangePasswordRequest } from "../dto/authDto";
+import API_BASE_URL from "../../config/api";
+import { parseApiError } from "../../util/errorHandling";
+import type { GetUserProfileRequest, GetUserProfileResponse, UserProfile } from "../../dto/userDto";
+import type { ChangePasswordRequest } from "../../dto/authDto";
 
 interface GetUserProfileApiProps {
     req: GetUserProfileRequest;

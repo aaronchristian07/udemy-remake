@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { X, Search, ArrowRight } from "react-feather";
 import { useAuthStore } from "../stores/authStore";
-import { getCartApi, removeFromCartApi, checkoutApi, getTransactionStatusApi } from "../api/paymentApi";
+import { getCartApi, removeFromCartApi, checkoutApi, getTransactionStatusApi } from "../api/payment/paymentApi";
 import type { CartItemDTO, TransactionStatus } from "../dto/paymentDto";
 import { SkeletonRow } from "../components/SkeletonRow";
 import { ERROR_THEMES } from "../util/styles";

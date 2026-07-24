@@ -4,7 +4,7 @@ import { formatPrice } from "../util/fmt"
 import { BUTTON_THEMES } from "../util/styles"
 import { Dashboard } from "./Dashboard"
 import { StarRating } from "../components/CourseItem"
-import type { CourseResponse } from "../api/course.api"
+import type { CourseResponse } from "../dto/course/courseDto"
 import { useNavigate } from "react-router"
 import { useEffect } from "react"
 

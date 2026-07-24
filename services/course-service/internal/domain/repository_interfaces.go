@@ -1,6 +1,8 @@
 package domain
 
-import "context"
+import (
+	"context"
+)
 
 type CourseRepository interface {
 	Insert(ctx context.Context, course *Course) error
@@ -50,4 +52,9 @@ type EnrollmentRepository interface {
 	IsEnrolledByComponent(ctx context.Context, userID int64, componentID int64) (bool, error)
 	FindEnrolledCoursesWithProgress(ctx context.Context, userID int64, status string) ([]*CourseProgressResponse, error)
 	GetUserCourseStats(ctx context.Context, userID int64) (enrolledCount int64, completedCount int64, err error)
+}
+
+type QuizRepository interface {
+	ReplaceQuestions(ctx context.Context, componentID int64, questions []*QuizQuestion) error
+	FindByComponentID(ctx context.Context, componentID int64) ([]*QuizQuestion, error)
 }

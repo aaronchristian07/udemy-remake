@@ -6,21 +6,29 @@ import {
     AlertCircle, X, Save, BookOpen,
 } from "react-feather"
 import axios from "axios"
-import { useAuthStore } from "../stores/authStore"
+import { useAuthStore } from "../../stores/authStore"
+import { parseApiError } from "../../util/errorHandling"
 import {
     getCourseByID,
     createModule,
     updateModule,
     reorderModules,
     createComponent,
-    type ModuleResponse,
-    type ComponentResponse,
-    type ComponentType,
-    type ComponentStatus,
     normalizeModule,
-} from "../api/course.api"
-import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../util/styles"
-import { parseApiError } from "../util/errorHandling"
+} from "../../api/course/courseApi"
+import {
+    upsertQuiz,
+    getQuiz,
+} from "../../api/course/quizApi"
+import type {
+    ModuleResponse,
+    ComponentResponse,
+    ComponentType,
+    ComponentStatus,
+} from "../../dto/course/courseDto"
+import type { QuizQuestionInput } from "../../dto/course/quizDto"
+import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../../util/styles"
+
 
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL
@@ -94,60 +102,15 @@ async function pollVideoStatus(componentID: number): Promise<ComponentStatus> {
 }
 
 
-interface QuizQuestion {
-    id?: number
-    question: string
-    options: [string, string, string, string]
-    correct_option: number
-    reason: string
-}
-
-const BLANK_QUESTION = (): QuizQuestion => ({
+const BLANK_QUESTION = (): QuizQuestionInput => ({
     question: "",
-    options: ["", "", "", ""],
-    correct_option: 0,
+    option_a: "",
+    option_b: "",
+    option_c: "",
+    option_d: "",
+    correct_option: "A",
     reason: "",
 })
-
-async function fetchQuizQuestions(
-    componentID: number
-): Promise<QuizQuestion[]> {
-    try {
-        const res = await axios.get(
-            `${API_BASE}/api/courses/components/${componentID}/quiz`,
-            { headers: authHeader() }
-        )
-        const raw = res.data as any
-        const arr: any[] = raw.questions ?? raw.Questions ?? []
-        return arr.map((q: any) => ({
-            id:             q.id            ?? q.ID            ?? undefined,
-            question:       q.question      ?? q.Question      ?? "",
-            options:        q.options       ?? q.Options       ?? ["", "", "", ""],
-            correct_option: q.correct_option ?? q.CorrectOption ?? 0,
-            reason:         q.reason        ?? q.Reason        ?? "",
-        }))
-    } catch {
-        return []
-    }
-}
-
-async function saveQuiz(
-    componentID: number,
-    questions: QuizQuestion[],
-    setError: (e: string) => void
-): Promise<boolean> {
-    try {
-        await axios.put(
-            `${API_BASE}/api/courses/components/${componentID}/quiz`,
-            { questions },
-            { headers: authHeader() }
-        )
-        return true
-    } catch (err) {
-        setError(parseApiError(err))
-        return false
-    }
-}
 
 
 const COMPONENT_ICON: Record<ComponentType, React.ReactNode> = {
@@ -294,13 +257,11 @@ function ModuleItem({
                 isMoving ? "ring-1 ring-zinc-500 bg-zinc-700/30" : ""
             }`}
         >
-            {/* module row */}
             <div
                 className={`flex items-center gap-1.5 rounded-lg px-2 py-2 group transition-colors duration-150 ${
                     isSelected ? "bg-zinc-700" : "hover:bg-zinc-800"
                 }`}
             >
-                {/* up/down reorder buttons — visible on group hover */}
                 <div className="flex flex-col opacity-0 group-hover:opacity-100 transition-opacity duration-150 flex-shrink-0">
                     <button
                         onClick={onMoveUp}
@@ -322,7 +283,6 @@ function ModuleItem({
                     </button>
                 </div>
 
-                {/* expand toggle */}
                 <button
                     onClick={onToggleExpand}
                     className="text-zinc-500 hover:text-zinc-300 flex-shrink-0 transition-colors"
@@ -332,7 +292,6 @@ function ModuleItem({
                         : <ChevronRight size={13} />}
                 </button>
 
-                {/* module title — click to select in right panel */}
                 <button
                     onClick={onSelect}
                     className={`flex-1 text-left text-sm font-serif truncate transition-colors ${
@@ -342,7 +301,6 @@ function ModuleItem({
                     {module.title || "Untitled Module"}
                 </button>
 
-                {/* add component */}
                 <button
                     onClick={() => {
                         if (!isExpanded) onToggleExpand()
@@ -355,7 +313,6 @@ function ModuleItem({
                 </button>
             </div>
 
-            {/* component list + add form */}
             {isExpanded && (
                 <div className="ml-7 flex flex-col gap-0.5 mt-0.5">
                     {components.map((comp) => (
@@ -697,10 +654,11 @@ function DocumentEditor({ component, onStatusChange }: DocumentEditorProps) {
 
 interface QuizEditorProps {
     component: ComponentResponse
+    courseID: number
 }
 
-function QuizEditor({ component }: QuizEditorProps) {
-    const [questions, setQuestions] = useState<QuizQuestion[]>([])
+function QuizEditor({ component, courseID }: QuizEditorProps) {
+    const [questions, setQuestions] = useState<QuizQuestionInput[]>([])
     const [loading, setLoading] = useState(true)
     const [saving, setSaving] = useState(false)
     const [saved, setSaved] = useState(false)
@@ -709,8 +667,16 @@ function QuizEditor({ component }: QuizEditorProps) {
     useEffect(() => {
         setLoading(true)
         setSaved(false)
-        fetchQuizQuestions(component.id).then((qs) => {
-            setQuestions(qs.length > 0 ? qs : [])
+        getQuiz(component.id, setError).then((qs) => {
+            setQuestions(qs.map((q) => ({
+                question:       q.question,
+                option_a:       q.option_a,
+                option_b:       q.option_b,
+                option_c:       q.option_c,
+                option_d:       q.option_d,
+                correct_option: "A" as const,
+                reason:         "",
+            })))
             setLoading(false)
         })
     }, [component.id])
@@ -720,24 +686,14 @@ function QuizEditor({ component }: QuizEditorProps) {
     const removeQuestion = (idx: number) =>
         setQuestions((prev) => prev.filter((_, i) => i !== idx))
 
-    const updateQuestion = (idx: number, patch: Partial<QuizQuestion>) =>
+    const updateQuestion = (idx: number, patch: Partial<QuizQuestionInput>) =>
         setQuestions((prev) => prev.map((q, i) => (i === idx ? { ...q, ...patch } : q)))
 
-    const updateOption = (qIdx: number, optIdx: number, value: string) => {
-        setQuestions((prev) =>
-            prev.map((q, i) => {
-                if (i !== qIdx) return q
-                const opts = [...q.options] as [string, string, string, string]
-                opts[optIdx] = value
-                return { ...q, options: opts }
-            })
-        )
-    }
 
     const handleSave = async () => {
         setSaving(true)
         setSaved(false)
-        const ok = await saveQuiz(component.id, questions, setError)
+        const ok = await upsertQuiz(component.id, courseID, questions, setError)
         if (ok) setSaved(true)
         setSaving(false)
     }
@@ -767,7 +723,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                     key={qIdx}
                     className="rounded-lg bg-[#1b1b1b] border border-zinc-800 p-5 flex flex-col gap-4"
                 >
-                    {/* question header */}
                     <div className="flex items-center justify-between">
                         <p className="font-serif text-white text-sm font-semibold">
                             Question {qIdx + 1}
@@ -780,7 +735,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                         </button>
                     </div>
 
-                    {/* question text */}
                     <input
                         type="text"
                         value={q.question}
@@ -789,30 +743,31 @@ function QuizEditor({ component }: QuizEditorProps) {
                         className={INPUT_THEMES.text}
                     />
 
-                    {/* options */}
                     <div className="flex flex-col gap-2">
                         <p className="text-xs text-zinc-500 font-serif">Options — select the correct answer</p>
-                        {q.options.map((opt, optIdx) => (
-                            <div key={optIdx} className="flex items-center gap-3">
-                                <input
-                                    type="radio"
-                                    name={`correct-${qIdx}`}
-                                    checked={q.correct_option === optIdx}
-                                    onChange={() => updateQuestion(qIdx, { correct_option: optIdx })}
-                                    className="accent-white flex-shrink-0 cursor-pointer"
-                                />
-                                <input
-                                    type="text"
-                                    value={opt}
-                                    onChange={(e) => updateOption(qIdx, optIdx, e.target.value)}
-                                    placeholder={`Option ${String.fromCharCode(65 + optIdx)}`}
-                                    className={`${INPUT_THEMES.text} flex-1`}
-                                />
-                            </div>
-                        ))}
+                        {(["A", "B", "C", "D"] as const).map((letter) => {
+                            const field = `option_${letter.toLowerCase()}` as keyof QuizQuestionInput
+                            return (
+                                <div key={letter} className="flex items-center gap-3">
+                                    <input
+                                        type="radio"
+                                        name={`correct-${qIdx}`}
+                                        checked={q.correct_option === letter}
+                                        onChange={() => updateQuestion(qIdx, { correct_option: letter })}
+                                        className="accent-white flex-shrink-0 cursor-pointer"
+                                    />
+                                    <input
+                                        type="text"
+                                        value={q[field] as string}
+                                        onChange={(e) => updateQuestion(qIdx, { [field]: e.target.value })}
+                                        placeholder={`Option ${letter}`}
+                                        className={`${INPUT_THEMES.text} flex-1`}
+                                    />
+                                </div>
+                            )
+                        })}
                     </div>
 
-                    {/* reason */}
                     <div className="flex flex-col gap-1">
                         <label className="text-xs text-zinc-500 font-serif">
                             Reason for correct answer
@@ -829,7 +784,6 @@ function QuizEditor({ component }: QuizEditorProps) {
                 </div>
             ))}
 
-            {/* action row */}
             <div className="flex items-center gap-3 pt-1">
                 <button
                     onClick={addQuestion}
@@ -1031,7 +985,7 @@ const ContentCreationPage = () => {
                         />
                     )}
                     {selectedComponent.type === "quiz" && (
-                        <QuizEditor component={selectedComponent} />
+                        <QuizEditor component={selectedComponent} courseID={cID} />
                     )}
                 </div>
             )
@@ -1061,7 +1015,6 @@ const ContentCreationPage = () => {
     return (
         <div className="bg-[#141414] h-full w-full flex flex-col overflow-hidden">
 
-            {/* top bar */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 flex-shrink-0">
                 <div>
                     <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase">
@@ -1086,10 +1039,8 @@ const ContentCreationPage = () => {
                 </p>
             )}
 
-            {/* body */}
             <div className="flex flex-1 overflow-hidden">
 
-                {/* left panel — module + component tree */}
                 <div className="w-72 flex-shrink-0 border-r border-zinc-800 flex flex-col overflow-hidden">
                     <div className="px-4 py-3 border-b border-zinc-800 flex-shrink-0">
                         <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase">
@@ -1142,7 +1093,6 @@ const ContentCreationPage = () => {
                     </div>
                 </div>
 
-                {/* right panel — editor */}
                 <div className="flex-1 overflow-y-auto p-8 [scrollbar-color:_#6b7280_#141414]">
                     {renderRightPanel()}
                 </div>
