@@ -10,8 +10,10 @@ import (
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/cache"
 	pg "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/postgres"
+	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/seaweedfs"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
+	"go.temporal.io/sdk/client"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"gorm.io/driver/postgres"
@@ -93,20 +95,48 @@ func main() {
 
 	authClient := authpb.NewAuthServiceClient(authConn)
 
+	uploadS3 := config.NewS3Client(cfg.SeaweedFilerEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
+	presignS3 := config.NewS3Client(cfg.VarnishEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
+
+	uploadStorage := seaweedfs.NewStorageRepository(uploadS3)
+	presignStorage := seaweedfs.NewStorageRepository(presignS3)
+
+	temporalClient, err := client.Dial(client.Options{
+		HostPort:  cfg.TemporalAddr,
+		Namespace: cfg.TemporalNamespace,
+	})
+	if err != nil {
+		log.Fatalf("failed to connect to Temporal: %v", err)
+	}
+	defer temporalClient.Close()
+
 	courseUC := usecase.NewCourseUsecase(courseRepo, categoryRepo, authClient)
 	moduleUC := usecase.NewModuleUsecase(moduleRepo, courseRepo)
 	componentUC := usecase.NewComponentUsecase(componentRepo, completionRepo, ratingRepo, moduleRepo, courseRepo)
 	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
 	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
+	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage)
+	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
 
 	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
 	courseHandler := handler.NewCourseHandler(courseUC, authClient)
 	moduleHandler := handler.NewModuleHandler(moduleUC, authClient)
 	componentHandler := handler.NewComponentHandler(componentUC, enrollRepo, authClient)
 	quizHandler := handler.NewQuizHandler(quizUC, authClient)
+	documentHandler := handler.NewDocumentHandler(documentUC, authClient)
+	videoHandler := handler.NewVideoHandler(videoUC, authClient)
 
 	router := gin.Default()
-	handler.RegisterRoutes(router, courseHandler, componentHandler, enrollmentHandler, moduleHandler, quizHandler)
+	handler.RegisterRoutes(
+		router,
+		courseHandler,
+		componentHandler,
+		enrollmentHandler,
+		moduleHandler,
+		quizHandler,
+		documentHandler,
+		videoHandler,
+	)
 
 	grpcServer := grpc.NewServer()
 	coursepb.RegisterCourseServiceServer(grpcServer, grpcdelivery.NewCourseServer(enrollUC, courseUC))
