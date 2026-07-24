@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"io"
 )
 
 type CourseUsecase interface {
@@ -40,4 +41,65 @@ type QuizUsecase interface {
 	UpsertQuiz(ctx context.Context, componentID int64, courseID int64, lecturerID int64, questions []QuizQuestionInput) error
 	GetQuiz(ctx context.Context, componentID int64, userID int64, role string) ([]*QuizQuestion, error)
 	SubmitQuiz(ctx context.Context, componentID int64, userID int64, answers []QuizAnswer) (*QuizSubmitResponse, error)
+}
+
+type DocumentUsecase interface {
+	UploadDocument(
+		ctx context.Context,
+		componentID int64,
+		courseID int64,
+		moduleID int64,
+		lecturerID int64,
+		filename string,
+		body io.Reader,
+		size int64,
+		contentType string,
+	) (string, error)
+
+	GetDocumentURL(ctx context.Context,
+		componentID int64,
+		courseID int64,
+		moduleID int64,
+		userID int64,
+		role string,
+	) (string, error)
+}
+
+type VideoUsecase interface {
+	InitiateUpload(
+		ctx context.Context,
+		componentID int64,
+		courseID int64,
+		lecturerID int64,
+		file io.Reader,
+		size int64,
+	) (string, error)
+
+	GetComponentStatus(ctx context.Context, componentID int64, lecturerID int64) (ComponentStatus, error)
+
+	GetMasterPlaylist(
+		ctx context.Context,
+		componentID int64,
+		userID int64,
+		role string,
+	) (string, error)
+
+	GetSignedSegmentURL(
+		ctx context.Context,
+		componentID int64,
+		userID int64,
+		role string,
+		quality string,
+		segment string,
+	) (string, error)
+
+	GetSignedPlaylistURL(
+		ctx context.Context,
+		componentID int64,
+		userID int64,
+		role string,
+		quality string,
+	) (string, error)
+
+	// checkAccess(ctx context.Context, componentID int64, userID int64, role string) error
 }
