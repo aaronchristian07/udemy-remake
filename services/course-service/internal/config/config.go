@@ -14,6 +14,14 @@ type Config struct {
 	RedisAddrs          string
 	RedisPass           string
 	AuthServiceGRPCAddr string
+
+	SeaweedFilerEndpoint string
+	SeaweedAccessKey     string
+	SeaweedSecretKey     string
+	VarnishEndpoint      string
+
+	TemporalAddr      string
+	TemporalNamespace string
 }
 
 func Load() *Config {
@@ -24,12 +32,18 @@ func Load() *Config {
 	}
 
 	cfg := &Config{
-		DBString:            mustEnv("DB_STRING"),
-		HTTPPort:            mustEnv("HTTP_PORT"),
-		GRPCPort:            mustEnv("GRPC_PORT"),
-		RedisAddrs:          mustEnv("REDIS_ADDRS"),
-		RedisPass:           mustEnv("REDIS_PASS"),
-		AuthServiceGRPCAddr: mustEnv("AUTH_SERVICE_GRPC_ADDR"),
+		DBString:             mustEnv("DB_STRING"),
+		HTTPPort:             mustEnv("HTTP_PORT"),
+		GRPCPort:             mustEnv("GRPC_PORT"),
+		RedisAddrs:           mustEnv("REDIS_ADDRS"),
+		RedisPass:            mustEnv("REDIS_PASS"),
+		AuthServiceGRPCAddr:  mustEnv("AUTH_SERVICE_GRPC_ADDR"),
+		SeaweedFilerEndpoint: mustEnv("SEAWEED_FILER_ENDPOINT"),
+		SeaweedAccessKey:     mustEnv("SEAWEED_ACCESS_KEY"),
+		SeaweedSecretKey:     mustEnv("SEAWEED_SECRET_KEY"),
+		VarnishEndpoint:      mustEnv("VARNISH_ENDPOINT"),
+		TemporalAddr:         mustEnv("TEMPORAL_ADDR"),
+		TemporalNamespace:    mustEnv("TEMPORAL_NAMESPACE"),
 	}
 	return cfg
 }
