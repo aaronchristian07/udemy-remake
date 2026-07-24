@@ -316,6 +316,7 @@ services:
       - auth-service
       - course-service
       - payment-service
+      - chat-service
     networks:
       - esdemy-net
 
@@ -386,6 +387,33 @@ services:
       - "${PAYMENT_GRPC_PORT}:${PAYMENT_GRPC_PORT}"
     volumes:
       - ./services/payment-service:/app
+    depends_on:
+      postgres-master:
+        condition: service_healthy
+      redis-node-1:
+        condition: service_started
+    networks:
+      - esdemy-net
+  
+  chat-service:
+    build:
+      context: ./services/chat-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/chat-service/.env
+    environment:
+    - DB_HOST=postgres-master
+    - DB_PORT=5432
+    - DB_USER=${CHAT_DB_USER}
+    - DB_PASSWORD=${CHAT_DB_PASSWORD}
+    - DB_NAME=${CHAT_DB_NAME}
+    ports:
+      - "${CHAT_SERVICE_PORT}:${CHAT_SERVICE_PORT}"
+      - "${CHAT_GRPC_PORT}:${CHAT_GRPC_PORT}"
+    volumes:
+      - ./services/chat-service:/app
     depends_on:
       postgres-master:
         condition: service_healthy
