@@ -65,15 +65,33 @@ func (u *videoUsecase) InitiateUpload(
 
 	_ = u.componentRepo.UpdateStatus(ctx, componentID, domain.ComponentStatusProcessing)
 
-	_, err = u.temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
-		ID:        "transcode-" + uploadID,
-		TaskQueue: "video-transcode-queue",
-	}, "TranscodeVideoWorkflow", domain.TranscodeInput{
-		UploadID:    uploadID,
-		ComponentID: componentID,
-	})
-	if err != nil {
-		return "", fmt.Errorf("start transcode workflow: %w", err)
+	// _, err = u.temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
+	// 	ID:        "transcode-" + uploadID,
+	// 	TaskQueue: "video-transcode-queue",
+	// }, "TranscodeVideoWorkflow", domain.TranscodeInput{
+	// 	UploadID:    uploadID,
+	// 	ComponentID: componentID,
+	// })
+	// if err != nil {
+	// 	return "", fmt.Errorf("start transcode workflow: %w", err)
+	// }
+
+	if u.temporal != nil {
+		// Temporal worker exists — dispatch async transcoding workflow
+		_, err = u.temporal.ExecuteWorkflow(ctx, client.StartWorkflowOptions{
+			ID:        "transcode-" + uploadID,
+			TaskQueue: "video-transcode-queue",
+		}, "TranscodeVideoWorkflow", domain.TranscodeInput{
+			UploadID:    uploadID,
+			ComponentID: componentID,
+		})
+		if err != nil {
+			return "", fmt.Errorf("start transcode workflow: %w", err)
+		}
+	} else {
+		// Temporal worker not yet deployed — mark ready immediately.
+		// Replace this block once the video-worker-service is running.
+		_ = u.componentRepo.UpdateStatus(ctx, componentID, domain.ComponentStatusReady)
 	}
 
 	return uploadID, nil
