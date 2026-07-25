@@ -116,7 +116,8 @@ func main() {
 	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
 	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
 	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage)
-	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
+	// videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
+	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, nil)
 
 	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
 	courseHandler := handler.NewCourseHandler(courseUC, authClient)
