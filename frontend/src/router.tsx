@@ -19,6 +19,8 @@ import CourseListNavigator from "./pages/navigator/CourseListNavigator";
 import { PaymentHistoryPage } from "./pages/payment/PaymentHistoryPage";
 import { PaymentStatusPage } from "./pages/payment/PaymentStatusPage";
 import CourseContentPage from "./pages/content/CourseContentPage";
+import ChatLecturerPage from "./pages/chat/ChatLecturerPage";
+import { AiChatPane } from "./components/chat/AiChatPane";
 
 const router = createBrowserRouter([
   {
@@ -113,7 +115,11 @@ const router = createBrowserRouter([
           { 
             path: "/courses/:id", 
             element: <CourseContentPage />
-          }
+          },
+          {
+            path: "/chat",
+            element: <ChatLecturerPage />
+          },
         ]
       },
     ]
