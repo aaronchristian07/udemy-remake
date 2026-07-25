@@ -42,26 +42,3 @@ func (c *courseGRPCClient) GetCourseSummary(ctx context.Context, courseID int64)
 		LecturerProfilePicture: resp.LecturerProfilePicture,
 	}, nil
 }
-
-func (c *courseGRPCClient) GrantEnrollment(ctx context.Context, userID, courseID int64, transactionID string) (int64, error) {
-	resp, err := c.client.GrantEnrollment(ctx, &coursepb.GrantEnrollmentRequest{
-		UserId:        userID,
-		CourseId:      courseID,
-		TransactionId: transactionID,
-	})
-	if err != nil {
-		return 0, fmt.Errorf("GrantEnrollment(user=%d, course=%d, tx=%s): %w", userID, courseID, transactionID, err)
-	}
-	return resp.EnrollmentId, nil
-}
-
-func (c *courseGRPCClient) GetUserCourseStats(ctx context.Context, userID int64) (domain.CourseStats, error) {
-	resp, err := c.client.GetUserCourseStats(ctx, &coursepb.GetUserCourseStatsRequest{UserId: userID})
-	if err != nil {
-		return domain.CourseStats{}, fmt.Errorf("GrantEnrollment(user=%d): %w", userID, err)
-	}
-	return domain.CourseStats{
-		EnrolledCount:  resp.EnrolledCount,
-		CompletedCount: resp.CompletedCount,
-	}, nil
-}
