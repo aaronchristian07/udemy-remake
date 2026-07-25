@@ -158,3 +158,8 @@ type QuizQuestionResult struct {
 	CorrectOption string `json:"correct_option"`
 	Reason        string `json:"reason"`
 }
+
+type TranscodeInput struct {
+	UploadID    string `json:"upload_id"`
+	ComponentID int64  `json:"component_id"`
+}

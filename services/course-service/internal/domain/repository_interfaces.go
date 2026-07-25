@@ -33,6 +33,8 @@ type ComponentRepository interface {
 	Insert(ctx context.Context, component *Component) error
 	FindByIDWithModule(ctx context.Context, id int64) (*Component, *Module, error)
 	FindByModuleID(ctx context.Context, moduleID int64) ([]*Component, error)
+	UpdateStatus(ctx context.Context, componentID int64, status ComponentStatus) error
+	SetStoredFilename(ctx context.Context, componentID int64, filename string) error
 }
 
 type CompletionRepository interface {
