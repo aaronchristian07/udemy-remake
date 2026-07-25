@@ -5,9 +5,6 @@ import {
     Video, FileText, HelpCircle, Eye, Loader, CheckCircle,
     AlertCircle, X, Save, BookOpen,
 } from "react-feather"
-import axios from "axios"
-import { useAuthStore } from "../../stores/authStore"
-import { parseApiError } from "../../util/errorHandling"
 import {
     getCourseByID,
     createModule,
@@ -20,86 +17,19 @@ import {
     upsertQuiz,
     getQuiz,
 } from "../../api/course/quizApi"
-import type {
-    ModuleResponse,
-    ComponentResponse,
-    ComponentType,
-    ComponentStatus,
+import {
+    type ModuleResponse,
+    type ComponentResponse,
+    type ComponentType,
+    type ComponentStatus,
 } from "../../dto/course/courseDto"
 import type { QuizQuestionInput } from "../../dto/course/quizDto"
+import {
+    uploadVideo,
+    uploadDocument,
+    getComponentStatus,
+} from "../../api/course/componentApi"
 import { INPUT_THEMES, ERROR_THEMES, BUTTON_THEMES } from "../../util/styles"
-
-
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL
-
-function authHeader() {
-    const token = useAuthStore.getState().accessToken
-    return { Authorization: `Bearer ${token}` }
-}
-
-async function uploadVideo(
-    courseID: number,
-    componentID: number,
-    file: File,
-    onProgress: (pct: number) => void,
-    setError: (e: string) => void
-): Promise<boolean> {
-    try {
-        const form = new FormData()
-        form.append("file", file)
-        await axios.post(
-            `${API_BASE}/api/courses/${courseID}/components/${componentID}/video`,
-            form,
-            {
-                headers: { ...authHeader(), "Content-Type": "multipart/form-data" },
-                onUploadProgress: (e) => {
-                    if (e.total) onProgress(Math.round((e.loaded / e.total) * 100))
-                },
-            }
-        )
-        return true
-    } catch (err) {
-        setError(parseApiError(err))
-        return false
-    }
-}
-
-async function uploadDocument(
-    componentID: number,
-    file: File,
-    setError: (e: string) => void
-): Promise<boolean> {
-    try {
-        const form = new FormData()
-        form.append("file", file)
-        await axios.post(
-            `${API_BASE}/api/courses/components/${componentID}/document`,
-            form,
-            { headers: { ...authHeader(), "Content-Type": "multipart/form-data" } }
-        )
-        return true
-    } catch (err) {
-        setError(parseApiError(err))
-        return false
-    }
-}
-
-async function pollVideoStatus(componentID: number): Promise<ComponentStatus> {
-    try {
-        const res = await axios.get(
-            `${API_BASE}/api/courses/components/${componentID}/status`,
-            { headers: authHeader() }
-        )
-        const raw = res.data as any
-        const s: string = raw.status ?? raw.Status ?? "empty"
-        if (s === "ready") return "ready"
-        if (s === "failed") return "empty"
-        return "processing"
-    } catch {
-        return "processing"
-    }
-}
 
 
 const BLANK_QUESTION = (): QuizQuestionInput => ({
@@ -123,6 +53,7 @@ const STATUS_DOT: Record<ComponentStatus, React.ReactNode> = {
     empty:      <span className="w-2 h-2 rounded-full bg-zinc-600 flex-shrink-0" />,
     processing: <Loader size={11} className="text-amber-400 animate-spin flex-shrink-0" />,
     ready:      <CheckCircle size={11} className="text-emerald-400 flex-shrink-0" />,
+    failed:     <AlertCircle size={11} className="text-red-400 flex-shrink-0" />,
 }
 
 
@@ -479,9 +410,10 @@ function VideoEditor({ component, courseID, onStatusChange }: VideoEditorProps) 
     useEffect(() => {
         if (component.status !== "processing") return
         const interval = setInterval(async () => {
-            const status = await pollVideoStatus(component.id)
+            const status = await getComponentStatus(component.id, () => {})
+            if (status === null) return
             onStatusChange(component.id, status)
-            if (status !== "processing") clearInterval(interval)
+            if (status === "ready" || status === "failed") clearInterval(interval)
         }, 3000)
         return () => clearInterval(interval)
     }, [component.id, component.status, onStatusChange])
@@ -492,9 +424,9 @@ function VideoEditor({ component, courseID, onStatusChange }: VideoEditorProps) 
         setUploading(true)
         setUploadPct(0)
         setError("")
-        const ok = await uploadVideo(courseID, component.id, file, setUploadPct, setError)
+        const result = await uploadVideo(component.id, courseID, file, setError, setUploadPct)
         setUploading(false)
-        if (ok) onStatusChange(component.id, "processing")
+        if (result) onStatusChange(component.id, "processing")
         e.target.value = ""
     }
 
@@ -520,6 +452,20 @@ function VideoEditor({ component, courseID, onStatusChange }: VideoEditorProps) 
                     <p className="font-serif text-white text-sm font-semibold">Transcoding in progress</p>
                     <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
                         Workers are generating low, mid, and high quality HLS chunks. You can leave this page — the task runs in the background and the status is restored when you return.
+                    </p>
+                </div>
+            </div>
+        )
+    }
+
+    if (component.status === "failed") {
+        return (
+            <div className="flex items-start gap-3 p-5 bg-red-900/20 border border-red-800 rounded-lg">
+                <AlertCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                    <p className="font-serif text-white text-sm font-semibold">Transcoding failed</p>
+                    <p className="text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                        The FFmpeg worker encountered an error. Re-upload the MP4 to try again.
                     </p>
                 </div>
             </div>
@@ -579,10 +525,13 @@ function VideoEditor({ component, courseID, onStatusChange }: VideoEditorProps) 
 
 interface DocumentEditorProps {
     component: ComponentResponse
+    courseID: number
+    moduleID: number
     onStatusChange: (id: number, status: ComponentStatus) => void
 }
 
-function DocumentEditor({ component, onStatusChange }: DocumentEditorProps) {
+function DocumentEditor({ component, courseID, moduleID, onStatusChange }: DocumentEditorProps) {
+    const [uploadPct, setUploadPct] = useState(0)
     const [uploading, setUploading] = useState(false)
     const [error, setError] = useState("")
 
@@ -590,10 +539,11 @@ function DocumentEditor({ component, onStatusChange }: DocumentEditorProps) {
         const file = e.target.files?.[0]
         if (!file) return
         setUploading(true)
+        setUploadPct(0)
         setError("")
-        const ok = await uploadDocument(component.id, file, setError)
+        const result = await uploadDocument(component.id, courseID, moduleID, file, setError, setUploadPct)
         setUploading(false)
-        if (ok) onStatusChange(component.id, "ready")
+        if (result) onStatusChange(component.id, "ready")
         e.target.value = ""
     }
 
@@ -642,9 +592,17 @@ function DocumentEditor({ component, onStatusChange }: DocumentEditorProps) {
             </label>
 
             {uploading && (
-                <div className="flex items-center gap-2 text-sm text-zinc-400 font-serif">
-                    <Loader size={14} className="animate-spin" />
-                    Uploading…
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex justify-between text-xs font-serif text-zinc-400">
+                        <span>Uploading…</span>
+                        <span>{uploadPct}%</span>
+                    </div>
+                    <div className="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                        <div
+                            className="h-full bg-white rounded-full transition-all duration-300"
+                            style={{ width: `${uploadPct}%` }}
+                        />
+                    </div>
                 </div>
             )}
         </div>
@@ -981,6 +939,8 @@ const ContentCreationPage = () => {
                     {selectedComponent.type === "document" && (
                         <DocumentEditor
                             component={selectedComponent}
+                            courseID={cID}
+                            moduleID={selectedComponent.module_id}
                             onStatusChange={handleComponentStatusChange}
                         />
                     )}
