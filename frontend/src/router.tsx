@@ -20,7 +20,8 @@ import { PaymentHistoryPage } from "./pages/payment/PaymentHistoryPage";
 import { PaymentStatusPage } from "./pages/payment/PaymentStatusPage";
 import CourseContentPage from "./pages/content/CourseContentPage";
 import ChatLecturerPage from "./pages/chat/ChatLecturerPage";
-import { AiChatPane } from "./components/chat/AiChatPane";
+import ChatUserPage from "./pages/chat/ChatUserPage";
+import ChatNavigator from "./pages/navigator/ChatNavigator";
 
 const router = createBrowserRouter([
   {
@@ -118,6 +119,14 @@ const router = createBrowserRouter([
           },
           {
             path: "/chat",
+            element: <ChatNavigator />
+          },
+          {
+            path: "/student/chat",
+            element: <ChatUserPage />
+          },
+          {
+            path: "/lecturer/chat",
             element: <ChatLecturerPage />
           },
         ]
