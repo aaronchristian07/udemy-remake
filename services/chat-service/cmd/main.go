@@ -4,6 +4,7 @@ import (
 	"log"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/chat-service/internal/config"
+	"github.com/Acad600-TPA/WEB-AO-261/services/chat-service/internal/delivery/http"
 	deliveryhttp "github.com/Acad600-TPA/WEB-AO-261/services/chat-service/internal/delivery/http"
 	authpb "github.com/Acad600-TPA/WEB-AO-261/services/chat-service/internal/pb/auth"
 	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/chat-service/internal/pb/course"
@@ -51,7 +52,7 @@ func main() {
 	handler := deliveryhttp.NewChatHandler(chatUC, authClient, hub)
 
 	r := gin.Default()
-	handler.RegisterRoutes(r)
+	http.RegisterRoutes(r, handler)
 
 	addr := ":" + cfg.HTTPPort
 	log.Printf("chat-service: listening on %s", addr)

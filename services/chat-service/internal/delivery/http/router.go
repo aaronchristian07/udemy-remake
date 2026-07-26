@@ -5,7 +5,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (h *ChatHandler) RegisterRoutes(r *gin.Engine) {
+func RegisterRoutes(r *gin.Engine, h *ChatHandler) {
 	jwtMW := middleware.JWTMiddleware(h.authClient)
 
 	api := r.Group("/chat", jwtMW)
