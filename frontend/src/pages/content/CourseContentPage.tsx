@@ -8,6 +8,7 @@ import RatingSelector from "../../components/RatingSelector"
 import type { ComponentData, CourseData, ModuleData } from "../../dto/course/courseDto"
 import ComponentViewer from "../../components/ComponentViewer"
 import ModuleSidebarItem from "../../components/ModuleSidebarItem"
+import { startConversation } from "../../api/chat/chatApi"
 
 function isModuleDone(mod: ModuleData): boolean {
     return mod.components.length > 0 && mod.components.every((c) => c.is_completed)
@@ -45,6 +46,7 @@ function normalizeCourse(raw: any): CourseData {
     const mods: ModuleData[] = (raw.modules ?? raw.Modules ?? []).map(normalizeModule)
     return {
         id:        raw.id        ?? raw.ID        ?? 0,
+        lecturer_id:        raw.lecturer_id ?? 0,
         title:     raw.title     ?? raw.Title      ?? "",
         rating:    raw.rating    ?? raw.Rating      ?? 0,
         my_rating: raw.my_rating ?? raw.MyRating    ?? 0,
@@ -53,7 +55,8 @@ function normalizeCourse(raw: any): CourseData {
 }
 
 
-function AITab({ courseID, previewMode }: { courseID: number; previewMode: boolean }) {
+// function AITab({ courseID, previewMode }: { courseID: number; previewMode: boolean }) {
+function AITab({ previewMode }: { courseID: number; previewMode: boolean }) {
     return (
         <div className="flex h-full">
             <div className="w-56 flex-shrink-0 border-r border-zinc-800 flex flex-col">
@@ -104,6 +107,9 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
     const [expandedModules, setExpandedModules] = useState<Set<number>>(new Set())
     const [activeComponentId, setActiveComponentId] = useState<number | null>(null)
 
+    const [chatLoading, setChatLoading] = useState(false)
+    const [chatError, setChatError] = useState("")
+
     useEffect(() => {
         setLoading(true)
         getCourseByID(courseID, setError).then((raw) => {
@@ -152,6 +158,20 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                 ),
             })),
         })
+    }
+
+    const handleChatWithLecturer = async () => {
+        if (!course) return
+        setChatLoading(true)
+        setChatError("")
+        const res = await startConversation({
+            req: { lecturer_id: course.lecturer_id, course_id: course.id },
+            setError: setChatError,
+        })
+        setChatLoading(false)
+        if (res) {
+            navigate(`/chat?conversation_id=${res.conversation.id}`)
+        }
     }
 
     
@@ -215,6 +235,25 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                             AI
                         </button>
                     </div>
+
+                    {!previewMode && (
+                        <button
+                            onClick={handleChatWithLecturer}
+                            disabled={chatLoading}
+                            title={chatError || "Chat with lecturer"}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-serif border border-zinc-700 text-zinc-300 hover:text-white hover:border-zinc-500 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            {chatLoading
+                                ? <Loader size={12} className="animate-spin" />
+                                : <MessageSquare size={12} />
+                            }
+                            Chat with Lecturer
+                        </button>
+                    )}
+
+                    {chatError && (
+                        <p className="text-red-400 text-xs font-serif">{chatError}</p>
+                    )}
 
                     {!previewMode && (
                         <RatingSelector courseID={course.id} initialRating={course.my_rating} />

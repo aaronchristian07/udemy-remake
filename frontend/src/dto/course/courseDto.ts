@@ -71,6 +71,7 @@ export interface CourseResponse {
 
 export interface CourseData {
     id: number
+    lecturer_id:  number
     title: string
     rating: number
     my_rating: number
