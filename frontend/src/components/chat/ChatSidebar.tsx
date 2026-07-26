@@ -1,6 +1,7 @@
 import { MessageSquare, Box } from 'react-feather';
 import type { ContactDTO } from '../../dto/chat/chatDto';
 import { AI_CONVERSATION_ID } from '../../stores/chatStore';
+import { useEffect } from 'react';
 
 interface ChatSidebarProps {
   contacts: ContactDTO[];
@@ -44,16 +45,26 @@ function SidebarSkeleton() {
 }
 
 export function ChatSidebar({
-  contacts,
+  contacts = [],
   loading,
   error,
   activeConversationId,
-  // currentUserId,
+  currentUserId,
   showAiEntry = false,
   onSelectContact,
   onSelectAi,
 }: ChatSidebarProps) {
   const isAiActive = activeConversationId === AI_CONVERSATION_ID;
+  useEffect(() => {
+    if (!contacts) {
+      console.error("NULL contacts")
+    } else if (contacts == undefined) {
+      console.log("contacts undefined")
+    } else {
+      console.log("contacts body present")
+      console.log(contacts.length)
+    }
+  }, [])
 
   return (
     <div className="flex flex-col h-full bg-[#1b1b1b] border-r-2 border-zinc-800 w-72 flex-shrink-0">
@@ -84,7 +95,7 @@ export function ChatSidebar({
           </button>
         )}
 
-        {showAiEntry && contacts.length > 0 && (
+        {showAiEntry && /* contacts &&*/ contacts.length > 0 && (
           <div className="mx-4 my-1 border-t border-zinc-800" />
         )}
 
@@ -94,18 +105,18 @@ export function ChatSidebar({
           <p className="px-5 py-4 font-serif text-red-400 text-sm">{error}</p>
         )}
 
-        {!loading && !error && contacts.length === 0 && !showAiEntry && (
+        {!loading && !error && /* contacts &&*/ contacts.length === 0 && !showAiEntry && (
           <p className="px-5 py-6 font-serif text-zinc-500 text-sm text-center">
             No conversations yet.
           </p>
         )}
-        {!loading && !error && contacts.length === 0 && showAiEntry && (
+        {!loading && !error && /* contacts &&*/ contacts.length === 0 && showAiEntry && (
           <p className="px-5 py-3 font-serif text-zinc-600 text-xs text-center">
             Start chatting with a lecturer from your enrolled courses.
           </p>
         )}
 
-        {!loading &&
+        {!loading && contacts &&
           contacts.map((contact) => {
             const isActive = activeConversationId === contact.conversation_id;
             return (

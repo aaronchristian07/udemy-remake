@@ -8,18 +8,14 @@ import { ChatSidebar } from '../../components/chat/ChatSidebar';
 import { ChatHeader } from '../../components/chat/ChatHeader';
 import { MessageList } from '../../components/chat/MessageList';
 import { MessageInput } from '../../components/chat/MessageInput';
+import { useAuthStore } from '../../stores/authStore';
 
 function useCurrentUserId(): number {
-  return Number(localStorage.getItem('user_id') ?? 0);
+  return useAuthStore.getState().user?.id ?? 0
 }
-function useAccessToken(): string {
-  return localStorage.getItem('access_token') ?? '';
-}
-
 
 export default function ChatLecturerPage() {
-  const currentUserId = useCurrentUserId();
-  const accessToken = useAccessToken();
+  const currentUserId = useCurrentUserId();  
 
   const {
     contacts,
@@ -46,18 +42,13 @@ export default function ChatLecturerPage() {
     (async () => {
       setContactsLoading(true);
       setContactsError(null);
-      try {
-        const { contacts } = await getContacts();
-        setContacts(contacts);
-      } catch {
-        setContactsError('Failed to load student conversations.');
-      } finally {
-        setContactsLoading(false);
-      }
+      const data = await getContacts({ setError: setContactsError });
+      if (data) setContacts(data.contacts);
+      setContactsLoading(false);
     })();
   }, []);
 
-  const wsUrl = accessToken ? getChatWsUrl(accessToken) : '';
+  const wsUrl = getChatWsUrl();
 
   const handleWsMessage = useCallback(
     (frame: WsServerFrame) => {
@@ -97,15 +88,15 @@ export default function ChatLecturerPage() {
 
     (async () => {
       setHistoryLoading(activeConversationId, true);
-      try {
-        const res = await getMessages(activeConversationId, 0, 20);
-        prependMessages(
-          activeConversationId,
-          res.messages,
-          res.has_more,
-          res.next_cursor
-        );
-      } catch {
+      const res = await getMessages({
+        conversationId: activeConversationId,
+        before: 0,
+        limit: 20,
+        setError: (e) => setContactsError(e),
+      });
+      if (res) {
+        prependMessages(activeConversationId, res.messages, res.has_more, res.next_cursor);
+      } else {
         setHistoryLoading(activeConversationId, false);
       }
     })();
@@ -117,15 +108,15 @@ export default function ChatLecturerPage() {
     if (!conv || conv.loadingHistory || !conv.hasMore) return;
 
     setHistoryLoading(activeConversationId, true);
-    try {
-      const res = await getMessages(activeConversationId, conv.nextCursor, 20);
-      prependMessages(
-        activeConversationId,
-        res.messages,
-        res.has_more,
-        res.next_cursor
-      );
-    } catch {
+    const res = await getMessages({
+      conversationId: activeConversationId,
+      before: conv.nextCursor,
+      limit: 20,
+      setError: (e) => setContactsError(e),
+    });
+    if (res) {
+      prependMessages(activeConversationId, res.messages, res.has_more, res.next_cursor);
+    } else {
       setHistoryLoading(activeConversationId, false);
     }
   }, [activeConversationId, conversations]);

@@ -1,48 +1,97 @@
-import axios from 'axios';
+import axios from "axios";
+import { useAuthStore } from "../../stores/authStore";
+import { parseApiError } from "../../util/errorHandling";
 import type {
-  ContactsResponse,
-  StartConversationRequest,
-  StartConversationResponse,
-  MessageListResponse,
-} from '../../dto/chat/chatDto';
-import { useAuthStore } from '../../stores/authStore';
+    ContactsResponse,
+    StartConversationRequest,
+    StartConversationResponse,
+    MessageListResponse,
+} from "../../dto/chat/chatDto";
+import API_BASE_URL from "../../config/api";
 
-const api = axios.create({
-  baseURL: '/api/chat',
-  headers: { 'Content-Type': 'application/json' },
-});
 
-api.interceptors.request.use((config) => {
-  const token = useAuthStore.getState().accessToken
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
-export async function getContacts(): Promise<ContactsResponse> {
-  const { data } = await api.get<ContactsResponse>('/contacts');
-  return data;
+interface GetContactsProps {
+    setError: (error: string) => void;
 }
 
-export async function startConversation(
-  payload: StartConversationRequest
-): Promise<StartConversationResponse> {
-  const { data } = await api.post<StartConversationResponse>('/conversations', payload);
-  return data;
+export const getContacts = async ({ setError }: GetContactsProps): Promise<ContactsResponse | null> => {
+    try {
+        const accessToken = useAuthStore.getState().accessToken;
+        const response = await axios.get<ContactsResponse>(
+            `${API_BASE_URL}/chat/contacts`,
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (response.data) {
+            return response.data;
+        }
+        return null;
+    } catch (err) {
+        console.log(parseApiError(err));
+        setError(parseApiError(err));
+        return null;
+    }
+};
+
+
+interface StartConversationProps {
+    req: StartConversationRequest;
+    setError: (error: string) => void;
 }
 
-export async function getMessages(
-  conversationId: number,
-  before = 0,
-  limit = 20
-): Promise<MessageListResponse> {
-  const params: Record<string, unknown> = { conversation_id: conversationId, limit };
-  if (before > 0) params.before = before;
-  const { data } = await api.get<MessageListResponse>('/messages', { params });
-  return data;
+export const startConversation = async ({ req, setError }: StartConversationProps): Promise<StartConversationResponse | null> => {
+    try {
+        const accessToken = useAuthStore.getState().accessToken;
+        const response = await axios.post<StartConversationResponse>(
+            `${API_BASE_URL}/chat/conversations`,
+            req,
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (response.data) {
+            return response.data;
+        }
+        return null;
+    } catch (err) {
+        console.log(parseApiError(err));
+        setError(parseApiError(err));
+        return null;
+    }
+};
+
+
+interface GetMessagesProps {
+    conversationId: number;
+    before?: number;
+    limit?: number;
+    setError: (error: string) => void;
 }
 
-export function getChatWsUrl(accessToken: string): string {
-  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-  const host = window.location.host;
-  return `${protocol}://${host}/ws/chat?token=${encodeURIComponent(accessToken)}`;
-}
+export const getMessages = async ({ conversationId, before = 0, limit = 20, setError }: GetMessagesProps): Promise<MessageListResponse | null> => {
+    try {
+        const accessToken = useAuthStore.getState().accessToken;
+        const params: Record<string, unknown> = { conversation_id: conversationId, limit };
+        if (before > 0) params.before = before;
+
+        const response = await axios.get<MessageListResponse>(
+            `${API_BASE_URL}/chat/messages`,
+            {
+                params,
+                headers: { Authorization: `Bearer ${accessToken}` },
+            }
+        );
+        if (response.data) {
+            return response.data;
+        }
+        return null;
+    } catch (err) {
+        console.log(parseApiError(err));
+        setError(parseApiError(err));
+        return null;
+    }
+};
+
+export const getChatWsUrl = (): string => {
+    const accessToken = useAuthStore.getState().accessToken;
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const host = window.location.host;
+    return `${protocol}://${host}/ws/chat?token=${encodeURIComponent(accessToken ?? "")}`;
+};

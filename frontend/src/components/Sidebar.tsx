@@ -1,4 +1,4 @@
-import { BookOpen, Box, Home, LogOut, MessageCircle, ShoppingCart, User } from "react-feather";
+import { BookOpen, Home, LogOut, MessageCircle, ShoppingCart, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
 import { useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth/authApi";
