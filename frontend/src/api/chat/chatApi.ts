@@ -89,6 +89,29 @@ export const getMessages = async ({ conversationId, before = 0, limit = 20, setE
     }
 };
 
+
+interface MarkReadProps {
+  conversationId: number;
+  setError: (error: string) => void;
+}
+
+export const markRead = async ({ conversationId, setError }: MarkReadProps): Promise<boolean> => {
+  try {
+    const accessToken = useAuthStore.getState().accessToken;
+    await axios.patch(
+      `${API_BASE_URL}/chat/conversations/${conversationId}/read`,
+      {},
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    return true;
+  } catch (err) {
+    console.log(parseApiError(err));
+    setError(parseApiError(err));
+    return false;
+  }
+};
+
+
 export const getChatWsUrl = (): string => {
     const accessToken = useAuthStore.getState().accessToken;
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
