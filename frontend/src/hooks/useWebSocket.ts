@@ -1,82 +1,122 @@
-import { useEffect, useRef, useCallback } from 'react';
-import type { WsInboundMessage, WsServerFrame } from '../dto/chat/chatDto';
+import { useEffect, useRef, useCallback } from "react";
+import { useAuthStore } from "../stores/authStore";
+import { getChatWsUrl } from "../api/chat/chatApi";
+import type { WsServerFrame, WsInboundMessage } from "../dto/chat/chatDto";
 
 interface UseWebSocketOptions {
-  url: string;
   onMessage: (frame: WsServerFrame) => void;
   onOpen?: () => void;
   onClose?: () => void;
-  onError?: (event: Event) => void;
+  onError?: (e: Event) => void;
+  reconnectDelay?: number;
 }
 
 interface UseWebSocketReturn {
   send: (msg: WsInboundMessage) => void;
-  isConnected: () => boolean;
+  disconnect: () => void;
 }
 
 export function useWebSocket({
-  url,
   onMessage,
   onOpen,
   onClose,
   onError,
+  reconnectDelay = 3000,
 }: UseWebSocketOptions): UseWebSocketReturn {
   const wsRef = useRef<WebSocket | null>(null);
-  const onMessageRef = useRef(onMessage);
-  const onOpenRef = useRef(onOpen);
-  const onCloseRef = useRef(onClose);
-  const onErrorRef = useRef(onError);
+  const intentionalClose = useRef(false);
+  const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => { onMessageRef.current = onMessage; }, [onMessage]);
-  useEffect(() => { onOpenRef.current = onOpen; }, [onOpen]);
-  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
-  useEffect(() => { onErrorRef.current = onError; }, [onError]);
+  const accessToken = useAuthStore((s) => s.accessToken);
 
-  useEffect(() => {
-    if (!url) return;
+  const clearReconnectTimer = () => {
+    if (reconnectTimer.current !== null) {
+      clearTimeout(reconnectTimer.current);
+      reconnectTimer.current = null;
+    }
+  };
 
+  const connect = useCallback(() => {
+    if (
+      wsRef.current &&
+      (wsRef.current.readyState === WebSocket.CONNECTING ||
+        wsRef.current.readyState === WebSocket.OPEN)
+    ) {
+      return;
+    }
+
+    if (!accessToken) return;
+
+    const url = getChatWsUrl();
     const ws = new WebSocket(url);
     wsRef.current = ws;
 
     ws.onopen = () => {
-      onOpenRef.current?.();
+      intentionalClose.current = false;
+      clearReconnectTimer();
+      onOpen?.();
     };
 
-    ws.onmessage = (event: MessageEvent) => {
+    ws.onmessage = (e: MessageEvent) => {
       try {
-        const frame: WsServerFrame = JSON.parse(event.data as string);
-        onMessageRef.current(frame);
+        const frame: WsServerFrame = JSON.parse(e.data as string);
+        onMessage(frame);
       } catch {
-        console.error('[useWebSocket] Failed to parse server frame:', event.data);
+        console.error("useWebSocket: failed to parse frame", e.data);
       }
     };
 
-    ws.onclose = () => {
-      onCloseRef.current?.();
+    ws.onerror = (e: Event) => {
+      console.error("useWebSocket: error", e);
+      onError?.(e);
     };
 
-    ws.onerror = (event: Event) => {
-      onErrorRef.current?.(event);
+    ws.onclose = () => {
+      wsRef.current = null;
+      onClose?.();
+
+      if (!intentionalClose.current) {
+        reconnectTimer.current = setTimeout(() => {
+          connect();
+        }, reconnectDelay);
+      }
     };
+  }, [accessToken, onMessage, onOpen, onClose, onError, reconnectDelay]);
+
+  useEffect(() => {
+    intentionalClose.current = false;
+    connect();
 
     return () => {
-      ws.close();
-      wsRef.current = null;
+      intentionalClose.current = true;
+      clearReconnectTimer();
+
+      const ws = wsRef.current;
+      if (!ws) return;
+
+      if (ws.readyState === WebSocket.CONNECTING) {
+        ws.onopen = () => {
+          ws.close();
+        };
+      } else if (ws.readyState === WebSocket.OPEN) {
+        ws.close();
+      }
     };
-  }, [url]);
+  }, [connect]);
 
   const send = useCallback((msg: WsInboundMessage) => {
-    const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) {
-      console.warn('[useWebSocket] Cannot send — socket not open');
-      return;
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(JSON.stringify(msg));
     }
-    ws.send(JSON.stringify(msg));
   }, []);
 
-  const isConnected = useCallback(() => {
-    return wsRef.current?.readyState === WebSocket.OPEN;
+  const disconnect = useCallback(() => {
+    intentionalClose.current = true;
+    clearReconnectTimer();
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.close();
+    }
   }, []);
 
-  return { send, isConnected };
+  return { send, disconnect };
 }

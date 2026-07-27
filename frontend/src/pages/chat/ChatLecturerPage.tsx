@@ -48,30 +48,27 @@ export default function ChatLecturerPage() {
     })();
   }, []);
 
-  const wsUrl = getChatWsUrl();
-
   const handleWsMessage = useCallback(
     (frame: WsServerFrame) => {
-      if (frame.type === 'error') {
-        console.error('[Chat WS] Server error:', frame.error);
-        return;
-      }
-      if (frame.type === 'message') {
-        const msg: WsOutboundMessage = frame;
-        appendMessage(msg.conversation_id, {
-          id: msg.id,
-          sender_id: msg.sender_id,
-          body: msg.body,
-          created_at: msg.created_at,
-        });
-        updateContactLastMessage(msg.conversation_id, msg.body, msg.created_at);
-      }
+        if (frame.type === "error") {
+            console.error("[Chat WS] Server error:", frame.error);
+            return;
+        }
+        if (frame.type === "message") {
+            const msg: WsOutboundMessage = frame;
+            appendMessage(msg.conversation_id, {
+                id: msg.id,
+                sender_id: msg.sender_id,
+                body: msg.body,
+                created_at: msg.created_at,
+            });
+            updateContactLastMessage(msg.conversation_id, msg.body, msg.created_at);
+        }
     },
     [appendMessage, updateContactLastMessage]
   );
 
-  const { send, isConnected } = useWebSocket({
-    url: wsUrl,
+  const { send, disconnect } = useWebSocket({
     onMessage: handleWsMessage,
     onOpen: () => setWsConnected(true),
     onClose: () => setWsConnected(false),
@@ -123,11 +120,9 @@ export default function ChatLecturerPage() {
 
   const handleSend = useCallback(() => {
     if (!draft.trim() || activeConversationId === null) return;
-    if (!isConnected()) return;
-
     send({ conversation_id: activeConversationId, body: draft.trim() });
-    setDraft('');
-  }, [draft, activeConversationId, send, isConnected]);
+    setDraft("");
+  }, [draft, activeConversationId, send]);
 
   const handleSelectContact = useCallback(
     (conversationId: number) => {

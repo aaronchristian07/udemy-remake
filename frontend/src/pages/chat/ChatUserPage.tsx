@@ -49,15 +49,13 @@ export default function ChatUserPage() {
     })();
   }, []);
 
-  const wsUrl = getChatWsUrl();
-
   const handleWsMessage = useCallback(
     (frame: WsServerFrame) => {
-      if (frame.type === 'error') {
-        console.error('[Chat WS] Server error:', frame.error);
+      if (frame.type === "error") {
+        console.error("[Chat WS] Server error:", frame.error);
         return;
       }
-      if (frame.type === 'message') {
+      if (frame.type === "message") {
         const msg: WsOutboundMessage = frame;
         appendMessage(msg.conversation_id, {
           id: msg.id,
@@ -71,8 +69,7 @@ export default function ChatUserPage() {
     [appendMessage, updateContactLastMessage]
   );
 
-  const { send, isConnected } = useWebSocket({
-    url: wsUrl,
+  const { send, disconnect } = useWebSocket({
     onMessage: handleWsMessage,
     onOpen: () => setWsConnected(true),
     onClose: () => setWsConnected(false),
@@ -131,17 +128,10 @@ export default function ChatUserPage() {
   }, [activeConversationId, conversations]);
 
   const handleSend = useCallback(() => {
-    if (
-      !draft.trim() ||
-      activeConversationId === null ||
-      activeConversationId === AI_CONVERSATION_ID
-    )
-      return;
-    if (!isConnected()) return;
-
+    if (!draft.trim() || activeConversationId === null) return;
     send({ conversation_id: activeConversationId, body: draft.trim() });
-    setDraft('');
-  }, [draft, activeConversationId, send, isConnected]);
+    setDraft("");
+  }, [draft, activeConversationId, send]);
 
   const handleSelectContact = useCallback(
     (conversationId: number) => {
