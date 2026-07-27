@@ -27,6 +27,15 @@ export function useWebSocket({
   const intentionalClose = useRef(false);
   const reconnectTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const onMessageRef = useRef(onMessage);
+  const onOpenRef = useRef(onOpen);
+  const onCloseRef = useRef(onClose);
+  const onErrorRef = useRef(onError);
+  useEffect(() => { onMessageRef.current = onMessage; }, [onMessage]);
+  useEffect(() => { onOpenRef.current = onOpen; }, [onOpen]);
+  useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
+  useEffect(() => { onErrorRef.current = onError; }, [onError]);
+
   const accessToken = useAuthStore((s) => s.accessToken);
 
   const clearReconnectTimer = () => {
@@ -45,7 +54,9 @@ export function useWebSocket({
       return;
     }
 
-    if (!accessToken) return;
+    if (!accessToken) {
+      return;
+    }
 
     const url = getChatWsUrl();
     const ws = new WebSocket(url);
@@ -54,35 +65,31 @@ export function useWebSocket({
     ws.onopen = () => {
       intentionalClose.current = false;
       clearReconnectTimer();
-      onOpen?.();
+      onOpenRef.current?.();
     };
 
     ws.onmessage = (e: MessageEvent) => {
       try {
         const frame: WsServerFrame = JSON.parse(e.data as string);
-        onMessage(frame);
+        onMessageRef.current(frame);
       } catch {
         console.error("useWebSocket: failed to parse frame", e.data);
       }
     };
 
     ws.onerror = (e: Event) => {
-      console.error("useWebSocket: error", e);
-      onError?.(e);
+      console.error("[WS] error event", e);
+      onErrorRef.current?.(e);
     };
 
     ws.onclose = () => {
       wsRef.current = null;
-      onClose?.();
-
+      onCloseRef.current?.();
       if (!intentionalClose.current) {
-        reconnectTimer.current = setTimeout(() => {
-          connect();
-        }, reconnectDelay);
+        reconnectTimer.current = setTimeout(connect, reconnectDelay);
       }
     };
-  }, [accessToken, onMessage, onOpen, onClose, onError, reconnectDelay]);
-
+  }, [accessToken, reconnectDelay]);
   useEffect(() => {
     intentionalClose.current = false;
     connect();
