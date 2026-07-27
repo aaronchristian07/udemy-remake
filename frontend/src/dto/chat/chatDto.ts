@@ -12,7 +12,8 @@ export interface ContactDTO {
   course_id: number;
   course_title: string;
   last_message_preview: string;
-  last_message_at: string;
+  last_message_at: string | null;
+  unread_count: number;
 }
 
 export interface ContactsResponse {
@@ -47,6 +48,10 @@ export interface ConversationDTO {
 
 export interface StartConversationResponse {
   conversation: ConversationDTO;
+}
+
+export interface MarkReadResponse {
+  ok: boolean;
 }
 
 
