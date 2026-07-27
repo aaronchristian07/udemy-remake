@@ -86,3 +86,25 @@ func (r *ConversationRepository) UpdateLastMessage(ctx context.Context, convID i
 			"last_message_at":      at,
 		}).Error
 }
+
+func (r *ConversationRepository) IncrementUnreadCount(ctx context.Context, convID int64, recipientIsUser bool) error {
+	col := "lecturer_unread_count"
+	if recipientIsUser {
+		col = "user_unread_count"
+	}
+	return r.db.WithContext(ctx).
+		Model(&domain.Conversation{}).
+		Where("id = ?", convID).
+		UpdateColumn(col, gorm.Expr(col+" + 1")).Error
+}
+
+func (r *ConversationRepository) ResetUnreadCount(ctx context.Context, convID int64, callerIsUser bool) error {
+	col := "lecturer_unread_count"
+	if callerIsUser {
+		col = "user_unread_count"
+	}
+	return r.db.WithContext(ctx).
+		Model(&domain.Conversation{}).
+		Where("id = ?", convID).
+		UpdateColumn(col, 0).Error
+}

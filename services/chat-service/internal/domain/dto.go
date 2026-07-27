@@ -30,6 +30,7 @@ type ContactResponse struct {
 	CourseTitle           string     `json:"course_title"`
 	LastMessagePreview    string     `json:"last_message_preview"`
 	LastMessageAt         *time.Time `json:"last_message_at"`
+	UnreadCount           int        `json:"unread_count"`
 }
 
 type MessageItem struct {

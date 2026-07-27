@@ -132,6 +132,9 @@ func (u *ChatUsecase) HandleMessage(ctx context.Context, senderID int64, raw []b
 
 	_ = u.convRepo.UpdateLastMessage(ctx, in.ConversationID, truncate(in.Body, 80), time.Now())
 
+	recipientIsUser := senderID == conv.LecturerID
+	_ = u.convRepo.IncrementUnreadCount(ctx, in.ConversationID, recipientIsUser)
+
 	recipientID := conv.LecturerID
 	if senderID == conv.LecturerID {
 		recipientID = conv.UserID
@@ -139,6 +142,18 @@ func (u *ChatUsecase) HandleMessage(ctx context.Context, senderID int64, raw []b
 	u.hub.SendTo(recipientID, msg)
 	u.hub.SendTo(senderID, msg)
 	return nil
+}
+
+func (u *ChatUsecase) MarkRead(ctx context.Context, convID, callerID int64) error {
+	conv, err := u.convRepo.FindConversationByID(ctx, convID)
+	if err != nil {
+		return domain.ErrNotFound
+	}
+	if conv.UserID != callerID && conv.LecturerID != callerID {
+		return domain.ErrForbidden
+	}
+	callerIsUser := conv.UserID == callerID
+	return u.convRepo.ResetUnreadCount(ctx, convID, callerIsUser)
 }
 
 func truncate(s string, maxLen int) string {

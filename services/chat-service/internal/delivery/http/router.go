@@ -13,6 +13,7 @@ func RegisterRoutes(r *gin.Engine, h *ChatHandler) {
 		api.GET("/contacts", h.GetContacts)
 		api.POST("/conversations", middleware.RoleMiddleware("user"), h.StartConversation)
 		api.GET("/messages", h.GetMessages)
+		api.PATCH("/conversations/:id/read", h.MarkRead)
 	}
 
 	r.GET("/ws/chat", h.HandleWS)
