@@ -76,15 +76,18 @@ func (h *ChatHandler) GetContacts(c *gin.Context) {
 	for _, conv := range convs {
 		var counterpartID int64
 		var counterpartUsername, counterpartProfilePic string
+		var unreadCount int
 
 		if role == "lecturer" {
 			counterpartID = conv.UserID
 			counterpartUsername = conv.UserUsername
 			counterpartProfilePic = conv.UserProfilePicture
+			unreadCount = conv.LecturerUnreadCount
 		} else {
 			counterpartID = conv.LecturerID
 			counterpartUsername = conv.LecturerUsername
 			counterpartProfilePic = conv.LecturerProfilePicture
+			unreadCount = conv.UserUnreadCount
 		}
 
 		resp = append(resp, domain.ContactResponse{
@@ -96,6 +99,7 @@ func (h *ChatHandler) GetContacts(c *gin.Context) {
 			CourseTitle:           conv.CourseTitle,
 			LastMessagePreview:    conv.LastMessagePreview,
 			LastMessageAt:         conv.LastMessageAt,
+			UnreadCount:           unreadCount,
 		})
 	}
 
@@ -165,6 +169,27 @@ func (h *ChatHandler) GetMessages(c *gin.Context) {
 		HasMore:    hasMore,
 		NextCursor: nextCursor,
 	})
+}
+
+func (h *ChatHandler) MarkRead(c *gin.Context) {
+	callerID := mustInt64(c, "user_id")
+	convID, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil || convID == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid conversation id"})
+		return
+	}
+	if err := h.usecase.MarkRead(c.Request.Context(), convID, callerID); err != nil {
+		switch err {
+		case domain.ErrForbidden:
+			c.JSON(http.StatusForbidden, gin.H{"error": "you are not a party to this conversation"})
+		case domain.ErrNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error": "conversation not found"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "failed to mark as read"})
+		}
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 func mustInt64(c *gin.Context, key string) int64 {

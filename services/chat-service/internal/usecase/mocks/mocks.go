@@ -54,6 +54,12 @@ func (m *MockConversationRepo) InsertConversation(_ context.Context, userID, lec
 func (m *MockConversationRepo) UpdateLastMessage(_ context.Context, _ int64, _ string, _ time.Time) error {
 	return m.UpdateErr
 }
+func (m *MockConversationRepo) IncrementUnreadCount(ctx context.Context, convID int64, recipientIsUser bool) error {
+	return m.UpdateErr
+}
+func (m *MockConversationRepo) ResetUnreadCount(_ context.Context, _ int64, _ bool) error {
+	return m.UpdateErr
+}
 
 type MockMessageRepo struct {
 	Messages  []domain.Message
