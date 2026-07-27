@@ -30,7 +30,8 @@ async function postAiMessage(
   return data.reply;
 }
 
-export function AiChatPane({ currentUserId }: AiChatPaneProps) {
+// export function AiChatPane({ currentUserId }: AiChatPaneProps) {
+export function AiChatPane({}: AiChatPaneProps) {
   const [messages, setMessages] = useState<AiMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(false);

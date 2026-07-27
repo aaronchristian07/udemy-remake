@@ -49,7 +49,7 @@ export function ChatSidebar({
   loading,
   error,
   activeConversationId,
-  currentUserId,
+  // currentUserId,
   showAiEntry = false,
   onSelectContact,
   onSelectAi,
@@ -149,7 +149,7 @@ export function ChatSidebar({
                       {contact.counterpart_username}
                     </p>
                     <span className="text-zinc-600 text-xs flex-shrink-0">
-                      {formatRelativeTime(contact.last_message_at)}
+                      {formatRelativeTime(contact.last_message_at ?? "")}
                     </span>
                   </div>
                   <p className="text-zinc-500 text-xs truncate mt-0.5">

@@ -40,11 +40,10 @@ export function MessageInput({
 
   return (
     <div className="border-t border-zinc-800 bg-[#1b1b1b] px-4 py-3">
-      {/* Connection warning */}
       {!wsConnected && (
         <div className="flex items-center gap-2 mb-2 text-amber-500 text-xs font-serif">
           <WifiOff size={12} />
-          <span>Reconnecting…</span>
+          <span>Reconnecting...</span>
         </div>
       )}
 

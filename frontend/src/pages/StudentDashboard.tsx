@@ -150,19 +150,23 @@ const StudentDashboard = () => {
     }
 
     return (
-        <Dashboard
-
-            greetingTitle={`Back at it, ${user?.username ?? "Pupil"}`}
-            searchPlaceholder="E.g. How to split an atom..."
-            renderModal={(course, onClose) => (
-                <StudentCourseModal
-                    course={course} 
-                    onClose={onClose} 
-                    onAddToCart={handleAddToCart}
-                    showAddToCart={true}
-                />
+        <>
+            <Dashboard
+                greetingTitle={`Back at it, ${user?.username ?? "Pupil"}`}
+                searchPlaceholder="E.g. How to split an atom..."
+                renderModal={(course, onClose) => (
+                    <StudentCourseModal
+                        course={course} 
+                        onClose={onClose} 
+                        onAddToCart={handleAddToCart}
+                        showAddToCart={true}
+                    />
+                )}
+            />
+            {error && (
+                <p className="text-xs text-red-500 font-serif">{error}</p>
             )}
-        />
+        </>
     )
 }
 
