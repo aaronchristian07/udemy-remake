@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import { useChatStore } from '../../stores/chatStore';
-import { getContacts, getMessages, getChatWsUrl } from '../../api/chat/chatApi';
+import { getContacts, getMessages } from '../../api/chat/chatApi';
 import { useWebSocket } from '../../hooks/useWebSocket';
 import type { WsServerFrame, WsOutboundMessage } from '../../dto/chat/chatDto';
 
@@ -68,7 +68,7 @@ export default function ChatLecturerPage() {
     [appendMessage, updateContactLastMessage]
   );
 
-  const { send, disconnect } = useWebSocket({
+  const { send } = useWebSocket({
     onMessage: handleWsMessage,
     onOpen: () => setWsConnected(true),
     onClose: () => setWsConnected(false),
