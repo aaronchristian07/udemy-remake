@@ -12,6 +12,8 @@ func RegisterRoutes(
 	enrollmentHandler *EnrollmentHandler,
 	moduleHandler *ModuleHandler,
 	quizHandler *QuizHandler,
+	documentHandler *DocumentHandler,
+	videoHandler *VideoHandler,
 ) {
 	jwtMW := middleware.JWTMiddleware(componentHandler.authClient)
 	lecturerMW := middleware.RoleMiddleware("lecturer")
@@ -26,10 +28,26 @@ func RegisterRoutes(
 		api.GET("/search", courseHandler.Search)
 		api.GET("/mine", lecturerMW, courseHandler.GetMine)
 
-		api.PATCH("/components/:id/complete", componentHandler.Complete)
-		api.PUT("/components/:id/quiz", quizHandler.UpsertQuiz)
-		api.GET("/components/:id/quiz", quizHandler.GetQuiz)
-		api.POST("/components/:id/quiz/submit", quizHandler.SubmitQuiz)
+		comp := r.Group("/components/:id")
+		{
+			comp.PATCH("/components/:id/complete", componentHandler.Complete)
+			comp.PUT("/components/:id/quiz", quizHandler.UpsertQuiz)
+			comp.GET("/components/:id/quiz", quizHandler.GetQuiz)
+			comp.POST("/components/:id/quiz/submit", quizHandler.SubmitQuiz)
+
+			comp.POST("/components/:id/document", lecturerMW, documentHandler.Upload)
+			comp.GET("/components/:id/document", documentHandler.Get)
+
+			comp.POST("/components/:id/video", lecturerMW, videoHandler.Upload)
+			comp.GET("/components/:id/status", lecturerMW, videoHandler.GetStatus)
+		}
+
+		video := r.Group("/video/:component_id")
+		{
+			video.GET("/master.m3u8", videoHandler.MasterPlaylist)
+			video.GET("/:quality/playlist.m3u8", videoHandler.QualityPlaylist)
+			video.GET("/:quality/:segment", videoHandler.Segment)
+		}
 
 		api.POST("/:id/modules/:module_id/components", lecturerMW, componentHandler.CreateShell)
 
@@ -37,7 +55,6 @@ func RegisterRoutes(
 		api.PATCH("/:id/rating", componentHandler.UpsertRating)
 		api.PATCH("/:id", lecturerMW, courseHandler.Update)
 		api.GET("/:id", courseHandler.GetByID)
-
 	}
 
 	g := r.Group("/courses/:id/modules", jwtMW, lecturerMW)

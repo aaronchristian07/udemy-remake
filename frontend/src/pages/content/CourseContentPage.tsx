@@ -1,43 +1,24 @@
 import { useEffect, useState, useMemo } from "react"
 import { useNavigate, useParams } from "react-router"
 import {
-    Lock, CheckCircle, ChevronDown, ChevronRight,
-    Video, FileText, HelpCircle, Loader, MessageSquare, BookOpen, Plus,
+    Loader, MessageSquare, BookOpen, Plus,
 } from "react-feather"
 import { getCourseByID } from "../../api/course/courseApi"
 import RatingSelector from "../../components/RatingSelector"
-import DocumentViewer from "../../components/DocumentViewer"
-import QuizViewer from "../../components/QuizViewer"
-import HLSPlayer from "./HLSPlayer"
+import type { ComponentData, CourseData, ModuleData } from "../../dto/course/courseDto"
+import ComponentViewer from "../../components/ComponentViewer"
+import ModuleSidebarItem from "../../components/ModuleSidebarItem"
+import { startConversation } from "../../api/chat/chatApi"
 
-
-type ComponentType = "video" | "document" | "quiz"
-
-interface ComponentData {
-    id: number
-    module_id: number
-    type: ComponentType
-    title: string
-    sort_order: number
-    is_completed: boolean
+function isModuleDone(mod: ModuleData): boolean {
+    return mod.components.length > 0 && mod.components.every((c) => c.is_completed)
 }
 
-interface ModuleData {
-    id: number
-    title: string
-    description: string
-    sort_order: number
-    components: ComponentData[]
+function isModuleLocked(modules: ModuleData[], index: number, previewMode: boolean): boolean {
+    if (previewMode) return false
+    if (index === 0) return false
+    return !isModuleDone(modules[index - 1])
 }
-
-interface CourseData {
-    id: number
-    title: string
-    rating: number
-    my_rating: number
-    modules: ModuleData[]
-}
-
 
 function normalizeComponent(raw: any): ComponentData {
     return {
@@ -65,6 +46,7 @@ function normalizeCourse(raw: any): CourseData {
     const mods: ModuleData[] = (raw.modules ?? raw.Modules ?? []).map(normalizeModule)
     return {
         id:        raw.id        ?? raw.ID        ?? 0,
+        lecturer_id:        raw.lecturer_id ?? 0,
         title:     raw.title     ?? raw.Title      ?? "",
         rating:    raw.rating    ?? raw.Rating      ?? 0,
         my_rating: raw.my_rating ?? raw.MyRating    ?? 0,
@@ -73,146 +55,8 @@ function normalizeCourse(raw: any): CourseData {
 }
 
 
-function isModuleDone(mod: ModuleData): boolean {
-    return mod.components.length > 0 && mod.components.every((c) => c.is_completed)
-}
-
-function isModuleLocked(modules: ModuleData[], index: number, previewMode: boolean): boolean {
-    if (previewMode) return false
-    if (index === 0) return false
-    return !isModuleDone(modules[index - 1])
-}
-
-
-const COMPONENT_ICON: Record<ComponentType, React.ReactNode> = {
-    video:    <Video size={12} />,
-    document: <FileText size={12} />,
-    quiz:     <HelpCircle size={12} />,
-}
-
-
-interface ModuleSidebarItemProps {
-    module: ModuleData
-    index: number
-    locked: boolean
-    isExpanded: boolean
-    activeComponentId: number | null
-    onToggleExpand: () => void
-    onSelectComponent: (componentId: number) => void
-}
-
-function ModuleSidebarItem({
-    module,
-    index,
-    locked,
-    isExpanded,
-    activeComponentId,
-    onToggleExpand,
-    onSelectComponent,
-}: ModuleSidebarItemProps) {
-    const done = isModuleDone(module)
-
-    return (
-        <div className={`flex flex-col ${locked ? "opacity-40" : ""}`}>
-            <button
-                onClick={() => !locked && onToggleExpand()}
-                disabled={locked}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-md hover:bg-zinc-800 transition-colors duration-150 disabled:cursor-not-allowed disabled:hover:bg-transparent text-left"
-            >
-                {locked ? (
-                    <Lock size={13} className="text-zinc-600 flex-shrink-0" />
-                ) : isExpanded ? (
-                    <ChevronDown size={13} className="text-zinc-500 flex-shrink-0" />
-                ) : (
-                    <ChevronRight size={13} className="text-zinc-500 flex-shrink-0" />
-                )}
-
-                <span className="flex-1 min-w-0">
-                    <span className="text-xs text-zinc-500 font-serif block">Module {index + 1}</span>
-                    <span className="text-sm font-serif text-white truncate block">
-                        {module.title || "Untitled Module"}
-                    </span>
-                </span>
-
-                {done && (
-                    <CheckCircle size={14} className="text-emerald-400 flex-shrink-0" />
-                )}
-            </button>
-
-            {isExpanded && !locked && (
-                <div className="ml-6 flex flex-col gap-0.5 mb-1">
-                    {module.components.map((comp) => (
-                        <button
-                            key={comp.id}
-                            onClick={() => onSelectComponent(comp.id)}
-                            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-left transition-colors duration-150 ${
-                                activeComponentId === comp.id
-                                    ? "bg-zinc-700 text-white"
-                                    : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-                            }`}
-                        >
-                            <span className="text-zinc-500 flex-shrink-0">{COMPONENT_ICON[comp.type]}</span>
-                            <span className="flex-1 text-xs font-serif truncate">{comp.title}</span>
-                            {comp.is_completed && (
-                                <CheckCircle size={11} className="text-emerald-400 flex-shrink-0" />
-                            )}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
-    )
-}
-
-
-interface ComponentViewerProps {
-    component: ComponentData
-    previewMode: boolean
-    onCompleted: (componentId: number) => void
-}
-
-function ComponentViewer({ component, previewMode, onCompleted }: ComponentViewerProps) {
-    return (
-        <div className="flex flex-col gap-5 max-w-3xl w-full">
-            <div>
-                <p className="font-serif text-zinc-400 text-xs tracking-widest uppercase mb-1 capitalize">
-                    {component.type}
-                </p>
-                <h2 className="font-serif text-white text-2xl font-semibold">
-                    {component.title}
-                </h2>
-            </div>
-
-            {component.type === "video" && (
-                <HLSPlayer
-                    componentID={component.id}
-                    isCompleted={component.is_completed}
-                    previewMode={previewMode}
-                    onCompleted={onCompleted}
-                />
-            )}
-            {component.type === "document" && (
-                <DocumentViewer
-                    componentID={component.id}
-                    isCompleted={component.is_completed}
-                    previewMode={previewMode}
-                    onCompleted={onCompleted}
-                />
-            )}
-            {component.type === "quiz" && (
-                <QuizViewer
-                    componentID={component.id}
-                    isCompleted={component.is_completed}
-                    previewMode={previewMode}
-                    onCompleted={onCompleted}
-                />
-            )}
-        </div>
-    )
-}
-
-
-function AITab({ courseID, previewMode }: { courseID: number; previewMode: boolean }) {
+// function AITab({ courseID, previewMode }: { courseID: number; previewMode: boolean }) {
+function AITab({ previewMode }: { courseID: number; previewMode: boolean }) {
     return (
         <div className="flex h-full">
             <div className="w-56 flex-shrink-0 border-r border-zinc-800 flex flex-col">
@@ -263,6 +107,9 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
     const [expandedModules, setExpandedModules] = useState<Set<number>>(new Set())
     const [activeComponentId, setActiveComponentId] = useState<number | null>(null)
 
+    const [chatLoading, setChatLoading] = useState(false)
+    const [chatError, setChatError] = useState("")
+
     useEffect(() => {
         setLoading(true)
         getCourseByID(courseID, setError).then((raw) => {
@@ -311,6 +158,20 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                 ),
             })),
         })
+    }
+
+    const handleChatWithLecturer = async () => {
+        if (!course) return
+        setChatLoading(true)
+        setChatError("")
+        const res = await startConversation({
+            req: { lecturer_id: course.lecturer_id, course_id: course.id },
+            setError: setChatError,
+        })
+        setChatLoading(false)
+        if (res) {
+            navigate(`/chat?conversation_id=${res.conversation.id}`)
+        }
     }
 
     
@@ -374,6 +235,25 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                             AI
                         </button>
                     </div>
+
+                    {!previewMode && (
+                        <button
+                            onClick={handleChatWithLecturer}
+                            disabled={chatLoading}
+                            title={chatError || "Chat with lecturer"}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-serif border border-zinc-700 text-zinc-300 hover:text-white hover:border-zinc-500 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
+                        >
+                            {chatLoading
+                                ? <Loader size={12} className="animate-spin" />
+                                : <MessageSquare size={12} />
+                            }
+                            Chat with Lecturer
+                        </button>
+                    )}
+
+                    {chatError && (
+                        <p className="text-red-400 text-xs font-serif">{chatError}</p>
+                    )}
 
                     {!previewMode && (
                         <RatingSelector courseID={course.id} initialRating={course.my_rating} />

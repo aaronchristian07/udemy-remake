@@ -48,4 +48,4 @@ const DashboardNavigator = () => {
     return null;
 }
 
-export default DashboardNavigator;;
+export default DashboardNavigator

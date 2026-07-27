@@ -1,7 +1,7 @@
 export type CourseLevel = "beginner" | "intermediate" | "advanced";
 export type CourseStatus = "draft" | "published";
 export type ComponentType = "video" | "document" | "quiz";
-export type ComponentStatus = "empty" | "processing" | "ready";
+export type ComponentStatus = "empty" | "processing" | "ready" | "failed";
 export type EnrolledStatus = "not_started" | "in_progress" | "completed";
 
 export interface CategoryResponse {
@@ -20,6 +20,16 @@ export interface ComponentResponse {
     created_at: string;
 }
 
+export interface ComponentData {
+    id: number
+    module_id: number
+    type: ComponentType
+    title: string
+    sort_order: number
+    is_completed: boolean
+}
+
+
 export interface ModuleResponse {
     id: number;
     course_id: number;
@@ -29,6 +39,14 @@ export interface ModuleResponse {
     components?: ComponentResponse[];
     is_completed?: boolean;
     created_at: string;
+}
+
+export interface ModuleData {
+    id: number
+    title: string
+    description: string
+    sort_order: number
+    components: ComponentData[]
 }
 
 export interface CourseResponse {
@@ -49,6 +67,15 @@ export interface CourseResponse {
     modules?: ModuleResponse[];
     created_at: string;
     updated_at: string;
+}
+
+export interface CourseData {
+    id: number
+    lecturer_id:  number
+    title: string
+    rating: number
+    my_rating: number
+    modules: ModuleData[]
 }
 
 export interface CourseProgressResponse extends CourseResponse {
