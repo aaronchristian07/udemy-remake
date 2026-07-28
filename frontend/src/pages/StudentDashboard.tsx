@@ -150,7 +150,7 @@ const StudentDashboard = () => {
     }
 
     return (
-        <>
+        <div>
             <Dashboard
                 greetingTitle={`Back at it, ${user?.username ?? "Pupil"}`}
                 searchPlaceholder="E.g. How to split an atom..."
@@ -166,7 +166,7 @@ const StudentDashboard = () => {
             {error && (
                 <p className="text-xs text-red-500 font-serif">{error}</p>
             )}
-        </>
+        </div>
     )
 }
 
