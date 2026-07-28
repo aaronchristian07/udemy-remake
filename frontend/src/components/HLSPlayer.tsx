@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import Hls from "hls.js"
 import { Loader, AlertCircle, Settings } from "react-feather"
-import { markComponentComplete } from "../../api/course/courseApi"
+import { markComponentComplete } from "../api/course/courseApi"
+import API_BASE_URL from "../config/api"
 
 interface HLSPlayerProps {
     componentID: number
@@ -9,8 +10,6 @@ interface HLSPlayerProps {
     previewMode: boolean
     onCompleted?: (componentID: number) => void
 }
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL
 
 const HLSPlayer = ({ componentID, isCompleted, previewMode, onCompleted }: HLSPlayerProps) => {
     const videoRef = useRef<HTMLVideoElement>(null)
@@ -24,7 +23,7 @@ const HLSPlayer = ({ componentID, isCompleted, previewMode, onCompleted }: HLSPl
     const [error, setError] = useState("")
     const [localCompleted, setLocalCompleted] = useState(isCompleted)
 
-    const masterPlaylistUrl = `${API_BASE}/api/video/${componentID}/master.m3u8`
+    const masterPlaylistUrl = `${API_BASE_URL}/api/video/${componentID}/master.m3u8`
 
     useEffect(() => {
         const video = videoRef.current

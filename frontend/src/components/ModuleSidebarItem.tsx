@@ -1,16 +1,6 @@
 import { CheckCircle, ChevronDown, ChevronRight, FileText, HelpCircle, Lock, Video } from "react-feather"
 import type { ComponentType, ModuleData } from "../dto/course/courseDto"
 
-interface ModuleSidebarItemProps {
-    module: ModuleData
-    index: number
-    locked: boolean
-    isExpanded: boolean
-    activeComponentId: number | null
-    onToggleExpand: () => void
-    onSelectComponent: (componentId: number) => void
-}
-
 const COMPONENT_ICON: Record<ComponentType, React.ReactNode> = {
     video:    <Video size={12} />,
     document: <FileText size={12} />,
@@ -22,7 +12,17 @@ function isModuleDone(mod: ModuleData): boolean {
     return mod.components.length > 0 && mod.components.every((c) => c.is_completed)
 }
 
-const ModuleSidebarItem = ({
+interface ModuleSidebarItemProps {
+    module: ModuleData
+    index: number
+    locked: boolean
+    isExpanded: boolean
+    activeComponentId: number | null
+    onToggleExpand: () => void
+    onSelectComponent: (componentId: number) => void
+}
+
+function ModuleSidebarItem({
     module,
     index,
     locked,
@@ -30,7 +30,7 @@ const ModuleSidebarItem = ({
     activeComponentId,
     onToggleExpand,
     onSelectComponent,
-}: ModuleSidebarItemProps) => {
+}: ModuleSidebarItemProps) {
     const done = isModuleDone(module)
 
     return (

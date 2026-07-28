@@ -1,15 +1,16 @@
 import type { ComponentData } from "../dto/course/courseDto"
-import HLSPlayer from "../pages/content/HLSPlayer"
+import HLSPlayer from "./HLSPlayer"
 import DocumentViewer from "./DocumentViewer"
 import QuizViewer from "./QuizViewer"
 
-export interface ComponentViewerProps {
+interface ComponentViewerProps {
     component: ComponentData
+    courseID: number
     previewMode: boolean
     onCompleted: (componentId: number) => void
 }
 
-const ComponentViewer = ({ component, previewMode, onCompleted }: ComponentViewerProps) => {
+function ComponentViewer({ component, courseID, previewMode, onCompleted }: ComponentViewerProps) {
     return (
         <div className="flex flex-col gap-5 max-w-3xl w-full">
             <div>
@@ -32,6 +33,8 @@ const ComponentViewer = ({ component, previewMode, onCompleted }: ComponentViewe
             {component.type === "document" && (
                 <DocumentViewer
                     componentID={component.id}
+                    courseID={courseID}
+                    moduleID={component.module_id}
                     isCompleted={component.is_completed}
                     previewMode={previewMode}
                     onCompleted={onCompleted}
