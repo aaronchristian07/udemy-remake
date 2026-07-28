@@ -87,7 +87,7 @@ const ProfilePage = () => {
     }, [accessToken, user]);
 
     return (
-        <main className="bg-[#141414] flex flex-col items-center pt-10 gap-5 overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
+        <main className="bg-[#141414] flex flex-col items-center py-10 gap-5 overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
             {error && <p className={ERROR_THEMES["text"]}>{error}</p>}
 
             <div className="flex gap-4 rounded-lg bg-[#1b1b1b] w-4/5 h-[15vh] border-2 border-zinc-800 py-4 px-6 items-center">

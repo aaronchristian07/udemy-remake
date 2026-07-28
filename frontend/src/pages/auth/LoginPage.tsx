@@ -56,7 +56,7 @@ const LoginPage = () => {
             <input
                 type="text" name="identifier" id="identifier"
                 className={INPUT_THEMES["text"]}
-                placeholder="Identifier or Email"
+                placeholder="Username or Email"
                 value={identifier}
                 onChange={(e)=>handleChangeIdentifier(e.target.value)}
             />
