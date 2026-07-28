@@ -1,6 +1,6 @@
 PROTO_DIR := proto
 
-.PHONY: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat proto
+.PHONY: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-video-worker proto
 
 proto-gen:
 	protoc \
@@ -29,4 +29,9 @@ copy-pb-chat:
 	copy "$(PROTO_DIR)\course\course.pb.go" "services\chat-service\internal\pb\course\"
 	copy "$(PROTO_DIR)\course\course_grpc.pb.go" "services\chat-service\internal\pb\course\"
 
-proto: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat
+copy-pb-video-worker:
+	if not exist "services\video-worker-service\internal\pb\course" mkdir services\video-worker-service\internal\pb\course
+	copy "$(PROTO_DIR)\course\course.pb.go" "services\video-worker-service\internal\pb\course\"
+	copy "$(PROTO_DIR)\course\course_grpc.pb.go" "services\video-worker-service\internal\pb\course\"
+
+proto: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-video-worker
