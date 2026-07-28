@@ -122,59 +122,61 @@ const MyCoursesPage = () => {
     }, [activeFilter])
 
     return (
-        <div className="bg-[#141414] h-full w-full py-10 overflow-y-auto flex flex-col items-center [scrollbar-color:_#6b7280_#141414]">
-            <div className="w-4/5 flex flex-col gap-6">
+        <div>
+            <div className="bg-[#141414] h-full w-full py-10 flex flex-col items-center overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
+                <div className="w-4/5 flex flex-col gap-6">
 
-                <div>
-                    <p className="font-serif text-white text-lg tracking-widest">MY LEARNING</p>
-                    <p className="font-serif text-white text-5xl mt-3">Your courses</p>
-                </div>
+                    <div>
+                        <p className="font-serif text-white text-lg tracking-widest">MY LEARNING</p>
+                        <p className="font-serif text-white text-5xl mt-3">Your courses</p>
+                    </div>
 
-                <div className="flex gap-2">
-                    {STATUS_FILTERS.map((f) => (
-                        <button
+                    <div className="flex gap-2">
+                        {STATUS_FILTERS.map((f) => (
+                            <button
                             key={f.value}
                             onClick={() => setActiveFilter(f.value)}
                             className={`font-serif text-sm px-4 py-1.5 rounded-full border transition-colors duration-200 ${
                                 activeFilter === f.value
-                                    ? "bg-white text-black border-white"
-                                    : "border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-white"
+                                ? "bg-white text-black border-white"
+                                : "border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:text-white"
                             }`}
-                        >
-                            {f.label}
-                        </button>
-                    ))}
+                            >
+                                {f.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <hr className="border-zinc-800" />
+
+                    {error && (
+                        <p className="font-serif text-red-500 text-sm">{error}</p>
+                    )}
+
+                    <div className="flex flex-col gap-3">
+                        {loading
+                            ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
+                            : courses.length === 0
+                            ? (
+                                <div className="text-center py-20">
+                                    <p className="font-serif text-zinc-500 text-xl">No courses here yet.</p>
+                                    <p className="font-serif text-zinc-600 text-sm mt-2">
+                                        {activeFilter
+                                            ? "Try a different filter."
+                                            : "Head to the dashboard to find your next course."}
+                                    </p>
+                                </div>
+                            )
+                            : courses.map((course) => (
+                                <CourseRow
+                                key={course.id}
+                                course={course}
+                                onClick={() => navigate(`/courses/${course.id}`)}
+                                />
+                            ))}
+                    </div>
+
                 </div>
-
-                <hr className="border-zinc-800" />
-
-                {error && (
-                    <p className="font-serif text-red-500 text-sm">{error}</p>
-                )}
-
-                <div className="flex flex-col gap-3">
-                    {loading
-                        ? Array.from({ length: 4 }).map((_, i) => <SkeletonCard key={i} />)
-                        : courses.length === 0
-                        ? (
-                            <div className="text-center py-20">
-                                <p className="font-serif text-zinc-500 text-xl">No courses here yet.</p>
-                                <p className="font-serif text-zinc-600 text-sm mt-2">
-                                    {activeFilter
-                                        ? "Try a different filter."
-                                        : "Head to the dashboard to find your next course."}
-                                </p>
-                            </div>
-                        )
-                        : courses.map((course) => (
-                              <CourseRow
-                                  key={course.id}
-                                  course={course}
-                                  onClick={() => navigate(`/courses/${course.id}`)}
-                              />
-                          ))}
-                </div>
-
             </div>
         </div>
     )

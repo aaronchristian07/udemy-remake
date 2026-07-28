@@ -66,7 +66,7 @@ export const Dashboard = ({ greetingTitle, searchPlaceholder, renderModal }: Das
     const isLoading = isSearching ? searchLoading : trendingLoading
 
     return (
-        <div className="bg-[#141414] h-full w-full py-10 overflow-y-auto flex flex-col items-center [scrollbar-color:_#6b7280_#141414]">
+        <div className="bg-[#141414] h-full w-full py-10 flex flex-col items-center overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
             <p className="font-serif text-white text-lg tracking-widest">COURSE CATALOG</p>
             <p className="font-serif text-white text-5xl my-5">{greetingTitle}</p>
 
@@ -120,7 +120,7 @@ export const Dashboard = ({ greetingTitle, searchPlaceholder, renderModal }: Das
 
             {error && <p className="font-serif text-red-500 text-sm mb-4">{error}</p>}
 
-            <div className="grid grid-flow-row grid-cols-5 gap-4 w-4/5">
+            <div className="min-h-[90vh] grid grid-flow-row grid-cols-5 gap-4 w-4/5">
                 {isLoading
                     ? Array.from({ length: 10 }).map((_, i) => <SkeletonCard key={i} />)
                     : displayCourses.length === 0

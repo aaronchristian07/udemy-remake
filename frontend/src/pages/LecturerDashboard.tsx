@@ -109,15 +109,17 @@ const LecturerDashboard = () => {
     if (!user || user.role.toLowerCase() !== "lecturer") {
         return null;
     }
-
+    
     return (
-        <Dashboard
-            greetingTitle={`Welcome, ${user?.username ?? "Lecturer"}`}
-            searchPlaceholder="Search courses..."
-            renderModal={(course, onClose) => (
-                <LecturerCourseModal course={course} onClose={onClose} />
-            )}
-        />
+        <div>
+            <Dashboard
+                greetingTitle={`Welcome, ${user?.username ?? "Lecturer"}`}
+                searchPlaceholder="Search courses..."
+                renderModal={(course, onClose) => (
+                    <LecturerCourseModal course={course} onClose={onClose} />
+                )}
+            />
+        </div>
     )
 }
 

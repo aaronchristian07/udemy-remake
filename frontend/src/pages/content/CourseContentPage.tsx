@@ -201,7 +201,6 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
 
     return (
         <div className="bg-[#141414] h-full w-full flex flex-col overflow-hidden">
-
             <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-800 flex-shrink-0">
                 <div className="flex items-center gap-3 min-w-0">
                     {previewMode && (
