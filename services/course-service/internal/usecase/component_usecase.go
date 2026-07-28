@@ -31,7 +31,7 @@ func NewComponentUsecase(
 	}
 }
 
-func (u *componentUsecase) AssertCourseOwnership(ctx context.Context, courseID int64, lecturerID int64) error {
+func (u *componentUsecase) assertCourseOwnership(ctx context.Context, courseID int64, lecturerID int64) error {
 	course, err := u.courseRepo.FindByIDCatalog(ctx, courseID)
 	if err != nil {
 		return err
@@ -43,7 +43,7 @@ func (u *componentUsecase) AssertCourseOwnership(ctx context.Context, courseID i
 }
 
 func (u *componentUsecase) CreateShell(ctx context.Context, component *domain.Component, courseID int64, lecturerID int64) error {
-	if err := u.AssertCourseOwnership(ctx, courseID, lecturerID); err != nil {
+	if err := u.assertCourseOwnership(ctx, courseID, lecturerID); err != nil {
 		return err
 	}
 	component.Status = domain.ComponentStatusEmpty
@@ -73,4 +73,8 @@ func (u *componentUsecase) UpsertRating(ctx context.Context, courseID int64, use
 		return err
 	}
 	return u.courseRepo.UpdateRating(ctx, courseID, avg)
+}
+
+func (u *componentUsecase) UpdateStatus(ctx context.Context, componentID int64, status domain.ComponentStatus) error {
+	return u.componentRepo.UpdateStatus(ctx, componentID, status)
 }
