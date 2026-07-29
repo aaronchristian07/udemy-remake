@@ -3,6 +3,7 @@ package activity
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"go.temporal.io/sdk/activity"
 	"google.golang.org/grpc"
@@ -12,8 +13,33 @@ import (
 	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/storage"
 )
 
+func buildMasterPlaylist(componentID int64) string {
+	var sb strings.Builder
+	sb.WriteString("#EXTM3U\n")
+	for _, q := range domain.Qualities {
+		sb.WriteString(fmt.Sprintf(
+			"#EXT-X-STREAM-INF:BANDWIDTH=%d,RESOLUTION=%s\n/api/video/%d/%s/playlist.m3u8\n",
+			q.Bandwidth, q.Resolution, componentID, q.Name,
+		))
+	}
+	return sb.String()
+}
+
 func MarkReadyActivity(ctx context.Context, input domain.MarkReadyInput) error {
 	log := activity.GetLogger(ctx)
+
+	s := storage.FromContext(ctx)
+
+	masterKey := fmt.Sprintf("courses/components/%d/video/master.m3u8", input.ComponentID)
+	masterBody := buildMasterPlaylist(input.ComponentID)
+
+	if err := s.Upload(ctx, masterKey,
+		strings.NewReader(masterBody),
+		int64(len(masterBody)),
+		"application/vnd.apple.mpegurl",
+	); err != nil {
+		return fmt.Errorf("upload master playlist: %w", err)
+	}
 
 	conn := grpcConnFromContext(ctx)
 	client := coursepb.NewCourseServiceClient(conn)
@@ -26,7 +52,6 @@ func MarkReadyActivity(ctx context.Context, input domain.MarkReadyInput) error {
 		return fmt.Errorf("update component status: %w", err)
 	}
 
-	s := storage.FromContext(ctx)
 	rawKey := fmt.Sprintf("tmp/%s/raw.mp4", input.UploadID)
 	if err := s.Delete(ctx, rawKey); err != nil {
 		log.Warn("failed to delete raw MP4", "key", rawKey, "error", err)

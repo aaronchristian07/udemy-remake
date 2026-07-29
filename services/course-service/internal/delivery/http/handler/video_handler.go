@@ -82,19 +82,19 @@ func (h *VideoHandler) MasterPlaylist(c *gin.Context) {
 		return
 	}
 
-	manifest, err := h.videoUsecase.GetMasterPlaylist(
+	url, err := h.videoUsecase.GetMasterPlaylist(
 		c.Request.Context(), componentID, mustUserID(c), c.GetString("role"),
 	)
 	if err != nil {
 		if err.Error() == "forbidden" {
-			c.JSON(http.StatusForbidden, gin.H{"error": "forbidden"})
+			c.AbortWithStatus(http.StatusForbidden)
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
 
-	c.Data(http.StatusOK, "application/vnd.apple.mpegurl", []byte(manifest))
+	c.Redirect(http.StatusFound, url)
 }
 
 func (h *VideoHandler) QualityPlaylist(c *gin.Context) {
