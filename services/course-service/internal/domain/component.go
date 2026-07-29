@@ -14,6 +14,7 @@ const (
 	ComponentStatusEmpty      ComponentStatus = "empty"
 	ComponentStatusProcessing ComponentStatus = "processing"
 	ComponentStatusReady      ComponentStatus = "ready"
+	ComponentStatusFailed     ComponentStatus = "failed"
 )
 
 type Component struct {
