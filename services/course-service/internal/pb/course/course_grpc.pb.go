@@ -19,10 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CourseService_CheckEnrollment_FullMethodName    = "/course.CourseService/CheckEnrollment"
-	CourseService_GrantEnrollment_FullMethodName    = "/course.CourseService/GrantEnrollment"
-	CourseService_GetCourseSummary_FullMethodName   = "/course.CourseService/GetCourseSummary"
-	CourseService_GetUserCourseStats_FullMethodName = "/course.CourseService/GetUserCourseStats"
+	CourseService_CheckEnrollment_FullMethodName       = "/course.CourseService/CheckEnrollment"
+	CourseService_GrantEnrollment_FullMethodName       = "/course.CourseService/GrantEnrollment"
+	CourseService_GetCourseSummary_FullMethodName      = "/course.CourseService/GetCourseSummary"
+	CourseService_UpdateComponentStatus_FullMethodName = "/course.CourseService/UpdateComponentStatus"
+	CourseService_GetUserCourseStats_FullMethodName    = "/course.CourseService/GetUserCourseStats"
 )
 
 // CourseServiceClient is the client API for CourseService service.
@@ -32,6 +33,7 @@ type CourseServiceClient interface {
 	CheckEnrollment(ctx context.Context, in *CheckEnrollmentRequest, opts ...grpc.CallOption) (*CheckEnrollmentResponse, error)
 	GrantEnrollment(ctx context.Context, in *GrantEnrollmentRequest, opts ...grpc.CallOption) (*GrantEnrollmentResponse, error)
 	GetCourseSummary(ctx context.Context, in *GetCourseSummaryRequest, opts ...grpc.CallOption) (*GetCourseSummaryResponse, error)
+	UpdateComponentStatus(ctx context.Context, in *UpdateComponentStatusRequest, opts ...grpc.CallOption) (*UpdateComponentStatusResponse, error)
 	GetUserCourseStats(ctx context.Context, in *GetUserCourseStatsRequest, opts ...grpc.CallOption) (*GetUserCourseStatsResponse, error)
 }
 
@@ -73,6 +75,16 @@ func (c *courseServiceClient) GetCourseSummary(ctx context.Context, in *GetCours
 	return out, nil
 }
 
+func (c *courseServiceClient) UpdateComponentStatus(ctx context.Context, in *UpdateComponentStatusRequest, opts ...grpc.CallOption) (*UpdateComponentStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateComponentStatusResponse)
+	err := c.cc.Invoke(ctx, CourseService_UpdateComponentStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *courseServiceClient) GetUserCourseStats(ctx context.Context, in *GetUserCourseStatsRequest, opts ...grpc.CallOption) (*GetUserCourseStatsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetUserCourseStatsResponse)
@@ -90,6 +102,7 @@ type CourseServiceServer interface {
 	CheckEnrollment(context.Context, *CheckEnrollmentRequest) (*CheckEnrollmentResponse, error)
 	GrantEnrollment(context.Context, *GrantEnrollmentRequest) (*GrantEnrollmentResponse, error)
 	GetCourseSummary(context.Context, *GetCourseSummaryRequest) (*GetCourseSummaryResponse, error)
+	UpdateComponentStatus(context.Context, *UpdateComponentStatusRequest) (*UpdateComponentStatusResponse, error)
 	GetUserCourseStats(context.Context, *GetUserCourseStatsRequest) (*GetUserCourseStatsResponse, error)
 	mustEmbedUnimplementedCourseServiceServer()
 }
@@ -109,6 +122,9 @@ func (UnimplementedCourseServiceServer) GrantEnrollment(context.Context, *GrantE
 }
 func (UnimplementedCourseServiceServer) GetCourseSummary(context.Context, *GetCourseSummaryRequest) (*GetCourseSummaryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCourseSummary not implemented")
+}
+func (UnimplementedCourseServiceServer) UpdateComponentStatus(context.Context, *UpdateComponentStatusRequest) (*UpdateComponentStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateComponentStatus not implemented")
 }
 func (UnimplementedCourseServiceServer) GetUserCourseStats(context.Context, *GetUserCourseStatsRequest) (*GetUserCourseStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserCourseStats not implemented")
@@ -188,6 +204,24 @@ func _CourseService_GetCourseSummary_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CourseService_UpdateComponentStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateComponentStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CourseServiceServer).UpdateComponentStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CourseService_UpdateComponentStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CourseServiceServer).UpdateComponentStatus(ctx, req.(*UpdateComponentStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _CourseService_GetUserCourseStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GetUserCourseStatsRequest)
 	if err := dec(in); err != nil {
@@ -224,6 +258,10 @@ var CourseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCourseSummary",
 			Handler:    _CourseService_GetCourseSummary_Handler,
+		},
+		{
+			MethodName: "UpdateComponentStatus",
+			Handler:    _CourseService_UpdateComponentStatus_Handler,
 		},
 		{
 			MethodName: "GetUserCourseStats",

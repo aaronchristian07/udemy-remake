@@ -116,7 +116,8 @@ func main() {
 	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
 	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
 	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage)
-	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
+	// videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
+	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, nil)
 
 	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
 	courseHandler := handler.NewCourseHandler(courseUC, authClient)
@@ -139,9 +140,9 @@ func main() {
 	)
 
 	grpcServer := grpc.NewServer()
-	coursepb.RegisterCourseServiceServer(grpcServer, grpcdelivery.NewCourseServer(enrollUC, courseUC))
+	coursepb.RegisterCourseServiceServer(grpcServer, grpcdelivery.NewCourseServer(enrollUC, courseUC, componentUC))
 
-	go grpcdelivery.StartGRPCServer(enrollUC, courseUC, cfg.GRPCPort)
+	go grpcdelivery.StartGRPCServer(enrollUC, courseUC, componentUC, cfg.GRPCPort)
 
 	if err := router.Run("0.0.0.0:" + cfg.HTTPPort); err != nil {
 		log.Fatalf("HTTP failed to serve: %v", err)

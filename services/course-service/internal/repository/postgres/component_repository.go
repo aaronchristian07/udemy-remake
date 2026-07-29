@@ -112,7 +112,7 @@ func (r *componentRepository) SetStoredFilename(ctx context.Context, componentID
 	err := r.db.WithContext(ctx).
 		Model(&domain.Component{}).
 		Where("id = ?", componentID).
-		Update("filename", filename).Error
+		Update("stored_filename", filename).Error
 	if err != nil {
 		return fmt.Errorf("failed to set component filename: %w", err)
 	}

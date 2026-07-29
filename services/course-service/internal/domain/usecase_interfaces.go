@@ -28,6 +28,7 @@ type ComponentUsecase interface {
 	CreateShell(ctx context.Context, component *Component, courseID int64, lecturerID int64) error
 	MarkComplete(ctx context.Context, componentID int64, userID int64) error
 	UpsertRating(ctx context.Context, courseID int64, userID int64, stars int) error
+	UpdateStatus(ctx context.Context, componentID int64, status ComponentStatus) error
 }
 
 type EnrollmentUsecase interface {
@@ -100,6 +101,4 @@ type VideoUsecase interface {
 		role string,
 		quality string,
 	) (string, error)
-
-	// checkAccess(ctx context.Context, componentID int64, userID int64, role string) error
 }
