@@ -101,6 +101,4 @@ type VideoUsecase interface {
 		role string,
 		quality string,
 	) (string, error)
-
-	// checkAccess(ctx context.Context, componentID int64, userID int64, role string) error
 }
