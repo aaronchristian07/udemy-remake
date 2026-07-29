@@ -317,7 +317,8 @@ services:
       - course-service
       - payment-service
       - chat-service
-      - video-worker-service
+      - video-worker-1
+      - video-worker-2
     networks:
       - esdemy-net
 
