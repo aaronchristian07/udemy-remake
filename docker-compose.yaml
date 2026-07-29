@@ -333,6 +333,7 @@ services:
       - course-service
       - payment-service
       - chat-service
+      - livestream-service
       - video-worker-1
       - video-worker-2
     networks:
@@ -439,6 +440,50 @@ services:
         condition: service_started
     networks:
       - esdemy-net
+
+  livestream-service:
+    build:
+      context: ./services/livestream-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/livestream-service/.env
+    environment:
+      DB_HOST: postgres-master
+      DB_PORT: 5432
+      DB_USER: ${LIVESTREAM_DB_USER}
+      DB_PASSWORD: ${LIVESTREAM_DB_PASSWORD}
+      DB_NAME: ${LIVESTREAM_DB_NAME}
+      LIVEKIT_URL: ${LIVEKIT_URL}
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_PUBLIC_URL}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET}
+    volumes:
+      - ./services/livestream-service:/app
+    depends_on:
+      postgres-master:
+        condition: service_healthy
+      redis-node-1:
+        condition: service_started
+      livekit-server:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - esdemy-net
+    
+  livekit-server:
+    image: livekit/livekit-server:latest
+    command: --config /etc/livekit/livekit.yaml
+    ports:
+      - "${LIVEKIT_PORT}:${LIVEKIT_PORT}"
+      - "7881:7881"
+      - "50000-60000:50000-60000/udp"
+    volumes:
+      - ./services/livestream-service/livekit.yaml:/etc/livekit/livekit.yaml:ro
+    networks:
+      - esdemy-net
+    restart: unless-stopped
   
   video-worker-1:
     build:
