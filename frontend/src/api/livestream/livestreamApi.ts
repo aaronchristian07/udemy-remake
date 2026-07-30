@@ -1,0 +1,98 @@
+import axios from 'axios';
+import type {
+  StartLivestreamRequest,
+  StartLivestreamResponse,
+  LivestreamBrowseResponse,
+  LivestreamDetail,
+  LivestreamListItem,
+  LivestreamTokenResponse,
+} from '../../dto/livestreamDto';
+import API_BASE_URL from '../../config/api';
+import authHeader from '../authHeader';
+import { parseApiError } from '../../util/errorHandling';
+
+export async function startLivestream(
+  body: StartLivestreamRequest,
+  setError?: (msg: string) => void,
+): Promise<StartLivestreamResponse | null> {
+  try {
+    const { data } = await axios.post<StartLivestreamResponse>(
+      `${API_BASE_URL}/api/livestreams`,
+      body,
+      { headers: authHeader() },
+    );
+    return data;
+  } catch (err) {
+    setError?.(parseApiError(err));
+    return null;
+  }
+}
+
+export async function browseLivestreams(
+  q?: string,
+  setError?: (msg: string) => void,
+): Promise<LivestreamListItem[]> {
+  try {
+    const params = q ? { q } : {};
+    const { data } = await axios.get<LivestreamBrowseResponse>(
+      `${API_BASE_URL}/api/livestreams`,
+      { headers: authHeader(), params },
+    );
+    return data.data;
+  } catch (err) {
+    setError?.(parseApiError(err));
+    return [];
+  }
+}
+
+export async function getLivestream(
+  id: number,
+  setError?: (msg: string) => void,
+): Promise<LivestreamDetail | null> {
+  try {
+    const { data } = await axios.get<LivestreamDetail>(
+      `${API_BASE_URL}/api/livestreams/${id}`,
+      { headers: authHeader() },
+    );
+    return data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 410) {
+      throw err;
+    }
+    setError?.(parseApiError(err));
+    return null;
+  }
+}
+
+export async function getLivestreamToken(
+  id: number,
+  setError?: (msg: string) => void,
+): Promise<LivestreamTokenResponse | null> {
+  try {
+    const { data } = await axios.get<LivestreamTokenResponse>(
+      `${API_BASE_URL}/api/livestreams/${id}/token`,
+      { headers: authHeader() },
+    );
+    return data;
+  } catch (err) {
+    setError?.(parseApiError(err));
+    return null;
+  }
+}
+
+export async function endLivestream(
+  id: number,
+  setError?: (msg: string) => void,
+): Promise<boolean> {
+  try {
+    await axios.patch(
+      `${API_BASE_URL}/api/livestreams/${id}/end`,
+      {},
+      { headers: authHeader() },
+    );
+    return true;
+  } catch (err) {
+    setError?.(parseApiError(err));
+    return false;
+  }
+}
