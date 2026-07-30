@@ -8,6 +8,7 @@ import (
 func RegisterRoutes(
 	r *gin.Engine,
 	livestreamHandler *LivestreamHandler,
+	webhookHandler *WebhookHandler,
 ) {
 	jwtMW := middleware.JWTMiddleware(livestreamHandler.authClient)
 	lecturerMW := middleware.RoleMiddleware("lecturer")
@@ -26,5 +27,7 @@ func RegisterRoutes(
 			lecturerOnly.POST("", livestreamHandler.StartLivestream)
 			lecturerOnly.PATCH("/:id/end", livestreamHandler.EndLivestream)
 		}
+
+		api.POST("/webhook", webhookHandler.HandleLiveKitWebhook)
 	}
 }
