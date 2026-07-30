@@ -475,10 +475,7 @@ services:
   livekit-server:
     image: livekit/livekit-server:latest
     command: --config /etc/livekit/livekit.yaml
-    ports:
-      - "${LIVEKIT_PORT}:${LIVEKIT_PORT}"
-      - "7881:7881"
-      - "50000-60000:50000-60000/udp"
+    network_mode: "host"
     volumes:
       - ./services/livestream-service/livekit.yaml:/etc/livekit/livekit.yaml:ro
     networks:
