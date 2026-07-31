@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"path/filepath"
 
@@ -89,7 +90,7 @@ func (h *DocumentHandler) Get(c *gin.Context) {
 		return
 	}
 
-	url, err := h.documentUsecase.GetDocumentURL(
+	body, size, contentType, filename, err := h.documentUsecase.DownloadDocument(
 		c.Request.Context(),
 		componentID, courseID, moduleID,
 		mustUserID(c), c.GetString("role"),
@@ -102,6 +103,9 @@ func (h *DocumentHandler) Get(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	defer body.Close()
 
-	c.JSON(http.StatusOK, gin.H{"url": url})
+	c.Header("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, filename))
+	c.Header("Cache-Control", "private, max-age=900") // 15 min
+	c.DataFromReader(http.StatusOK, size, contentType, body, nil)
 }

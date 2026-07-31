@@ -11,11 +11,10 @@ import (
 )
 
 type documentUsecase struct {
-	courseRepo     domain.CourseRepository
-	componentRepo  domain.ComponentRepository
-	enrollRepo     domain.EnrollmentRepository
-	uploadStorage  domain.StorageRepository // Filer-direct
-	presignStorage domain.StorageRepository // Varnish-fronted
+	courseRepo    domain.CourseRepository
+	componentRepo domain.ComponentRepository
+	enrollRepo    domain.EnrollmentRepository
+	uploadStorage domain.StorageRepository
 }
 
 func NewDocumentUsecase(
@@ -23,14 +22,12 @@ func NewDocumentUsecase(
 	componentRepo domain.ComponentRepository,
 	enrollRepo domain.EnrollmentRepository,
 	uploadStorage domain.StorageRepository,
-	presignStorage domain.StorageRepository,
 ) domain.DocumentUsecase {
 	return &documentUsecase{
-		courseRepo:     courseRepo,
-		componentRepo:  componentRepo,
-		enrollRepo:     enrollRepo,
-		uploadStorage:  uploadStorage,
-		presignStorage: presignStorage,
+		courseRepo:    courseRepo,
+		componentRepo: componentRepo,
+		enrollRepo:    enrollRepo,
+		uploadStorage: uploadStorage,
 	}
 }
 
@@ -69,6 +66,31 @@ func (u *documentUsecase) UploadDocument(
 	return key, nil
 }
 
+func (u *documentUsecase) DownloadDocument(
+	ctx context.Context,
+	componentID, courseID, moduleID, userID int64,
+	role string,
+) (io.ReadCloser, int64, string, string, error) {
+	if role == "user" {
+		enrolled, err := u.enrollRepo.IsEnrolled(ctx, userID, courseID)
+		if err != nil || !enrolled {
+			return nil, 0, "", "", errors.New("forbidden")
+		}
+	}
+
+	component, _, err := u.componentRepo.FindByIDWithModule(ctx, componentID)
+	if err != nil {
+		return nil, 0, "", "", err
+	}
+
+	key := domain.DocumentKey(courseID, moduleID, componentID, component.StoredFilename)
+	body, size, contentType, err := u.uploadStorage.Download(ctx, key)
+	if err != nil {
+		return nil, 0, "", "", fmt.Errorf("download document: %w", err)
+	}
+	return body, size, contentType, component.StoredFilename, nil
+}
+
 func (u *documentUsecase) GetDocumentURL(
 	ctx context.Context,
 	componentID int64,
@@ -76,19 +98,23 @@ func (u *documentUsecase) GetDocumentURL(
 	moduleID int64,
 	userID int64,
 	role string,
-) (string, error) {
+) (string, string, error) {
 	if role == "user" {
 		enrolled, err := u.enrollRepo.IsEnrolled(ctx, userID, courseID)
 		if err != nil || !enrolled {
-			return "", errors.New("forbidden")
+			return "", "", errors.New("forbidden")
 		}
 	}
 
 	component, _, err := u.componentRepo.FindByIDWithModule(ctx, componentID)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 
 	key := domain.DocumentKey(courseID, moduleID, componentID, component.StoredFilename)
-	return u.presignStorage.Presign(ctx, key, 60*time.Second)
+	url, err := u.uploadStorage.Presign(ctx, key, 60*time.Second)
+	if err != nil {
+		return "", "", err
+	}
+	return url, component.StoredFilename, nil
 }

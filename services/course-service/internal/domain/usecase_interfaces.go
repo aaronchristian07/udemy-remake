@@ -57,13 +57,18 @@ type DocumentUsecase interface {
 		contentType string,
 	) (string, error)
 
+	DownloadDocument(
+		ctx context.Context,
+		componentID, courseID, moduleID, userID int64, role string,
+	) (io.ReadCloser, int64, string, string, error)
+
 	GetDocumentURL(ctx context.Context,
 		componentID int64,
 		courseID int64,
 		moduleID int64,
 		userID int64,
 		role string,
-	) (string, error)
+	) (string, string, error)
 }
 
 type VideoUsecase interface {
