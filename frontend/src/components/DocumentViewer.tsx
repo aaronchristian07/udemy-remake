@@ -2,9 +2,7 @@ import { useEffect, useRef, useState, useCallback } from "react"
 import { FileText, Loader, AlertCircle, Download, RefreshCw } from "react-feather"
 import MarkCompleteButton from "./MarkCompleteButton"
 import { parseApiError } from "../util/errorHandling"
-import authHeader from "../api/authHeader"
-import API_BASE_URL from "../config/api"
-import axios from "axios"
+import { getDocument } from "../api/course/componentApi"
 
 interface DocumentViewerProps {
     componentID: number
@@ -49,25 +47,13 @@ const DocumentViewer = ({
 
     const fetchDoc = useCallback(async () => {
         try {
-            const response = await axios.get(
-                `${API_BASE_URL}/courses/components/${componentID}/document`,
-                {
-                    headers: authHeader(),
-                    params: { course_id: courseID, module_id: moduleID },
-                    responseType: "blob",
-                }
-            )
-            const blob = response.data as Blob
-            const contentDisposition = response.headers["content-disposition"] ?? ""
-            const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/)
-            const filename = filenameMatch?.[1] ?? "document"
-
-            setFileType(filename.endsWith(".pdf") ? "pdf" : "other")
-            setFilename(filename)
-
-            const url = URL.createObjectURL(blob)
-            setObjectUrl(url)
-            return url
+            const result = await getDocument(componentID, courseID, moduleID, setError)
+            if (result) {
+                setFileType(result.filename.endsWith(".pdf") ? "pdf" : "other")
+                setFilename(result.filename)
+                setObjectUrl(result.url)
+                return result.url
+            }
         } catch (err) {
             setError(parseApiError(err))
             return null
