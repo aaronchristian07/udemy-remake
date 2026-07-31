@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from "react"
 import { FileText, Loader, AlertCircle, Download, RefreshCw } from "react-feather"
-import { getDocumentUrl } from "../api/course/componentApi"
 import MarkCompleteButton from "./MarkCompleteButton"
 import { parseApiError } from "../util/errorHandling"
 import authHeader from "../api/authHeader"
@@ -31,7 +30,22 @@ const DocumentViewer = ({
     const [error, setError] = useState("")
     const [scrolledToEnd, setScrolledToEnd] = useState(false)
     const scrollRef = useRef<HTMLDivElement>(null)
+    const sentinelRef = useRef<HTMLDivElement>(null)
 
+    useEffect(() => {
+        if (fileType !== "pdf" || scrolledToEnd) return
+        const sentinel = sentinelRef.current
+        if (!sentinel) return
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry.isIntersecting) setScrolledToEnd(true)
+            },
+            { threshold: 1.0 }
+        )
+        observer.observe(sentinel)
+        return () => observer.disconnect()
+    }, [fileType, scrolledToEnd, objectUrl])
 
     const fetchDoc = useCallback(async () => {
         try {
@@ -82,13 +96,6 @@ const DocumentViewer = ({
         }
     }, [objectUrl])
 
-    const handleScroll = () => {
-        const el = scrollRef.current
-        if (!el) return
-        const atEnd = el.scrollTop + el.clientHeight >= el.scrollHeight - 24
-        if (atEnd) setScrolledToEnd(true)
-    }
-
     const handleManualRefresh = async () => {
         setLoading(true)
         setError("")
@@ -124,36 +131,31 @@ const DocumentViewer = ({
     return (
         <div className="flex flex-col gap-4 w-full pb-8">
             {fileType === "pdf" ? (
-                <div
-                    ref={scrollRef}
-                    onScroll={handleScroll}
-                    className="h-[70vh] rounded-lg overflow-y-auto border border-zinc-800 [scrollbar-color:_#6b7280_#141414]"
-                >
-                    <embed
-                        src={objectUrl || undefined}
-                        type="application/pdf"
-                        className="w-full h-full"
-                    />
-                </div>
+                <>
+                    <div
+                        ref={scrollRef}
+                        className="h-[70vh] rounded-lg overflow-y-auto border border-zinc-800 [scrollbar-color:_#6b7280_#141414]"
+                    >
+                        <embed
+                            src={objectUrl || undefined}
+                            type="application/pdf"
+                            className="w-full h-full"
+                        />
+                    </div>
+                    <div ref={sentinelRef} className="h-px w-full" />
+                </>
             ) : (
                 <div className="flex flex-col items-center justify-center gap-4 h-64 bg-zinc-900 rounded-lg border border-zinc-800">
                     <FileText size={32} className="text-zinc-600" />
                     <p className="text-sm text-zinc-400 font-serif text-center max-w-xs">
                         This file type can't be previewed inline. Download it to view.
                     </p>
-                    {/* <a
-                        href={presignedUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => setScrolledToEnd(true)}
-                        className="flex items-center gap-2 border border-zinc-700 rounded-md px-4 py-2 text-zinc-300 text-sm font-serif hover:border-zinc-500 hover:text-white transition-all duration-200"
-                    >
-                        <Download size={14} />
-                        Download document
-                    </a> */}
                     <a
                         href={objectUrl}
+                        target="_blank"
                         download={filename}
+                        rel="noopener noreferrer"
+                        onClick={() => setScrolledToEnd(true)}
                         className="flex items-center gap-2 border border-zinc-700 rounded-md px-4 py-2 text-zinc-300 text-sm font-serif hover:border-zinc-500 hover:text-white transition-all duration-200"
                     >
                         <Download size={14} />
