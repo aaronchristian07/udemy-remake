@@ -18,6 +18,7 @@ type Config struct {
 	SeaweedFilerEndpoint string
 	SeaweedAccessKey     string
 	SeaweedSecretKey     string
+	SeaweedBucket        string
 	VarnishEndpoint      string
 
 	TemporalAddr      string
@@ -44,6 +45,7 @@ func Load() *Config {
 		VarnishEndpoint:      mustEnv("VARNISH_ENDPOINT"),
 		TemporalAddr:         mustEnv("TEMPORAL_ADDR"),
 		TemporalNamespace:    mustEnv("TEMPORAL_NAMESPACE"),
+		SeaweedBucket:        mustEnv("SEAWEED_BUCKET"),
 	}
 	return cfg
 }

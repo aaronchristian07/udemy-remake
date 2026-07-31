@@ -16,12 +16,14 @@ const bucket = "esdemy"
 type storageRepository struct {
 	s3        *s3.Client
 	presigner *s3.PresignClient
+	bucket    string
 }
 
-func NewStorageRepository(client *s3.Client) domain.StorageRepository {
+func NewStorageRepository(client *s3.Client, bucket string) domain.StorageRepository {
 	return &storageRepository{
 		s3:        client,
 		presigner: s3.NewPresignClient(client),
+		bucket:    bucket,
 	}
 }
 
@@ -45,6 +47,21 @@ func (r *storageRepository) Presign(ctx context.Context, key string, ttl time.Du
 		return "", err
 	}
 	return req.URL, nil
+}
+
+func (r *storageRepository) Download(ctx context.Context, key string) (io.ReadCloser, int64, string, error) {
+	out, err := r.s3.GetObject(ctx, &s3.GetObjectInput{
+		Bucket: aws.String(r.bucket),
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		return nil, 0, "", err
+	}
+	contentType := aws.ToString(out.ContentType)
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	return out.Body, aws.ToInt64(out.ContentLength), contentType, nil
 }
 
 func (r *storageRepository) Delete(ctx context.Context, key string) error {

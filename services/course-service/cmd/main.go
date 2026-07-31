@@ -98,8 +98,8 @@ func main() {
 	uploadS3 := config.NewS3Client(cfg.SeaweedFilerEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
 	presignS3 := config.NewS3Client(cfg.VarnishEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
 
-	uploadStorage := seaweedfs.NewStorageRepository(uploadS3)
-	presignStorage := seaweedfs.NewStorageRepository(presignS3)
+	uploadStorage := seaweedfs.NewStorageRepository(uploadS3, cfg.SeaweedBucket)
+	presignStorage := seaweedfs.NewStorageRepository(presignS3, cfg.SeaweedBucket)
 
 	temporalClient, err := client.Dial(client.Options{
 		HostPort:  cfg.TemporalAddr,
@@ -115,7 +115,7 @@ func main() {
 	componentUC := usecase.NewComponentUsecase(componentRepo, completionRepo, ratingRepo, moduleRepo, courseRepo)
 	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
 	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
-	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage)
+	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage)
 	// videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
 	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, nil)
 

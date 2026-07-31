@@ -45,16 +45,20 @@ export const getDocumentUrl = async (
     courseID: number,
     moduleID: number,
     setError: (e: string) => void
-): Promise<string | null> => {
+): Promise<{ url: string, filename: string } | null> => {
     try {
-        const response = await axios.get<{ url: string }>(
+        const response = await axios.get<{ url: string, filename: string }>(
             `${API_BASE_URL}/courses/components/${componentID}/document`,
             {
                 headers: authHeader(),
                 params: { course_id: courseID, module_id: moduleID },
             }
         );
-        return response.data.url;
+        if (response) {
+            console.log("document url:  ", response.data.url)
+            console.log("document filename:  ", response.data.filename)
+        }
+        return { url: response.data.url, filename: response.data.filename };
     } catch (err) {
         setError(parseApiError(err));
         return null;
