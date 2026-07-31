@@ -24,21 +24,22 @@ func (r *componentRepository) Insert(ctx context.Context, component *domain.Comp
 
 func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) (*domain.Component, *domain.Module, error) {
 	type row struct {
-		CID        int64                  `gorm:"column:c_id"`
-		CModuleID  int64                  `gorm:"column:c_module_id"`
-		CType      domain.ComponentType   `gorm:"column:c_type"`
-		CTitle     string                 `gorm:"column:c_title"`
-		CStatus    domain.ComponentStatus `gorm:"column:c_status"`
-		CSortOrder int                    `gorm:"column:c_sort_order"`
-		CCreatedAt time.Time              `gorm:"column:c_created_at"`
-		CUpdatedAt time.Time              `gorm:"column:c_updated_at"`
-		MID        int64                  `gorm:"column:m_id"`
-		MCourseID  int64                  `gorm:"column:m_course_id"`
-		MTitle     string                 `gorm:"column:m_title"`
-		MDesc      string                 `gorm:"column:m_description"`
-		MSortOrder int                    `gorm:"column:m_sort_order"`
-		MCreatedAt time.Time              `gorm:"column:m_created_at"`
-		MUpdatedAt time.Time              `gorm:"column:m_updated_at"`
+		CID             int64                  `gorm:"column:c_id"`
+		CModuleID       int64                  `gorm:"column:c_module_id"`
+		CType           domain.ComponentType   `gorm:"column:c_type"`
+		CTitle          string                 `gorm:"column:c_title"`
+		CStatus         domain.ComponentStatus `gorm:"column:c_status"`
+		CSortOrder      int                    `gorm:"column:c_sort_order"`
+		CStoredFilename string                 `gorm:"column:c_stored_filename"`
+		CCreatedAt      time.Time              `gorm:"column:c_created_at"`
+		CUpdatedAt      time.Time              `gorm:"column:c_updated_at"`
+		MID             int64                  `gorm:"column:m_id"`
+		MCourseID       int64                  `gorm:"column:m_course_id"`
+		MTitle          string                 `gorm:"column:m_title"`
+		MDesc           string                 `gorm:"column:m_description"`
+		MSortOrder      int                    `gorm:"column:m_sort_order"`
+		MCreatedAt      time.Time              `gorm:"column:m_created_at"`
+		MUpdatedAt      time.Time              `gorm:"column:m_updated_at"`
 	}
 
 	var result row
@@ -50,6 +51,7 @@ func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) 
 			c.title       AS c_title,
 			c.status      AS c_status,
 			c.sort_order  AS c_sort_order,
+			c.stored_filename  AS c_stored_filename,
 			c.created_at  AS c_created_at,
 			c.updated_at  AS c_updated_at,
 			m.id          AS m_id,
@@ -71,12 +73,13 @@ func (r *componentRepository) FindByIDWithModule(ctx context.Context, id int64) 
 	}
 
 	component := &domain.Component{
-		Base:      domain.Base{ID: result.CID, CreatedAt: result.CCreatedAt, UpdatedAt: result.CUpdatedAt},
-		ModuleID:  result.CModuleID,
-		Type:      result.CType,
-		Title:     result.CTitle,
-		Status:    result.CStatus,
-		SortOrder: result.CSortOrder,
+		Base:           domain.Base{ID: result.CID, CreatedAt: result.CCreatedAt, UpdatedAt: result.CUpdatedAt},
+		ModuleID:       result.CModuleID,
+		Type:           result.CType,
+		Title:          result.CTitle,
+		Status:         result.CStatus,
+		SortOrder:      result.CSortOrder,
+		StoredFilename: result.CStoredFilename,
 	}
 	module := &domain.Module{
 		Base:        domain.Base{ID: result.MID, CreatedAt: result.MCreatedAt, UpdatedAt: result.MUpdatedAt},
@@ -112,7 +115,7 @@ func (r *componentRepository) SetStoredFilename(ctx context.Context, componentID
 	err := r.db.WithContext(ctx).
 		Model(&domain.Component{}).
 		Where("id = ?", componentID).
-		Update("filename", filename).Error
+		Update("stored_filename", filename).Error
 	if err != nil {
 		return fmt.Errorf("failed to set component filename: %w", err)
 	}

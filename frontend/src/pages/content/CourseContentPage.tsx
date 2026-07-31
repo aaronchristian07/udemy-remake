@@ -106,7 +106,7 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
     const [activeTab, setActiveTab] = useState<"course" | "ai">("course")
     const [expandedModules, setExpandedModules] = useState<Set<number>>(new Set())
     const [activeComponentId, setActiveComponentId] = useState<number | null>(null)
-
+    
     const [chatLoading, setChatLoading] = useState(false)
     const [chatError, setChatError] = useState("")
 
@@ -159,7 +159,7 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
             })),
         })
     }
-
+    
     const handleChatWithLecturer = async () => {
         if (!course) return
         setChatLoading(true)
@@ -234,7 +234,7 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                             AI
                         </button>
                     </div>
-
+                    
                     {!previewMode && (
                         <button
                             onClick={handleChatWithLecturer}
@@ -287,6 +287,7 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                         {activeComponent ? (
                             <ComponentViewer
                                 component={activeComponent}
+                                courseID={courseID}
                                 previewMode={previewMode}
                                 onCompleted={handleComponentCompleted}
                             />

@@ -317,6 +317,8 @@ services:
       - course-service
       - payment-service
       - chat-service
+      - video-worker-1
+      - video-worker-2
     networks:
       - esdemy-net
 
@@ -418,6 +420,64 @@ services:
       postgres-master:
         condition: service_healthy
       redis-node-1:
+        condition: service_started
+    networks:
+      - esdemy-net
+  
+  video-worker-1:
+    build:
+      context: ./services/video-worker-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/video-worker-service/.env
+    environment:
+      - TEMPORAL_ADDR={TEMPORAL_ADDR}
+      - TEMPORAL_NAMESPACE={TEMPORAL_NAMESPACE}
+      - TASK_QUEUE={TASK_QUEUE}
+      - SEAWEED_FILER_ENDPOINT={SEAWEED_FILER_ENDPOINT}
+      - SEAWEED_ACCESS_KEY=${SEAWEED_ACCESS_KEY}
+      - SEAWEED_SECRET_KEY=${SEAWEED_SECRET_KEY}
+      - SEAWEED_BUCKET={SEAWEED_BUCKET}
+      - COURSE_SERVICE_GRPC_ADDR={COURSE_SERVICE_GRPC_ADDR}
+    deploy:
+      replicas: 2
+    depends_on:
+      temporal:
+        condition: service_started
+      seaweedfs-filer:
+        condition: service_started
+      course-service:
+        condition: service_started
+    networks:
+      - esdemy-net
+
+  video-worker-2:
+    build:
+      context: ./services/video-worker-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/video-worker-service/.env
+    environment:
+      - TEMPORAL_ADDR={TEMPORAL_ADDR}
+      - TEMPORAL_NAMESPACE={TEMPORAL_NAMESPACE}
+      - TASK_QUEUE={TASK_QUEUE}
+      - SEAWEED_FILER_ENDPOINT={SEAWEED_FILER_ENDPOINT}
+      - SEAWEED_ACCESS_KEY=${SEAWEED_ACCESS_KEY}
+      - SEAWEED_SECRET_KEY=${SEAWEED_SECRET_KEY}
+      - SEAWEED_BUCKET={SEAWEED_BUCKET}
+      - COURSE_SERVICE_GRPC_ADDR={COURSE_SERVICE_GRPC_ADDR}
+    deploy:
+      replicas: 2
+    depends_on:
+      temporal:
+        condition: service_started
+      seaweedfs-filer:
+        condition: service_started
+      course-service:
         condition: service_started
     networks:
       - esdemy-net

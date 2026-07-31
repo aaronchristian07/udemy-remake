@@ -40,24 +40,58 @@ export const uploadDocument = async (
     }
 };
 
-export const getDocumentUrl = async (
+// export const getDocumentUrl = async (
+//     componentID: number,
+//     courseID: number,
+//     moduleID: number,
+//     setError: (e: string) => void
+// ): Promise<{ url: string, filename: string } | null> => {
+//     try {
+//         const response = await axios.get<{ url: string, filename: string }>(
+//             `${API_BASE_URL}/courses/components/${componentID}/document`,
+//             {
+//                 headers: authHeader(),
+//                 params: { course_id: courseID, module_id: moduleID },
+//             }
+//         );
+//         if (response) {
+//             console.log("document url:  ", response.data.url)
+//             console.log("document filename:  ", response.data.filename)
+//         }
+//         return { url: response.data.url, filename: response.data.filename };
+//     } catch (err) {
+//         setError(parseApiError(err));
+//         return null;
+//     }
+// };
+
+export const getDocument = async (
     componentID: number,
     courseID: number,
     moduleID: number,
     setError: (e: string) => void
-): Promise<string | null> => {
+): Promise<{ url: string, filename: string, filetype: string } | null> => {
     try {
-        const response = await axios.get<{ url: string }>(
+        const response = await axios.get(
             `${API_BASE_URL}/courses/components/${componentID}/document`,
             {
                 headers: authHeader(),
                 params: { course_id: courseID, module_id: moduleID },
+                responseType: "blob",
             }
-        );
-        return response.data.url;
+        )
+        const blob = response.data as Blob
+        const contentDisposition = response.headers["content-disposition"] ?? ""
+        const filenameMatch = contentDisposition.match(/filename="?([^"]+)"?/)
+        const filename = filenameMatch?.[1] ?? "document"
+
+        const filetype = filename.endsWith(".pdf") ? "pdf" : "other"
+
+        const url = URL.createObjectURL(blob)
+        return {url, filename, filetype}
     } catch (err) {
-        setError(parseApiError(err));
-        return null;
+        setError(parseApiError(err))
+        return null
     }
 };
 

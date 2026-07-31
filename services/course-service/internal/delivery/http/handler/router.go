@@ -28,21 +28,21 @@ func RegisterRoutes(
 		api.GET("/search", courseHandler.Search)
 		api.GET("/mine", lecturerMW, courseHandler.GetMine)
 
-		comp := r.Group("/components/:id")
+		comp := api.Group("/components/:id")
 		{
-			comp.PATCH("/components/:id/complete", componentHandler.Complete)
-			comp.PUT("/components/:id/quiz", quizHandler.UpsertQuiz)
-			comp.GET("/components/:id/quiz", quizHandler.GetQuiz)
-			comp.POST("/components/:id/quiz/submit", quizHandler.SubmitQuiz)
+			comp.PATCH("/complete", componentHandler.Complete)
+			comp.PUT("/quiz", quizHandler.UpsertQuiz)
+			comp.GET("/quiz", quizHandler.GetQuiz)
+			comp.POST("/quiz/submit", quizHandler.SubmitQuiz)
 
-			comp.POST("/components/:id/document", lecturerMW, documentHandler.Upload)
-			comp.GET("/components/:id/document", documentHandler.Get)
+			comp.POST("/document", lecturerMW, documentHandler.Upload)
+			comp.GET("/document", documentHandler.Get)
 
-			comp.POST("/components/:id/video", lecturerMW, videoHandler.Upload)
-			comp.GET("/components/:id/status", lecturerMW, videoHandler.GetStatus)
+			comp.POST("/video", lecturerMW, videoHandler.Upload)
+			comp.GET("/status", lecturerMW, videoHandler.GetStatus)
 		}
 
-		video := r.Group("/video/:component_id")
+		video := api.Group("/video/:component_id")
 		{
 			video.GET("/master.m3u8", videoHandler.MasterPlaylist)
 			video.GET("/:quality/playlist.m3u8", videoHandler.QualityPlaylist)

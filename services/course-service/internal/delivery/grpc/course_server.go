@@ -12,17 +12,20 @@ import (
 
 type CourseServer struct {
 	coursepb.UnimplementedCourseServiceServer
-	enrollUsecase domain.EnrollmentUsecase
-	courseUsecase domain.CourseUsecase
+	enrollUsecase    domain.EnrollmentUsecase
+	courseUsecase    domain.CourseUsecase
+	componentUsecase domain.ComponentUsecase
 }
 
 func NewCourseServer(
 	enrollUsecase domain.EnrollmentUsecase,
 	courseUsecase domain.CourseUsecase,
+	componentUsecase domain.ComponentUsecase,
 ) *CourseServer {
 	return &CourseServer{
-		enrollUsecase: enrollUsecase,
-		courseUsecase: courseUsecase,
+		enrollUsecase:    enrollUsecase,
+		courseUsecase:    courseUsecase,
+		componentUsecase: componentUsecase,
 	}
 }
 
@@ -96,4 +99,26 @@ func (s *CourseServer) GetUserCourseStats(ctx context.Context, req *coursepb.Get
 		EnrolledCount:  enrolled,
 		CompletedCount: completed,
 	}, nil
+}
+
+func (s *CourseServer) UpdateComponentStatus(ctx context.Context, req *coursepb.UpdateComponentStatusRequest) (*coursepb.UpdateComponentStatusResponse, error) {
+	if req.ComponentId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "component_id is required")
+	}
+
+	var cs domain.ComponentStatus
+	switch req.Status {
+	case "ready":
+		cs = domain.ComponentStatusReady
+	case "failed":
+		cs = domain.ComponentStatusFailed
+	default:
+		return nil, status.Errorf(codes.InvalidArgument, "invalid status %q", req.Status)
+	}
+
+	if err := s.componentUsecase.UpdateStatus(ctx, req.ComponentId, cs); err != nil {
+		return nil, status.Errorf(codes.Internal, "update component status: %v", err)
+	}
+
+	return &coursepb.UpdateComponentStatusResponse{}, nil
 }
