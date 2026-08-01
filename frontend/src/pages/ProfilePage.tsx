@@ -109,7 +109,6 @@ const ProfilePage = () => {
     useEffect(() => {
         if (!targetUserId || !accessToken) return;
         setLoading(true);
-        console.log("target user id: ", targetUserId)
         const req: GetUserProfileRequest = { userId: Number(targetUserId), accessToken };
         getUserProfileApi({ req, setError }).then((response) => {
             if (response) setProfile(response);
@@ -124,7 +123,6 @@ const ProfilePage = () => {
             : getEnrolledCoursesByUserID(Number(targetUserId), "completed", setCompletedError);
 
         fetchCourses.then((data) => {
-            console.log("courses: ", data)
             setCompletedCourses(data);
             setCompletedLoading(false);
         });

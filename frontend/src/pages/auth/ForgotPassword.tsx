@@ -42,10 +42,7 @@ const ForgotPassword = () => {
                 `${API_BASE_URL}/auth/forgot-password`,
                 req
             )
-            console.log("1", response)
-            console.log("", response.data)
             if (response.data) {
-                console.log("3", response.data)
                 navigate("/auth/reset-password/verify-otp", {
                     state: { email: email, purpose: OTPType.ResetPassword as OTPType }
                 })

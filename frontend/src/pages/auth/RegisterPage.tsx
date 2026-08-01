@@ -55,7 +55,6 @@ const RegisterPage = () => {
             setError("Passwords must be the same")
             return false;    
         }
-        console.log("birthday:", birthday)
         return true;
     }
 

@@ -53,7 +53,6 @@ export const changePasswordApi = async ({req, setError}: ChangePasswordApiProps)
         }
         return 0;
     } catch (err) {
-        console.log("error:", parseApiError(err));
         setError(parseApiError(err));
         return 0;
     }

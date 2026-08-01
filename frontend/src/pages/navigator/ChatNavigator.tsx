@@ -16,10 +16,8 @@ const ChatNavigator = () => {
 
         // TODO: read role from access token instead
         if (role === "lecturer") {
-            console.log("lecturer")
             navigate("/lecturer/chat", { replace: true });
         } else if (role === "user" || role === "student") {
-            console.log("user")
             navigate("/student/chat", { replace: true });
         }
     }, [user, navigate]);
