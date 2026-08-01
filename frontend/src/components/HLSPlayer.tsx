@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react"
 import Hls from "hls.js"
 import { Loader, AlertCircle, Settings } from "react-feather"
 import { markComponentComplete } from "../api/course/courseApi"
-import API_BASE_URL from "../config/api"
 import { useAuthStore } from "../stores/authStore"
 import { getMasterPlaylistUrl } from "../api/course/componentApi"
 
@@ -26,7 +25,7 @@ const HLSPlayer = ({ componentID, isCompleted, previewMode, onCompleted }: HLSPl
     const [localCompleted, setLocalCompleted] = useState(isCompleted)
 
     const masterPlaylistUrl = getMasterPlaylistUrl(componentID);
-
+    
     useEffect(() => {
         const video = videoRef.current
         if (!video) return
