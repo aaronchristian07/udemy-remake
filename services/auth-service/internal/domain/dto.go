@@ -41,6 +41,7 @@ type UserResponse struct {
 	Username   string  `json:"username"`
 	Role       string  `json:"role"`
 	ProfilePic *string `json:"profile_pic"`
+	Bio        *string `json:"bio"`
 }
 
 type UserProfile struct {
@@ -49,9 +50,14 @@ type UserProfile struct {
 	Email          string  `json:"email"`
 	Role           string  `json:"role"`
 	ProfilePic     *string `json:"profile_pic"`
+	Bio            *string `json:"bio"`
 	DateOfBirth    string  `json:"date_of_birth"`
 	EnrolledCount  int64   `json:"enrolled_count"`
 	CompletedCount int64   `json:"completed_count"`
+}
+
+type UpdateProfileRequest struct {
+	Bio *string `json:"bio"`
 }
 
 func ToUserResponse(u *User) UserResponse {
@@ -60,5 +66,6 @@ func ToUserResponse(u *User) UserResponse {
 		Username:   u.Username,
 		Role:       u.Role,
 		ProfilePic: u.ProfilePicture,
+		Bio:        u.Bio,
 	}
 }
