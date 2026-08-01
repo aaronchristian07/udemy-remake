@@ -8,7 +8,7 @@ type CourseRepository interface {
 	Insert(ctx context.Context, course *Course) error
 	Update(ctx context.Context, course *Course) error
 	FindByIDCatalog(ctx context.Context, id int64) (*CourseResponse, error)
-	FindByIDWithModules(ctx context.Context, id int64) (*CourseResponse, error)
+	FindByIDWithModules(ctx context.Context, id, userID int64) (*CourseResponse, error)
 	FindByLecturer(ctx context.Context, lecturerID int64, status string) ([]*Course, error)
 	FindTrending(ctx context.Context, category string) ([]*Course, error)
 	Search(ctx context.Context, query string) ([]*Course, error)

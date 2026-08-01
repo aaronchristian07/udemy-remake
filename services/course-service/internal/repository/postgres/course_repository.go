@@ -54,7 +54,7 @@ func (r *courseRepository) FindByIDCatalog(ctx context.Context, id int64) (*doma
 	return courseToResponse(result.Course, result.CategoryName, result.ModuleCount, nil), nil
 }
 
-func (r *courseRepository) FindByIDWithModules(ctx context.Context, id int64) (*domain.CourseResponse, error) {
+func (r *courseRepository) FindByIDWithModules(ctx context.Context, id, userID int64) (*domain.CourseResponse, error) {
 	type courseRow struct {
 		domain.Course
 		CategoryName string `gorm:"column:category_name"`
@@ -96,6 +96,23 @@ func (r *courseRepository) FindByIDWithModules(ctx context.Context, id int64) (*
 		}
 	}
 
+	completedSet := make(map[int64]struct{})
+	if len(components) > 0 && userID > 0 {
+		componentIDs := make([]int64, len(components))
+		for i, c := range components {
+			componentIDs[i] = c.ID
+		}
+		var completions []domain.ComponentCompletion
+		if err := r.db.WithContext(ctx).
+			Where("user_id = ? AND component_id IN ?", userID, componentIDs).
+			Find(&completions).Error; err != nil {
+			return nil, err
+		}
+		for _, cc := range completions {
+			completedSet[cc.ComponentID] = struct{}{}
+		}
+	}
+
 	byModule := make(map[int64][]domain.Component)
 	for _, c := range components {
 		byModule[c.ModuleID] = append(byModule[c.ModuleID], c)
@@ -106,14 +123,16 @@ func (r *courseRepository) FindByIDWithModules(ctx context.Context, id int64) (*
 		comps := byModule[m.ID]
 		compResponses := make([]domain.ComponentResponse, len(comps))
 		for j, c := range comps {
+			_, done := completedSet[c.ID]
 			compResponses[j] = domain.ComponentResponse{
-				ID:        c.ID,
-				ModuleID:  c.ModuleID,
-				Type:      c.Type,
-				Title:     c.Title,
-				Status:    c.Status,
-				SortOrder: c.SortOrder,
-				CreatedAt: c.CreatedAt,
+				ID:          c.ID,
+				ModuleID:    c.ModuleID,
+				Type:        c.Type,
+				Title:       c.Title,
+				Status:      c.Status,
+				SortOrder:   c.SortOrder,
+				IsCompleted: &done,
+				CreatedAt:   c.CreatedAt,
 			}
 		}
 		moduleResponses[i] = domain.ModuleResponse{

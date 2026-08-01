@@ -54,14 +54,14 @@ func (u *courseUsecase) Update(ctx context.Context, course *domain.Course, lectu
 
 func (u *courseUsecase) GetByID(ctx context.Context, courseID int64, userID int64, role string) (*domain.CourseResponse, error) {
 	if role == "lecturer" {
-		return u.courseRepo.FindByIDWithModules(ctx, courseID)
+		return u.courseRepo.FindByIDWithModules(ctx, courseID, userID)
 	}
 	enrolled, err := u.courseRepo.IsEnrolled(ctx, userID, courseID)
 	if err != nil {
 		return nil, err
 	}
 	if enrolled {
-		return u.courseRepo.FindByIDWithModules(ctx, courseID)
+		return u.courseRepo.FindByIDWithModules(ctx, courseID, userID)
 	}
 	return u.courseRepo.FindByIDCatalog(ctx, courseID)
 }
