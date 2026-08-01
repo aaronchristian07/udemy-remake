@@ -27,6 +27,7 @@ func RegisterRoutes(
 		api.GET("/trending", courseHandler.GetTrending)
 		api.GET("/search", courseHandler.Search)
 		api.GET("/mine", lecturerMW, courseHandler.GetMine)
+		api.GET("/lecturer/:lecturer_id", courseHandler.GetByLecturerID)
 
 		comp := api.Group("/components/:id")
 		{

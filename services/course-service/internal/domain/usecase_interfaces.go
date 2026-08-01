@@ -10,6 +10,7 @@ type CourseUsecase interface {
 	Update(ctx context.Context, course *Course, lecturerID int64) error
 	GetByID(ctx context.Context, courseID int64, userID int64, role string) (*CourseResponse, error)
 	GetMine(ctx context.Context, lecturerID int64, status string) ([]*Course, error)
+	GetByLecturerID(ctx context.Context, lecturerID int64) ([]*Course, error)
 	GetTrending(ctx context.Context, category string) ([]*Course, error)
 	Search(ctx context.Context, query string) ([]*Course, error)
 	GetCategories(ctx context.Context) ([]*Category, error)

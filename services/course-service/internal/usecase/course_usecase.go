@@ -70,6 +70,10 @@ func (u *courseUsecase) GetMine(ctx context.Context, lecturerID int64, status st
 	return u.courseRepo.FindByLecturer(ctx, lecturerID, status)
 }
 
+func (u *courseUsecase) GetByLecturerID(ctx context.Context, lecturerID int64) ([]*domain.Course, error) {
+	return u.courseRepo.FindByLecturer(ctx, lecturerID, "published")
+}
+
 func (u *courseUsecase) GetTrending(ctx context.Context, category string) ([]*domain.Course, error) {
 	return u.courseRepo.FindTrending(ctx, category)
 }
