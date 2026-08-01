@@ -8,6 +8,7 @@ export interface User {
 export interface UserProfile {
     id: number;
     username: string;
+    bio: string;
     email: string;
     role: string;
     profilePicture: string;

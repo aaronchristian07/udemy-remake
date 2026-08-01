@@ -82,6 +82,10 @@ const router = createBrowserRouter([
             element: <ProfilePage />
           },
           {
+            path: "profile/:userId",
+            element: <ProfilePage />
+          },
+          {
             path: "cart",
             element: <CartPage />
           },
