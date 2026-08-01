@@ -58,3 +58,29 @@ export const changePasswordApi = async ({req, setError}: ChangePasswordApiProps)
         return 0;
     }
 }
+
+interface UpdateBioApiProps {
+    bio: string | null;
+    accessToken: string;
+    setError: (error: string) => void;
+}
+
+export const updateBioApi = async ({bio, accessToken, setError}: UpdateBioApiProps): Promise<boolean> => {
+    try {
+        const response = await axios.patch(
+            `${API_BASE_URL}/profile`,
+            {
+                bio: bio
+            },
+            {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`
+                },
+            }
+        )
+        return response.status === 200;
+    } catch (err) {
+        setError(parseApiError(err));
+        return false;
+    }
+}

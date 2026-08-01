@@ -1,9 +1,9 @@
-import { Eye, EyeOff, BookOpen } from "react-feather";
+import { Eye, EyeOff, BookOpen, X } from "react-feather";
 import { useNavigate } from "react-router";
 import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES, LEVEL_BADGE } from "../util/styles";
 import { useEffect, useState } from "react";
 import type { GetUserProfileRequest, UserProfile } from "../dto/userDto";
-import { changePasswordApi, getUserProfileApi } from "../api/auth/userApi";
+import { changePasswordApi, getUserProfileApi, updateBioApi } from "../api/auth/userApi";
 import { getEnrolledCourses } from "../api/course/courseApi";
 import type { CourseProgressResponse } from "../dto/course/courseDto";
 import { useAuthStore } from "../stores/authStore";
@@ -34,6 +34,11 @@ const ProfilePage = () => {
 
     const [error, setError] = useState<string>("");
     const [formError, setFormError] = useState<string>("");
+
+    const [showBioModal, setShowBioModal] = useState<boolean>(false);
+    const [bioInput, setBioInput] = useState<string>("");
+    const [bioLoading, setBioLoading] = useState<boolean>(false);
+    const [bioError, setBioError] = useState<string>("");
 
     const validateInputs = (): boolean => {
         if (password === "") { setFormError("Enter a password"); return false; }
@@ -68,6 +73,39 @@ const ProfilePage = () => {
         alert("Password reset successfully!");
     };
 
+    const handleOpenBioModal = () => {
+        setBioInput(profile?.bio ?? "");
+        setBioError("");
+        setShowBioModal(true);
+    };
+
+    const handleCloseBioModal = () => {
+        setShowBioModal(false);
+        setBioInput("");
+        setBioError("");
+    };
+
+    const handleSaveBio = async () => {
+        if (bioLoading) return;
+        setBioLoading(true);
+        setBioError("");
+        try {
+            if (!accessToken) return;
+            const success = await updateBioApi({
+                bio: bioInput || null,
+                accessToken,
+                setError: setBioError
+            });
+            if (success) {
+                setProfile(prev => prev ? { ...prev, bio: bioInput } : null);
+                handleCloseBioModal();
+                alert("Bio updated successfully!");
+            }
+        } finally {
+            setBioLoading(false);
+        }
+    };
+
     useEffect(() => {
         if (!targetUserId || !accessToken) return;
         setLoading(true);
@@ -99,8 +137,11 @@ const ProfilePage = () => {
                 </div>
 
                 {isOwner && (
-                    <button className="px-3 py-4 bg-white h-[40%] rounded-md ml-auto flex items-center">
-                        <a className="font-serif text-black">Edit Profile</a>
+                    <button
+                        onClick={handleOpenBioModal}
+                        className="px-3 py-4 bg-white h-[40%] rounded-md ml-auto flex items-center hover:bg-zinc-100 transition-colors"
+                    >
+                        <a className="font-serif text-black cursor-pointer">Edit Profile</a>
                     </button>
                 )}
             </div>
@@ -218,6 +259,50 @@ const ProfilePage = () => {
                                 </button>
                             ))
                         )}
+                    </div>
+                </div>
+            )}
+
+            {showBioModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div className="bg-[#1b1b1b] border-2 border-zinc-800 rounded-lg p-6 w-96 max-w-[90vw]">
+                        <div className="flex justify-between items-center mb-4">
+                            <p className="font-serif text-xl">Edit Bio</p>
+                            <button
+                                onClick={handleCloseBioModal}
+                                className="text-zinc-400 hover:text-white transition-colors"
+                            >
+                                <X size={24} />
+                            </button>
+                        </div>
+
+                        <textarea
+                            value={bioInput}
+                            onChange={(e) => setBioInput(e.target.value)}
+                            placeholder="Write your bio (optional)"
+                            className="w-full bg-[#141414] border border-zinc-700 rounded-md p-3 text-white placeholder-zinc-500 focus:outline-none focus:border-zinc-500 resize-none"
+                            rows={4}
+                            maxLength={500}
+                        />
+                        <p className="text-xs text-zinc-500 mt-2">{bioInput.length}/500 characters</p>
+
+                        {bioError && <p className={`mt-2 ${ERROR_THEMES["text"]}`}>{bioError}</p>}
+
+                        <div className="flex gap-3 mt-4">
+                            <button
+                                onClick={handleCloseBioModal}
+                                className="flex-1 px-4 py-2 bg-zinc-700 text-white rounded-md hover:bg-zinc-600 transition-colors"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                onClick={handleSaveBio}
+                                disabled={bioLoading}
+                                className={`flex-1 px-4 py-2 bg-white text-black rounded-md font-medium hover:bg-zinc-100 transition-colors disabled:opacity-50 ${bioLoading ? "cursor-not-allowed" : ""}`}
+                            >
+                                {bioLoading ? "Saving..." : "Save"}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
