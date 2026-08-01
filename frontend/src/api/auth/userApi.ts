@@ -83,3 +83,36 @@ export const updateBioApi = async ({bio, accessToken, setError}: UpdateBioApiPro
         return false;
     }
 }
+
+interface UpdateProfileApiProps {
+    username?: string;
+    email?: string;
+    bio?: string | null;
+    profilePicture?: string | null;
+    accessToken: string;
+    setError: (error: string) => void;
+}
+
+export const updateProfileApi = async ({username, email, bio, profilePicture, accessToken, setError}: UpdateProfileApiProps): Promise<boolean> => {
+    try {
+        const payload: any = {};
+        if (username !== undefined) payload.username = username;
+        if (email !== undefined) payload.email = email;
+        if (bio !== undefined) payload.bio = bio;
+        if (profilePicture !== undefined) payload.profilePicture = profilePicture;
+
+        const response = await axios.patch(
+            `${API_BASE_URL}/profile`,
+            payload,
+            {
+                headers: {
+                    Authorization: `Bearer ${accessToken}`
+                },
+            }
+        )
+        return response.status === 200;
+    } catch (err) {
+        setError(parseApiError(err));
+        return false;
+    }
+}

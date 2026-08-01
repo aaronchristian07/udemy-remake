@@ -57,7 +57,10 @@ type UserProfile struct {
 }
 
 type UpdateProfileRequest struct {
-	Bio *string `json:"bio"`
+	Username       *string `json:"username"`
+	Email          *string `json:"email"`
+	Bio            *string `json:"bio"`
+	ProfilePicture *string `json:"profilePicture"`
 }
 
 func ToUserResponse(u *User) UserResponse {

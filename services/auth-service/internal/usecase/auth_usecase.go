@@ -176,8 +176,17 @@ func (u *authUsecase) ChangePassword(ctx context.Context, email, newPassword str
 
 func (u *authUsecase) UpdateProfile(ctx context.Context, userID int64, req *domain.UpdateProfileRequest) error {
 	updates := make(map[string]interface{})
+	if req.Username != nil {
+		updates["username"] = *req.Username
+	}
+	if req.Email != nil {
+		updates["email"] = *req.Email
+	}
 	if req.Bio != nil {
 		updates["bio"] = *req.Bio
+	}
+	if req.ProfilePicture != nil {
+		updates["profile_picture"] = *req.ProfilePicture
 	}
 
 	if len(updates) == 0 {
