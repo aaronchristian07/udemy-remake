@@ -9,10 +9,10 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/activity"
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/config"
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/storage"
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/workflow"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/activity"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/config"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/storage"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/workflow"
 )
 
 func main() {
@@ -51,8 +51,9 @@ func main() {
 
 	w.RegisterActivity(activity.TranscodeActivity)
 	w.RegisterActivity(activity.MarkReadyActivity)
+	w.RegisterActivity(activity.GenerateMasterPlaylistActivity)
 
-	log.Printf("video-worker-service starting, task queue: %s", cfg.TaskQueue)
+	log.Printf("video-worker starting, task queue: %s", cfg.TaskQueue)
 	if err := w.Run(worker.InterruptCh()); err != nil {
 		log.Fatalf("worker exited: %v", err)
 	}

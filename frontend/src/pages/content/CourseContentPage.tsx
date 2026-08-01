@@ -286,6 +286,7 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                     <div className="flex-1 overflow-y-auto p-8 flex justify-center [scrollbar-color:_#6b7280_#141414]">
                         {activeComponent ? (
                             <ComponentViewer
+                                key={activeComponent.id}
                                 component={activeComponent}
                                 courseID={courseID}
                                 previewMode={previewMode}

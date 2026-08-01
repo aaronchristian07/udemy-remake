@@ -12,7 +12,11 @@ volumes:
   redis-node-5-data:
   redis-node-6-data:
   seaweedfs-master-data:
+    name: web-ao-261_seaweedfs-master-data
   seaweedfs-volume-data:
+    name: web-ao-261_seaweedfs-volume-data
+  seaweedfs-filer-data:
+    name: web-ao-261_seaweedfs-filer-data 
 
 services:
   postgres-master:
@@ -254,10 +258,19 @@ services:
   seaweedfs-filer:
     image: chrislusf/seaweedfs:latest
     profiles: [infra]
-    command: filer -master=seaweedfs-master:9333
+    command: filer -master=seaweedfs-master:9333 -s3 -s3.port=8333 -s3.config=/etc/seaweed/s3-config.json
+    volumes:
+      - seaweedfs-filer-data:/data
+      - ./infra/seaweedfs/s3-config.json:/etc/seaweed/s3-config.json:ro
     depends_on:
       - seaweedfs-master
       - seaweedfs-volume
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://seaweedfs-filer:8888/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
     networks:
       - esdemy-net
 
@@ -266,6 +279,9 @@ services:
     profiles: [infra]
     volumes:
       - ./infra/varnish/default.vcl:/etc/varnish/default.vcl:ro
+    depends_on:
+      seaweedfs-filer:
+        condition: service_healthy
     networks:
       - esdemy-net
 
@@ -426,23 +442,26 @@ services:
   
   video-worker-1:
     build:
-      context: ./services/video-worker-service
+      context: ./services/video-worker
+      dockerfile: ./Dockerfile
       target: dev
     profiles: [infra]
     env_file:
       - .env
-      - ./services/video-worker-service/.env
+      - ./services/video-worker/.env
     environment:
-      - TEMPORAL_ADDR={TEMPORAL_ADDR}
-      - TEMPORAL_NAMESPACE={TEMPORAL_NAMESPACE}
-      - TASK_QUEUE={TASK_QUEUE}
-      - SEAWEED_FILER_ENDPOINT={SEAWEED_FILER_ENDPOINT}
+      - TEMPORAL_ADDR=${TEMPORAL_ADDR}
+      - TEMPORAL_NAMESPACE=${TEMPORAL_NAMESPACE}
+      - TASK_QUEUE=${TASK_QUEUE}
+      - SEAWEED_FILER_ENDPOINT=${SEAWEED_FILER_ENDPOINT}
       - SEAWEED_ACCESS_KEY=${SEAWEED_ACCESS_KEY}
       - SEAWEED_SECRET_KEY=${SEAWEED_SECRET_KEY}
-      - SEAWEED_BUCKET={SEAWEED_BUCKET}
-      - COURSE_SERVICE_GRPC_ADDR={COURSE_SERVICE_GRPC_ADDR}
-    deploy:
-      replicas: 2
+      - SEAWEED_BUCKET=${SEAWEED_BUCKET}
+      - COURSE_SERVICE_GRPC_ADDR=${COURSE_SERVICE_GRPC_ADDR}
+    volumes:
+      - ./services/video-worker:/app
+    # deploy:
+    #   replicas: 2
     depends_on:
       temporal:
         condition: service_started
@@ -455,23 +474,26 @@ services:
 
   video-worker-2:
     build:
-      context: ./services/video-worker-service
+      context: ./services/video-worker
+      dockerfile: ./Dockerfile
       target: dev
     profiles: [infra]
     env_file:
       - .env
-      - ./services/video-worker-service/.env
+      - ./services/video-worker/.env
     environment:
-      - TEMPORAL_ADDR={TEMPORAL_ADDR}
-      - TEMPORAL_NAMESPACE={TEMPORAL_NAMESPACE}
-      - TASK_QUEUE={TASK_QUEUE}
-      - SEAWEED_FILER_ENDPOINT={SEAWEED_FILER_ENDPOINT}
+      - TEMPORAL_ADDR=${TEMPORAL_ADDR}
+      - TEMPORAL_NAMESPACE=${TEMPORAL_NAMESPACE}
+      - TASK_QUEUE=${TASK_QUEUE}
+      - SEAWEED_FILER_ENDPOINT=${SEAWEED_FILER_ENDPOINT}
       - SEAWEED_ACCESS_KEY=${SEAWEED_ACCESS_KEY}
       - SEAWEED_SECRET_KEY=${SEAWEED_SECRET_KEY}
-      - SEAWEED_BUCKET={SEAWEED_BUCKET}
-      - COURSE_SERVICE_GRPC_ADDR={COURSE_SERVICE_GRPC_ADDR}
-    deploy:
-      replicas: 2
+      - SEAWEED_BUCKET=${SEAWEED_BUCKET}
+      - COURSE_SERVICE_GRPC_ADDR=${COURSE_SERVICE_GRPC_ADDR}
+    volumes:
+      - ./services/video-worker:/app
+    # deploy:
+    #   replicas: 2
     depends_on:
       temporal:
         condition: service_started

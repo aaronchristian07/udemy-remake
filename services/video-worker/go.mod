@@ -1,4 +1,4 @@
-module github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service
+module github.com/Acad600-TPA/WEB-AO-261/services/video-worker
 
 go 1.26.4
 
