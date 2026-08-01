@@ -35,6 +35,7 @@ type AuthUsecase interface {
 	ValidateToken(ctx context.Context, accessToken string) (bool, string, string, string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
 	ChangePassword(ctx context.Context, email, newPassword string) error
+	UpdateProfile(ctx context.Context, userID int64, req *domain.UpdateProfileRequest) error
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken, accessToken string) error
@@ -173,6 +174,23 @@ func (u *authUsecase) ChangePassword(ctx context.Context, email, newPassword str
 	return nil
 }
 
+func (u *authUsecase) UpdateProfile(ctx context.Context, userID int64, req *domain.UpdateProfileRequest) error {
+	updates := make(map[string]interface{})
+	if req.Bio != nil {
+		updates["bio"] = *req.Bio
+	}
+
+	if len(updates) == 0 {
+		return fmt.Errorf("no fields to update")
+	}
+
+	if err := u.userRepo.UpdateProfile(ctx, userID, updates); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword, tokenString string) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
@@ -222,6 +240,7 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 		Email:          user.Email,
 		Role:           user.Role,
 		ProfilePic:     user.ProfilePicture,
+		Bio:            user.Bio,
 		DateOfBirth:    user.DateOfBirth,
 		EnrolledCount:  courseStats.EnrolledCount,
 		CompletedCount: courseStats.CompletedCount,

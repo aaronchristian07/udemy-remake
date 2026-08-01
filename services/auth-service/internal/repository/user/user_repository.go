@@ -72,3 +72,14 @@ func (r *userRepository) UpdatePassword(ctx context.Context, email, hash string)
 	}
 	return nil
 }
+
+func (r *userRepository) UpdateProfile(ctx context.Context, userID int64, updates map[string]interface{}) error {
+	err := r.db.WithContext(ctx).
+		Model(&domain.User{}).
+		Where("id = ?", userID).
+		Updates(updates).Error
+	if err != nil {
+		return fmt.Errorf("failed to update profile: %w", err)
+	}
+	return nil
+}

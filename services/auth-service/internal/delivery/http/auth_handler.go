@@ -166,6 +166,35 @@ func (h *AuthHandler) ChangePassword(ctx *gin.Context) {
 	})
 }
 
+func (h *AuthHandler) UpdateProfile(ctx *gin.Context) {
+	userIDStr := ctx.GetString("user_id")
+	if userIDStr == "" {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"message": "user_id not found in context"})
+		return
+	}
+
+	userID, err := strconv.ParseInt(userIDStr, 10, 64)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid user_id"})
+		return
+	}
+
+	var form domain.UpdateProfileRequest
+	if err := ctx.ShouldBindJSON(&form); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "invalid request body"})
+		return
+	}
+
+	if err := h.authUsecase.UpdateProfile(ctx.Request.Context(), userID, &form); err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": err.Error()})
+		return
+	}
+
+	ctx.JSON(http.StatusOK, gin.H{
+		"message": "profile updated successfully",
+	})
+}
+
 func (h *AuthHandler) SendOTPCode(ctx *gin.Context) {
 	var form domain.SendOTPRequest
 	if err := ctx.ShouldBindJSON(&form); err != nil {

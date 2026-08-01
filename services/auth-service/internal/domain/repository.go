@@ -8,4 +8,5 @@ type UserRepository interface {
 	FindByID(ctx context.Context, id int64) (*User, error)
 	MarkVerified(ctx context.Context, email string) error
 	UpdatePassword(ctx context.Context, email, hash string) error
+	UpdateProfile(ctx context.Context, userID int64, updates map[string]interface{}) error
 }
