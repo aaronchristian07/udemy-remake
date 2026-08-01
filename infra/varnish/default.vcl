@@ -2,14 +2,7 @@ vcl 4.1;
 
 backend seaweedfs {
   .host = "seaweedfs-filer";
-  .port = "8888";
-  .probe = {
-    .url = "/";
-    .interval = 10s;
-    .timeout  = 2s;
-    .window   = 5;
-    .threshold = 3;
-  }
+  .port = "8333";
 }
 
 sub vcl_recv {
@@ -18,8 +11,6 @@ sub vcl_recv {
   }
 
   if (req.url ~ "\.(ts|m3u8)(\?|$)") {
-    set req.http.X-Original-URL = req.url;
-    set req.url = regsub(req.url, "\?.*$", "");
     return (hash);
   }
 
@@ -27,7 +18,8 @@ sub vcl_recv {
 }
 
 sub vcl_hash {
-  hash_data(req.url);
+  # Cache by path only, ignoring presigned query params
+  hash_data(regsub(req.url, "\?.*$", ""));
   hash_data(req.http.host);
   return (lookup);
 }

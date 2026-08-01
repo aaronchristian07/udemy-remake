@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/activity"
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/domain"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/activity"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/domain"
 	"go.temporal.io/sdk/temporal"
 	"go.temporal.io/sdk/workflow"
 )
@@ -47,18 +47,18 @@ func TranscodeVideoWorkflow(ctx workflow.Context, input domain.TranscodeInput) (
 		return domain.TranscodeResult{}, fmt.Errorf("transcoding failed: %v", errs)
 	}
 
-	markOpts := workflow.ActivityOptions{
+	masterOpts := workflow.ActivityOptions{
 		StartToCloseTimeout: 30 * time.Second,
 		RetryPolicy: &temporal.RetryPolicy{
-			MaximumAttempts: 5,
+			MaximumAttempts: 3,
 		},
 	}
 	if err := workflow.ExecuteActivity(
-		workflow.WithActivityOptions(ctx, markOpts),
+		workflow.WithActivityOptions(ctx, masterOpts),
 		activity.MarkReadyActivity,
 		domain.MarkReadyInput{ComponentID: input.ComponentID, UploadID: input.UploadID},
 	).Get(ctx, nil); err != nil {
-		return domain.TranscodeResult{}, fmt.Errorf("mark ready: %w", err)
+		return domain.TranscodeResult{}, fmt.Errorf("generate master playlist: %w", err)
 	}
 
 	logger.Info("TranscodeVideoWorkflow completed", "component_id", input.ComponentID)

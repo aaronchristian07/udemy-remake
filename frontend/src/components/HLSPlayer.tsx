@@ -3,6 +3,8 @@ import Hls from "hls.js"
 import { Loader, AlertCircle, Settings } from "react-feather"
 import { markComponentComplete } from "../api/course/courseApi"
 import API_BASE_URL from "../config/api"
+import { useAuthStore } from "../stores/authStore"
+import { getMasterPlaylistUrl } from "../api/course/componentApi"
 
 interface HLSPlayerProps {
     componentID: number
@@ -23,7 +25,7 @@ const HLSPlayer = ({ componentID, isCompleted, previewMode, onCompleted }: HLSPl
     const [error, setError] = useState("")
     const [localCompleted, setLocalCompleted] = useState(isCompleted)
 
-    const masterPlaylistUrl = `${API_BASE_URL}/api/video/${componentID}/master.m3u8`
+    const masterPlaylistUrl = getMasterPlaylistUrl(componentID);
 
     useEffect(() => {
         const video = videoRef.current
@@ -34,8 +36,13 @@ const HLSPlayer = ({ componentID, isCompleted, previewMode, onCompleted }: HLSPl
             setLoading(false)
             return
         }
-
-        const hls = new Hls({ startLevel: -1 })
+        const hls = new Hls({
+            startLevel: -1,
+            xhrSetup: (xhr, _url) => {
+                const token = useAuthStore.getState().accessToken
+                if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`)
+            },
+        })
         hlsRef.current = hls
         hls.loadSource(masterPlaylistUrl)
         hls.attachMedia(video)

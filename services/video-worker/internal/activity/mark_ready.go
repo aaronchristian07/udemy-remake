@@ -8,17 +8,17 @@ import (
 	"go.temporal.io/sdk/activity"
 	"google.golang.org/grpc"
 
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/domain"
-	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/pb/course"
-	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker-service/internal/storage"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/domain"
+	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/pb/course"
+	"github.com/Acad600-TPA/WEB-AO-261/services/video-worker/internal/storage"
 )
 
 func buildMasterPlaylist(componentID int64) string {
 	var sb strings.Builder
-	sb.WriteString("#EXTM3U\n")
+	sb.WriteString("#EXTM3U\n#EXT-X-VERSION:3\n")
 	for _, q := range domain.Qualities {
 		sb.WriteString(fmt.Sprintf(
-			"#EXT-X-STREAM-INF:BANDWIDTH=%d,RESOLUTION=%s\n/api/video/%d/%s/playlist.m3u8\n",
+			"#EXT-X-STREAM-INF:BANDWIDTH=%d,RESOLUTION=%s\n/api/courses/video/%d/%s/playlist.m3u8\n",
 			q.Bandwidth, q.Resolution, componentID, q.Name,
 		))
 	}
