@@ -1,6 +1,8 @@
 import { Box } from 'react-feather';
 import type { ContactDTO } from '../../dto/chat/chatDto';
 import { AI_CONVERSATION_ID } from '../../stores/chatStore';
+import { useNavigate } from 'react-router';
+import { useAuthStore } from '../../stores/authStore';
 
 interface ChatHeaderProps {
   activeConversationId: number | null;
@@ -8,6 +10,9 @@ interface ChatHeaderProps {
 }
 
 export function ChatHeader({ activeConversationId, contacts }: ChatHeaderProps) {
+  const navigate = useNavigate();
+  const currentUser = useAuthStore.getState().user;
+
   if (activeConversationId === null) return null;
 
   if (activeConversationId === AI_CONVERSATION_ID) {
@@ -48,7 +53,17 @@ export function ChatHeader({ activeConversationId, contacts }: ChatHeaderProps) 
       </div>
 
       <div>
-        <p className="text-white text-sm font-medium">{contact.counterpart_username}</p>
+        <button
+          onClick={() => {
+            const profilePath = currentUser?.role === "lecturer"
+              ? `/profile/${contact.counterpart_user_id}`
+              : `/lecturer/profile/${contact.counterpart_user_id}`;
+            navigate(profilePath);
+          }}
+          className="text-white text-sm font-medium hover:underline cursor-pointer text-left"
+        >
+          {contact.counterpart_username}
+        </button>
         <p className="text-zinc-500 text-xs truncate max-w-xs">{contact.course_title}</p>
       </div>
     </div>
