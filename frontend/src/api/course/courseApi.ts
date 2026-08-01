@@ -136,9 +136,29 @@ export const getEnrolledCourses = async (
     status: EnrolledStatus | "",
     setError: (e: string) => void
 ): Promise<CourseProgressResponse[]> => {
-    try {     
+    try {
         const response = await axios.get<CourseProgressResponse[]>(
             `${API_BASE_URL}/courses/enrolled`,
+            {
+                headers: authHeader(),
+                params: status ? { status } : undefined,
+            }
+        );
+        return response.data;
+    } catch (err) {
+        setError(parseApiError(err));
+        return [];
+    }
+};
+
+export const getEnrolledCoursesByUserID = async (
+    userID: number,
+    status: EnrolledStatus | "",
+    setError: (e: string) => void
+): Promise<CourseProgressResponse[]> => {
+    try {
+        const response = await axios.get<CourseProgressResponse[]>(
+            `${API_BASE_URL}/courses/enrolled/user/${userID}`,
             {
                 headers: authHeader(),
                 params: status ? { status } : undefined,

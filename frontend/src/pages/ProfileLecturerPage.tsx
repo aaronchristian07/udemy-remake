@@ -231,14 +231,20 @@ const ProfileLecturerPage = () => {
                                 onClick={() => navigate(`/courses/${course.id}`)}
                                 className="w-full rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden text-left hover:border-zinc-600 transition-colors duration-200 active:scale-[0.99] transition-transform flex gap-4 p-4 items-start"
                             >
-                                <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0 overflow-hidden">
-                                    <img
-                                        src={course.thumbnail_url}
-                                        alt={course.title}
-                                        className="w-full h-full object-cover"
-                                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                                    />
-                                </div>
+                                {course.thumbnail_url
+                                    ? (
+                                        <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0 overflow-hidden">
+                                            <img
+                                                src={course.thumbnail_url}
+                                                alt={course.title}
+                                                className="w-full h-full object-cover"
+                                                onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                                            />
+                                        </div>
+                                    ) : (
+                                        <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0 overflow-hidden"></div>
+                                    )
+                                }
                                 <div className="flex flex-col flex-1 min-w-0 gap-1.5">
                                     <div className="flex items-start justify-between gap-2">
                                         <p className="font-serif text-white font-semibold leading-snug truncate">{course.title}</p>

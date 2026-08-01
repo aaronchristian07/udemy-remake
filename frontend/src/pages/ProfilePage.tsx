@@ -4,7 +4,7 @@ import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES, LEVEL_BADGE } from "../util/
 import { useEffect, useState } from "react";
 import type { GetUserProfileRequest, UserProfile } from "../dto/userDto";
 import { changePasswordApi, getUserProfileApi, updateBioApi } from "../api/auth/userApi";
-import { getEnrolledCourses } from "../api/course/courseApi";
+import { getEnrolledCourses, getEnrolledCoursesByUserID } from "../api/course/courseApi";
 import type { CourseProgressResponse } from "../dto/course/courseDto";
 import { useAuthStore } from "../stores/authStore";
 import type { ChangePasswordRequest } from "../dto/authDto";
@@ -109,21 +109,26 @@ const ProfilePage = () => {
     useEffect(() => {
         if (!targetUserId || !accessToken) return;
         setLoading(true);
+        console.log("target user id: ", targetUserId)
         const req: GetUserProfileRequest = { userId: Number(targetUserId), accessToken };
         getUserProfileApi({ req, setError }).then((response) => {
             if (response) setProfile(response);
         }).finally(() => setLoading(false));
     }, [targetUserId, accessToken]);
 
-    // Completed courses only make sense for own profile
     useEffect(() => {
-        if (!isOwner || !user || !accessToken) return;
+        if (!targetUserId || !accessToken) return;
         setCompletedLoading(true);
-        getEnrolledCourses("completed", setCompletedError).then((data) => {
+        const fetchCourses = isOwner
+            ? getEnrolledCourses("completed", setCompletedError)
+            : getEnrolledCoursesByUserID(Number(targetUserId), "completed", setCompletedError);
+
+        fetchCourses.then((data) => {
+            console.log("courses: ", data)
             setCompletedCourses(data);
             setCompletedLoading(false);
         });
-    }, [isOwner, accessToken, user]);
+    }, [targetUserId, accessToken, isOwner]);
 
     return (
         <main className="bg-[#141414] w-full py-10 gap-5 flex flex-col items-center overflow-y-auto [scrollbar-color:_#6b7280_#141414]">
@@ -210,58 +215,56 @@ const ProfilePage = () => {
                 )}
             </div>
 
-            {isOwner && (
-                <div className="w-4/5">
-                    <p className="font-serif tracking-wide my-2">Achievements</p>
-                    <p className="font-serif text-2xl">Completed courses</p>
+            <div className="w-4/5">
+                <p className="font-serif tracking-wide my-2">Achievements</p>
+                <p className="font-serif text-2xl">Completed courses</p>
 
-                    {completedError && <p className={`mt-2 ${ERROR_THEMES["text"]}`}>{completedError}</p>}
+                {completedError && <p className={`mt-2 ${ERROR_THEMES["text"]}`}>{completedError}</p>}
 
-                    <div className="flex flex-col gap-3 mt-3">
-                        {completedLoading ? (
-                            Array.from({ length: 2 }).map((_, i) => (
-                                <div key={i} className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden animate-pulse flex gap-4 p-4">
-                                    <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0" />
-                                    <div className="flex flex-col gap-2 flex-1">
-                                        <div className="h-4 bg-zinc-700 rounded w-3/4" />
-                                        <div className="h-3 bg-zinc-700 rounded w-1/2" />
+                <div className="flex flex-col gap-3 mt-3">
+                    {completedLoading ? (
+                        Array.from({ length: 2 }).map((_, i) => (
+                            <div key={i} className="rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden animate-pulse flex gap-4 p-4">
+                                <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0" />
+                                <div className="flex flex-col gap-2 flex-1">
+                                    <div className="h-4 bg-zinc-700 rounded w-3/4" />
+                                    <div className="h-3 bg-zinc-700 rounded w-1/2" />
+                                </div>
+                            </div>
+                        ))
+                    ) : completedCourses.length === 0 ? (
+                        <p className="font-sans text-zinc-400">No completed courses yet.</p>
+                    ) : (
+                        completedCourses.map((course) => (
+                            <button
+                                key={course.id}
+                                onClick={() => navigate(`/courses/${course.id}`)}
+                                className="w-full rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden text-left hover:border-zinc-600 transition-colors duration-200 active:scale-[0.99] transition-transform flex gap-4 p-4 items-start"
+                            >
+                                <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0 overflow-hidden">
+                                    <img
+                                        src={course.thumbnail_url}
+                                        alt={course.title}
+                                        className="w-full h-full object-cover"
+                                        onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
+                                    />
+                                </div>
+                                <div className="flex flex-col flex-1 min-w-0 gap-1.5">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <p className="font-serif text-white font-semibold leading-snug truncate">{course.title}</p>
+                                        <span className="flex-shrink-0 text-xs font-serif px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300">Completed</span>
+                                    </div>
+                                    <div className="flex items-center gap-3 text-xs text-zinc-500 mt-0.5">
+                                        <span className={`px-2 py-0.5 rounded-full font-serif capitalize ${LEVEL_BADGE[course.level] ?? ""}`}>{course.level}</span>
+                                        <span className="flex items-center gap-1"><BookOpen size={11} />{course.module_count} module{course.module_count !== 1 ? "s" : ""}</span>
+                                        <span>{course.category.name}</span>
                                     </div>
                                 </div>
-                            ))
-                        ) : completedCourses.length === 0 ? (
-                            <p className="font-sans text-zinc-400">No completed courses yet.</p>
-                        ) : (
-                            completedCourses.map((course) => (
-                                <button
-                                    key={course.id}
-                                    onClick={() => navigate(`/courses/${course.id}`)}
-                                    className="w-full rounded-lg bg-[#1b1b1b] border border-zinc-800 overflow-hidden text-left hover:border-zinc-600 transition-colors duration-200 active:scale-[0.99] transition-transform flex gap-4 p-4 items-start"
-                                >
-                                    <div className="w-32 h-20 bg-zinc-800 rounded-md flex-shrink-0 overflow-hidden">
-                                        <img
-                                            src={course.thumbnail_url}
-                                            alt={course.title}
-                                            className="w-full h-full object-cover"
-                                            onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }}
-                                        />
-                                    </div>
-                                    <div className="flex flex-col flex-1 min-w-0 gap-1.5">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <p className="font-serif text-white font-semibold leading-snug truncate">{course.title}</p>
-                                            <span className="flex-shrink-0 text-xs font-serif px-2 py-0.5 rounded-full bg-emerald-900/60 text-emerald-300">Completed</span>
-                                        </div>
-                                        <div className="flex items-center gap-3 text-xs text-zinc-500 mt-0.5">
-                                            <span className={`px-2 py-0.5 rounded-full font-serif capitalize ${LEVEL_BADGE[course.level] ?? ""}`}>{course.level}</span>
-                                            <span className="flex items-center gap-1"><BookOpen size={11} />{course.module_count} module{course.module_count !== 1 ? "s" : ""}</span>
-                                            <span>{course.category.name}</span>
-                                        </div>
-                                    </div>
-                                </button>
-                            ))
-                        )}
-                    </div>
+                            </button>
+                        ))
+                    )}
                 </div>
-            )}
+            </div>
 
             {showBioModal && (
                 <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
