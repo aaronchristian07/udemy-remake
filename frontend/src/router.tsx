@@ -22,6 +22,9 @@ import CourseContentPage from "./pages/content/CourseContentPage";
 import ChatLecturerPage from "./pages/chat/ChatLecturerPage";
 import ChatUserPage from "./pages/chat/ChatUserPage";
 import ChatNavigator from "./pages/navigator/ChatNavigator";
+import LivestreamBrowsePage from "./pages/livestream/LivestreamBrowsePage";
+import LivestreamViewerPage from "./pages/livestream/LivestreamViewerPage";
+import StartLivestreamPage from "./pages/livestream/StartLivestreamPage";
 
 const router = createBrowserRouter([
   {
@@ -128,6 +131,18 @@ const router = createBrowserRouter([
           {
             path: "/lecturer/chat",
             element: <ChatLecturerPage />
+          },
+          {
+            path: "/livestream",
+            element: <LivestreamBrowsePage />
+          },
+          {
+            path: "/livestream/:id",
+            element: <LivestreamViewerPage />
+          },
+          {
+            path: "/lecturer/livestream",
+            element: <StartLivestreamPage />
           },
         ]
       },

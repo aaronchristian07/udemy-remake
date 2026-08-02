@@ -1,4 +1,4 @@
-import { BookOpen, Home, LogOut, MessageCircle, ShoppingCart, User } from "react-feather";
+import { BookOpen, Home, LogOut, MessageCircle, Radio, ShoppingCart, User } from "react-feather";
 import { BUTTON_THEMES } from "../util/styles";
 import { useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth/authApi";
@@ -13,6 +13,7 @@ const Sidebar = () => {
         2: "/cart",
         3: "/courses/list",
         4: "/chat",
+        5: "/livestream",
     };
 
     const selectTabTheme = (localTab: number): string => {
@@ -62,9 +63,14 @@ const Sidebar = () => {
                 >
                     <MessageCircle size={20} className={selectTabTheme(4)}/>
                 </button>
-                
-                
-                
+                <button
+                    onClick={() => handleClick(5)}
+                >
+                    <Radio size={20} className={selectTabTheme(5)}/>
+                </button>
+
+
+
                 <button
                     onClick={handleLogout}
                 >
