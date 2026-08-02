@@ -42,13 +42,14 @@ type AuthUsecase interface {
 }
 
 type authUsecase struct {
-	userRepo       domain.UserRepository
-	otpStore       domain.OTPStore
-	refreshStore   domain.RefreshStore
-	tokenBlacklist domain.TokenBlacklist
-	mailer         domain.Mailer
-	cfg            config.Config
-	courseClient   domain.CourseClient
+	userRepo          domain.UserRepository
+	otpStore          domain.OTPStore
+	refreshStore      domain.RefreshStore
+	tokenBlacklist    domain.TokenBlacklist
+	mailer            domain.Mailer
+	cfg               config.Config
+	courseClient      domain.CourseClient
+	storageRepository domain.StorageRepository
 }
 
 func NewAuthUsecase(
@@ -59,15 +60,17 @@ func NewAuthUsecase(
 	mailer domain.Mailer,
 	cfg config.Config,
 	courseClient domain.CourseClient,
+	storageRepository domain.StorageRepository,
 ) AuthUsecase {
 	return &authUsecase{
-		userRepo:       userRepo,
-		otpStore:       otpStore,
-		refreshStore:   refreshStore,
-		tokenBlacklist: tokenBlacklist,
-		mailer:         mailer,
-		cfg:            cfg,
-		courseClient:   courseClient,
+		userRepo:          userRepo,
+		otpStore:          otpStore,
+		refreshStore:      refreshStore,
+		tokenBlacklist:    tokenBlacklist,
+		mailer:            mailer,
+		cfg:               cfg,
+		courseClient:      courseClient,
+		storageRepository: storageRepository,
 	}
 }
 
@@ -243,12 +246,22 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 		return nil, fmt.Errorf("failed to get user stats: %w", err)
 	}
 
+	var profilePic *string
+	// If profile picture key exists, generate presigned URL on-demand
+	if user.ProfilePicture != nil && *user.ProfilePicture != "" {
+		key := *user.ProfilePicture
+		url, err := u.storageRepository.Presign(ctx, key, 24*time.Hour)
+		if err == nil {
+			profilePic = &url
+		}
+	}
+
 	return &domain.UserProfile{
 		ID:             user.ID,
 		Username:       user.Username,
 		Email:          user.Email,
 		Role:           user.Role,
-		ProfilePic:     user.ProfilePicture,
+		ProfilePic:     profilePic,
 		Bio:            user.Bio,
 		DateOfBirth:    user.DateOfBirth,
 		EnrolledCount:  courseStats.EnrolledCount,
