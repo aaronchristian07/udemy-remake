@@ -1,8 +1,7 @@
-import { X } from "react-feather";
 import { ERROR_THEMES } from "../../util/styles";
 import { useEffect, useState } from "react";
 import type { UserProfile } from "../../dto/userDto";
-import { updateProfileApi } from "../../api/auth/userApi";
+import { updateProfileApi, getUserProfileApi } from "../../api/auth/userApi";
 import { handleInput } from "../../util/fmt";
 
 interface ProfileEditHeaderProps {
@@ -24,7 +23,7 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
 
     useEffect(() => {
         if (profile) {
-            setEditedProfilePicture(profile.profilePicture || "");
+            setEditedProfilePicture(profile.profile_pic || "");
         }
     }, [profile]);
 
@@ -33,7 +32,7 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
             setEditedUsername(profile.username);
             setEditedEmail(profile.email);
             setEditedBio(profile.bio || "");
-            setEditedProfilePicture(profile.profilePicture || "");
+            setEditedProfilePicture(profile.profile_pic || "");
             setEditError("");
             setEditMode(true);
         }
@@ -67,23 +66,51 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
         setEditError("");
         try {
             if (!accessToken || !profile) return;
+
+            let profilePictureKey = profile.profile_pic;
+
+            if (profilePictureFile) {
+                const formData = new FormData();
+                formData.append("file", profilePictureFile);
+
+                const response = await fetch(`/api/profile/picture`, {
+                    method: "POST",
+                    headers: {
+                        "Authorization": `Bearer ${accessToken}`
+                    },
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    setEditError(error.error || "Failed to upload profile picture");
+                    return;
+                }
+
+                const data = await response.json();
+                profilePictureKey = data.key;
+            }
+
             const success = await updateProfileApi({
                 username: editedUsername,
                 email: editedEmail,
                 bio: editedBio || null,
-                profilePicture: editedProfilePicture || null,
+                profilePicture: profilePictureKey || null,
                 accessToken,
                 setError: setEditError
             });
             if (success) {
-                const updatedProfile: UserProfile = {
-                    ...profile,
-                    username: editedUsername,
-                    email: editedEmail,
-                    bio: editedBio,
-                    profilePicture: editedProfilePicture
-                };
-                onProfileUpdate?.(updatedProfile);
+                const updatedProfileResponse = await getUserProfileApi({
+                    req: {
+                        userId: profile.id,
+                        accessToken
+                    },
+                    setError: setEditError
+                });
+
+                if (updatedProfileResponse) {
+                    onProfileUpdate?.(updatedProfileResponse);
+                }
                 alert("Profile updated successfully!");
                 handleExitEditMode();
             }
