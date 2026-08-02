@@ -13,18 +13,15 @@ func RegisterRoutes(
 	jwtMW := middleware.JWTMiddleware(livestreamHandler.authClient)
 	lecturerMW := middleware.RoleMiddleware("lecturer")
 
-	api := r.Group("/livestreams")
+	api := r.Group("/livestreams", jwtMW)
 	{
-		authenticated := api.Group("", jwtMW)
-		{
-			authenticated.GET("", livestreamHandler.Browse)
-			authenticated.GET("/:id", livestreamHandler.GetDetail)
-			authenticated.GET("/:id/token", livestreamHandler.GetToken)
-		}
+		api.GET("/", livestreamHandler.Browse)
+		api.GET("/:id", livestreamHandler.GetDetail)
+		api.GET("/:id/token", livestreamHandler.GetToken)
 
-		lecturerOnly := api.Group("", jwtMW, lecturerMW)
+		lecturerOnly := api.Group("/", lecturerMW)
 		{
-			lecturerOnly.POST("", livestreamHandler.StartLivestream)
+			lecturerOnly.POST("/", livestreamHandler.StartLivestream)
 			lecturerOnly.PATCH("/:id/end", livestreamHandler.EndLivestream)
 		}
 

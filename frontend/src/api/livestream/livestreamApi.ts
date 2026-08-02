@@ -17,7 +17,7 @@ export async function startLivestream(
 ): Promise<StartLivestreamResponse | null> {
   try {
     const { data } = await axios.post<StartLivestreamResponse>(
-      `${API_BASE_URL}/api/livestreams`,
+      `${API_BASE_URL}/livestreams/`,
       body,
       { headers: authHeader() },
     );
@@ -35,7 +35,7 @@ export async function browseLivestreams(
   try {
     const params = q ? { q } : {};
     const { data } = await axios.get<LivestreamBrowseResponse>(
-      `${API_BASE_URL}/api/livestreams`,
+      `${API_BASE_URL}/livestreams/`,
       { headers: authHeader(), params },
     );
     return data.data;
@@ -51,7 +51,7 @@ export async function getLivestream(
 ): Promise<LivestreamDetail | null> {
   try {
     const { data } = await axios.get<LivestreamDetail>(
-      `${API_BASE_URL}/api/livestreams/${id}`,
+      `${API_BASE_URL}/livestreams/${id}`,
       { headers: authHeader() },
     );
     return data;
@@ -70,7 +70,7 @@ export async function getLivestreamToken(
 ): Promise<LivestreamTokenResponse | null> {
   try {
     const { data } = await axios.get<LivestreamTokenResponse>(
-      `${API_BASE_URL}/api/livestreams/${id}/token`,
+      `${API_BASE_URL}/livestreams/${id}/token`,
       { headers: authHeader() },
     );
     return data;
@@ -86,7 +86,7 @@ export async function endLivestream(
 ): Promise<boolean> {
   try {
     await axios.patch(
-      `${API_BASE_URL}/api/livestreams/${id}/end`,
+      `${API_BASE_URL}/livestreams/${id}/end`,
       {},
       { headers: authHeader() },
     );
