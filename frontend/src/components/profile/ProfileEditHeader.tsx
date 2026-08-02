@@ -1,7 +1,7 @@
 import { ERROR_THEMES } from "../../util/styles";
 import { useEffect, useState } from "react";
 import type { UserProfile } from "../../dto/userDto";
-import { updateProfileApi, getUserProfileApi } from "../../api/auth/userApi";
+import { updateProfileApi, getUserProfileApi, uploadProfilePictureApi } from "../../api/auth/userApi";
 import { handleInput } from "../../util/fmt";
 
 interface ProfileEditHeaderProps {
@@ -70,25 +70,16 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
             let profilePictureKey = profile.profile_pic;
 
             if (profilePictureFile) {
-                const formData = new FormData();
-                formData.append("file", profilePictureFile);
-
-                const response = await fetch(`/api/profile/picture`, {
-                    method: "POST",
-                    headers: {
-                        "Authorization": `Bearer ${accessToken}`
-                    },
-                    body: formData
+                const uploadResult = await uploadProfilePictureApi({
+                    file: profilePictureFile,
+                    setError: setEditError
                 });
 
-                if (!response.ok) {
-                    const error = await response.json();
-                    setEditError(error.error || "Failed to upload profile picture");
+                if (!uploadResult) {
                     return;
                 }
 
-                const data = await response.json();
-                profilePictureKey = data.key;
+                profilePictureKey = uploadResult.key;
             }
 
             const success = await updateProfileApi({

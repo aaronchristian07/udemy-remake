@@ -3,6 +3,7 @@ import API_BASE_URL from "../../config/api";
 import { parseApiError } from "../../util/errorHandling";
 import type { GetUserProfileRequest, GetUserProfileResponse, UserProfile } from "../../dto/userDto";
 import type { ChangePasswordRequest } from "../../dto/authDto";
+import authHeader from "../authHeader";
 
 interface GetUserProfileApiProps {
     req: GetUserProfileRequest;
@@ -81,6 +82,33 @@ export const updateBioApi = async ({bio, accessToken, setError}: UpdateBioApiPro
     } catch (err) {
         setError(parseApiError(err));
         return false;
+    }
+}
+
+interface UploadProfilePictureApiProps {
+    file: File;
+    setError: (error: string) => void;
+}
+
+export const uploadProfilePictureApi = async ({file, setError}: UploadProfilePictureApiProps): Promise<{ filename: string; key: string } | null> => {
+    try {
+        const formData = new FormData();
+        formData.append("file", file);
+
+        const response = await axios.post<{ filename: string; key: string }>(
+            `${API_BASE_URL}/profile/picture`,
+            formData,
+            {
+                headers: {
+                    ...authHeader(),
+                    "Content-Type": "multipart/form-data"
+                },
+            }
+        )
+        return response.data;
+    } catch (err) {
+        setError(parseApiError(err));
+        return null;
     }
 }
 
