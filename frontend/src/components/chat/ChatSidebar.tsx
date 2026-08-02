@@ -55,16 +55,6 @@ export function ChatSidebar({
   onSelectAi,
 }: ChatSidebarProps) {
   const isAiActive = activeConversationId === AI_CONVERSATION_ID;
-  useEffect(() => {
-    if (!contacts) {
-      console.error("NULL contacts")
-    } else if (contacts == undefined) {
-      console.log("contacts undefined")
-    } else {
-      console.log("contacts body present")
-      console.log(contacts.length)
-    }
-  }, [])
 
   return (
     <div className="flex flex-col h-full bg-[#1b1b1b] border-r-2 border-zinc-800 w-72 flex-shrink-0">

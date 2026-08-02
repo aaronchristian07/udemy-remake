@@ -35,19 +35,21 @@ type AuthUsecase interface {
 	ValidateToken(ctx context.Context, accessToken string) (bool, string, string, string, error)
 	ResetPassword(ctx context.Context, email, newPassword, tokenString string) error
 	ChangePassword(ctx context.Context, email, newPassword string) error
+	UpdateProfile(ctx context.Context, userID int64, req *domain.UpdateProfileRequest) error
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken, accessToken string) error
 }
 
 type authUsecase struct {
-	userRepo       domain.UserRepository
-	otpStore       domain.OTPStore
-	refreshStore   domain.RefreshStore
-	tokenBlacklist domain.TokenBlacklist
-	mailer         domain.Mailer
-	cfg            config.Config
-	courseClient   domain.CourseClient
+	userRepo          domain.UserRepository
+	otpStore          domain.OTPStore
+	refreshStore      domain.RefreshStore
+	tokenBlacklist    domain.TokenBlacklist
+	mailer            domain.Mailer
+	cfg               config.Config
+	courseClient      domain.CourseClient
+	storageRepository domain.StorageRepository
 }
 
 func NewAuthUsecase(
@@ -58,15 +60,17 @@ func NewAuthUsecase(
 	mailer domain.Mailer,
 	cfg config.Config,
 	courseClient domain.CourseClient,
+	storageRepository domain.StorageRepository,
 ) AuthUsecase {
 	return &authUsecase{
-		userRepo:       userRepo,
-		otpStore:       otpStore,
-		refreshStore:   refreshStore,
-		tokenBlacklist: tokenBlacklist,
-		mailer:         mailer,
-		cfg:            cfg,
-		courseClient:   courseClient,
+		userRepo:          userRepo,
+		otpStore:          otpStore,
+		refreshStore:      refreshStore,
+		tokenBlacklist:    tokenBlacklist,
+		mailer:            mailer,
+		cfg:               cfg,
+		courseClient:      courseClient,
+		storageRepository: storageRepository,
 	}
 }
 
@@ -173,6 +177,32 @@ func (u *authUsecase) ChangePassword(ctx context.Context, email, newPassword str
 	return nil
 }
 
+func (u *authUsecase) UpdateProfile(ctx context.Context, userID int64, req *domain.UpdateProfileRequest) error {
+	updates := make(map[string]interface{})
+	if req.Username != nil {
+		updates["username"] = *req.Username
+	}
+	if req.Email != nil {
+		updates["email"] = *req.Email
+	}
+	if req.Bio != nil {
+		updates["bio"] = *req.Bio
+	}
+	if req.ProfilePicture != nil {
+		updates["profile_picture"] = *req.ProfilePicture
+	}
+
+	if len(updates) == 0 {
+		return fmt.Errorf("no fields to update")
+	}
+
+	if err := u.userRepo.UpdateProfile(ctx, userID, updates); err != nil {
+		return err
+	}
+
+	return nil
+}
+
 func (u *authUsecase) ResetPassword(ctx context.Context, email, newPassword, tokenString string) error {
 	hash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
 	if err != nil {
@@ -216,12 +246,23 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 		return nil, fmt.Errorf("failed to get user stats: %w", err)
 	}
 
+	var profilePic *string
+	// If profile picture key exists, generate presigned URL on-demand
+	if user.ProfilePicture != nil && *user.ProfilePicture != "" {
+		key := *user.ProfilePicture
+		url, err := u.storageRepository.Presign(ctx, key, 24*time.Hour)
+		if err == nil {
+			profilePic = &url
+		}
+	}
+
 	return &domain.UserProfile{
 		ID:             user.ID,
 		Username:       user.Username,
 		Email:          user.Email,
 		Role:           user.Role,
-		ProfilePic:     user.ProfilePicture,
+		ProfilePic:     profilePic,
+		Bio:            user.Bio,
 		DateOfBirth:    user.DateOfBirth,
 		EnrolledCount:  courseStats.EnrolledCount,
 		CompletedCount: courseStats.CompletedCount,

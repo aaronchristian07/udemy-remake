@@ -9,11 +9,12 @@ import (
 
 	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/pb/course"
 	grpcclient "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/grpc"
+	seaweedfs "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/seaweedfs"
 	repository "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/repository/user"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
+	cfgpkg "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
 	deliverygrpc "github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/grpc"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/delivery/http"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
@@ -28,9 +29,9 @@ import (
 )
 
 func main() {
-	config := config.Load()
+	cfg := cfgpkg.Load()
 
-	smtpPortInt, err := strconv.Atoi(config.SMTPPort)
+	smtpPortInt, err := strconv.Atoi(cfg.SMTPPort)
 	if err != nil {
 		log.Fatalf("failed to convert SMTP_PORT to int: %s", err)
 	}
@@ -38,7 +39,7 @@ func main() {
 	// db, err := gorm.Open(postgres.Open(config.DBString))
 
 	dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s",
-		config.DBHost, config.DBUser, config.DBPassword, config.DBName, config.DBPort)
+		cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort)
 	db, err := gorm.Open(postgres.Open(dsn))
 	if err != nil {
 		log.Fatalf("failed to connect to database: %s", err)
@@ -50,7 +51,7 @@ func main() {
 	fmt.Println("ran migration")
 
 	courseConn, err := grpc.NewClient(
-		config.CourseGRPCAddr,
+		cfg.CourseGRPCAddr,
 		grpc.WithTransportCredentials(insecure.NewCredentials()),
 	)
 	if err != nil {
@@ -61,8 +62,8 @@ func main() {
 	courseClient := grpcclient.NewCourseGRPCClient(coursepb.NewCourseServiceClient(courseConn))
 
 	clusterClient := redis.NewClusterClient(&redis.ClusterOptions{
-		Addrs:        strings.Split(config.RedisAddrs, ","),
-		Password:     config.RedisPass,
+		Addrs:        strings.Split(cfg.RedisAddrs, ","),
+		Password:     cfg.RedisPass,
 		DialTimeout:  10 * time.Second,
 		ReadTimeout:  30 * time.Second,
 		WriteTimeout: 30 * time.Second,
@@ -74,17 +75,24 @@ func main() {
 	otpStore := cache.NewRedisOTPStore(clusterClient)
 	tokenBlacklist := cache.NewRedisTokenBlacklist(clusterClient)
 	refreshStore := cache.NewRedisRefreshStore(clusterClient)
-	smtpMailer := mailer.NewSMTPMailer(config.SMTPHost, smtpPortInt, config.SMTPUser, config.SMTPPass)
+	smtpMailer := mailer.NewSMTPMailer(cfg.SMTPHost, smtpPortInt, cfg.SMTPUser, cfg.SMTPPass)
 
-	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, config, courseClient)
+	uploadS3 := cfgpkg.NewS3Client(cfg.SeaweedFilerEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
+	presignS3 := cfgpkg.NewS3Client(cfg.VarnishEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
+
+	uploadStorage := seaweedfs.NewStorageRepository(uploadS3, cfg.SeaweedBucket)
+	presignStorage := seaweedfs.NewStorageRepository(presignS3, cfg.SeaweedBucket)
+
+	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, cfg, courseClient, presignStorage)
 	authHandler := http.NewAuthHandler(authUsecase)
+	profileHandler := http.NewProfileHandler(userRepo, uploadStorage, cfg)
 
 	router := gin.Default()
-	http.RegisterRoutes(router, authUsecase, authHandler, tokenBlacklist, config)
+	http.RegisterRoutes(router, authUsecase, authHandler, profileHandler, tokenBlacklist, cfg)
 
-	go deliverygrpc.StartGRPCServer(authUsecase, config.GRPCPort)
+	go deliverygrpc.StartGRPCServer(authUsecase, cfg.GRPCPort)
 
-	if err := router.Run("0.0.0.0:" + config.HTTPPort); err != nil {
+	if err := router.Run("0.0.0.0:" + cfg.HTTPPort); err != nil {
 		log.Fatalf("HTTP failed to serve: %v", err)
 	}
 }

@@ -2,10 +2,12 @@ import { BookOpen, Home, LogOut, MessageCircle, ShoppingCart, User } from "react
 import { BUTTON_THEMES } from "../util/styles";
 import { useLocation, useNavigate } from "react-router";
 import { logoutApi } from "../api/auth/authApi";
+import { useAuthStore } from "../stores/authStore";
 
 const Sidebar = () => {
     const navigate = useNavigate();
     const { pathname } = useLocation();
+    const user = useAuthStore.getState().user;
 
     const TAB_ROUTES: Record<number, string> = {
         0: "/dashboard",
@@ -16,12 +18,20 @@ const Sidebar = () => {
     };
 
     const selectTabTheme = (localTab: number): string => {
-        const isActive = pathname.endsWith(TAB_ROUTES[localTab]);
+        let isActive = pathname.endsWith(TAB_ROUTES[localTab]);
+        if (localTab === 1) {
+            isActive = pathname.includes("/profile");
+        }
         return BUTTON_THEMES["navbar"][isActive ? "active" : "inactive"];
     };
 
     const handleClick = (localTab: number) => {
-        navigate(TAB_ROUTES[localTab]);
+        if (localTab === 1) {
+            const profilePath = user?.role === "lecturer" ? "/lecturer/profile" : "/profile";
+            navigate(profilePath);
+        } else {
+            navigate(TAB_ROUTES[localTab]);
+        }
     };
 
     const handleLogout = async () => {

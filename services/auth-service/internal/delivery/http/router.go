@@ -9,7 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func RegisterRoutes(router *gin.Engine, authUsecase usecase.AuthUsecase, authHandler *AuthHandler, tokenBlacklist domain.TokenBlacklist, cfg config.Config) {
+func RegisterRoutes(router *gin.Engine, authUsecase usecase.AuthUsecase, authHandler *AuthHandler, profileHandler *ProfileHandler, tokenBlacklist domain.TokenBlacklist, cfg config.Config) {
 	authGroup := router.Group("/auth")
 	{
 		authGroup.POST("/register", authHandler.RegisterUser)
@@ -25,6 +25,8 @@ func RegisterRoutes(router *gin.Engine, authUsecase usecase.AuthUsecase, authHan
 	protectedGroup := router.Group("", middleware.JWTMiddleware(cfg.JWTSecret, authUsecase, tokenBlacklist))
 	{
 		protectedGroup.GET("/profile", authHandler.FindUserById)
+		protectedGroup.PATCH("/profile", authHandler.UpdateProfile)
 		protectedGroup.PATCH("/change-password", authHandler.ChangePassword)
+		protectedGroup.POST("/profile/picture", profileHandler.UploadProfilePicture)
 	}
 }

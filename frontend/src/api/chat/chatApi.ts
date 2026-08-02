@@ -26,7 +26,6 @@ export const getContacts = async ({ setError }: GetContactsProps): Promise<Conta
         }
         return null;
     } catch (err) {
-        console.log(parseApiError(err));
         setError(parseApiError(err));
         return null;
     }
@@ -51,7 +50,6 @@ export const startConversation = async ({ req, setError }: StartConversationProp
         }
         return null;
     } catch (err) {
-        console.log(parseApiError(err));
         setError(parseApiError(err));
         return null;
     }
@@ -83,7 +81,6 @@ export const getMessages = async ({ conversationId, before = 0, limit = 20, setE
         }
         return null;
     } catch (err) {
-        console.log(parseApiError(err));
         setError(parseApiError(err));
         return null;
     }
@@ -105,7 +102,6 @@ export const markRead = async ({ conversationId, setError }: MarkReadProps): Pro
     );
     return true;
   } catch (err) {
-    console.log(parseApiError(err));
     setError(parseApiError(err));
     return false;
   }

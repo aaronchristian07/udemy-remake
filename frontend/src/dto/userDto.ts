@@ -8,10 +8,11 @@ export interface User {
 export interface UserProfile {
     id: number;
     username: string;
+    bio: string;
     email: string;
     role: string;
-    profilePicture: string;
-    dateOfBirth: string;
+    profile_pic: string;
+    date_of_birth: string;
     // enrolledCount: number;
     // completedCount: number;
     enrolled_count: number;

@@ -92,7 +92,6 @@ const VerifyOTPPage = () => {
             const response = await axios.post(`${API_BASE_URL}${otpMeta.endpoint}`, req);
             let resetToken: string = "";
             if (response.data) {
-                console.log(response.data)
                 resetToken = response.data.reset_token;
             }
             otpMeta.onSuccess(resetToken);

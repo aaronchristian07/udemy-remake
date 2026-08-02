@@ -23,7 +23,6 @@ export const login = async ({req, setError}: LoginProps): Promise<AuthResponse |
         }
         return null;
     } catch (err) {
-        console.log(parseApiError(err))
         setError(parseApiError(err))
         return null;
     }
@@ -46,8 +45,7 @@ export const refreshApi = async (): Promise<number> => {
             return 1;
         }
         return 0;
-    } catch (err) {
-        console.log("error:", parseApiError(err));
+    } catch {
         return 0;
     }
 }

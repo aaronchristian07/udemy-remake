@@ -22,11 +22,13 @@ func RegisterRoutes(
 	api := r.Group("/courses", jwtMW)
 	{
 		api.GET("/enrolled", jwtMW, userMW, enrollmentHandler.GetEnrolled)
+		api.GET("/enrolled/user/:user_id", enrollmentHandler.GetEnrolledByUserID)
 		api.GET("/categories", courseHandler.GetCategories)
 		api.POST("/categories", lecturerMW, courseHandler.CreateCategory)
 		api.GET("/trending", courseHandler.GetTrending)
 		api.GET("/search", courseHandler.Search)
 		api.GET("/mine", lecturerMW, courseHandler.GetMine)
+		api.GET("/lecturer/:lecturer_id", courseHandler.GetByLecturerID)
 
 		comp := api.Group("/components/:id")
 		{

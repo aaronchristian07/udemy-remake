@@ -8,6 +8,7 @@ import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import ProfilePage from "./pages/ProfilePage";
+import ProfileLecturerPage from "./pages/ProfileLecturerPage";
 import CartPage from "./pages/CartPage";
 import CourseCreationList from "./pages/content/CourseCreationList";
 import LecturerDashboard from "./pages/LecturerDashboard";
@@ -80,6 +81,18 @@ const router = createBrowserRouter([
           {
             path: "profile",
             element: <ProfilePage />
+          },
+          {
+            path: "profile/:userId",
+            element: <ProfilePage />
+          },
+          {
+            path: "lecturer/profile",
+            element: <ProfileLecturerPage />
+          },
+          {
+            path: "lecturer/profile/:lecturerId",
+            element: <ProfileLecturerPage />
           },
           {
             path: "cart",

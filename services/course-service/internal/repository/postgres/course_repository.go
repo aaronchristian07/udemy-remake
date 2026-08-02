@@ -151,7 +151,7 @@ func (r *courseRepository) FindByIDWithModules(ctx context.Context, id, userID i
 }
 
 func (r *courseRepository) FindByLecturer(ctx context.Context, lecturerID int64, status string) ([]*domain.Course, error) {
-	q := r.db.WithContext(ctx).Where("lecturer_id = ?", lecturerID)
+	q := r.db.WithContext(ctx).Where("lecturer_id = ?", lecturerID).Preload("Category")
 	if status != "" {
 		q = q.Where("status = ?", status)
 	}
