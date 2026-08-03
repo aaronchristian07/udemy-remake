@@ -109,13 +109,7 @@ func (h *LivestreamHandler) GetToken(c *gin.Context) {
 	}
 
 	userID := mustUserID(c)
-	username, _ := c.Get("username")
-	usernameStr, _ := username.(string)
-	if usernameStr == "" {
-		usernameStr = strconv.FormatInt(userID, 10)
-	}
-
-	resp, err := h.uc.IssueViewerToken(c.Request.Context(), id, userID, usernameStr)
+	resp, err := h.uc.IssueViewerToken(c.Request.Context(), id, userID)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "not found"})

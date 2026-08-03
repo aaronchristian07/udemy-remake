@@ -228,7 +228,7 @@ func (u *LivestreamUsecase) GetByID(ctx context.Context, id int64) (*domain.Live
 	}, nil
 }
 
-func (u *LivestreamUsecase) IssueViewerToken(ctx context.Context, id int64, userID int64, username string) (*domain.TokenResponse, error) {
+func (u *LivestreamUsecase) IssueViewerToken(ctx context.Context, id int64, userID int64) (*domain.TokenResponse, error) {
 	ls, err := u.repo.FindByID(ctx, id)
 	if err != nil {
 		return nil, domain.ErrNotFound
@@ -237,7 +237,12 @@ func (u *LivestreamUsecase) IssueViewerToken(ctx context.Context, id int64, user
 		return nil, domain.ErrAlreadyEnded
 	}
 
-	token, err := u.lkTokenIssuer.ViewerToken(ls.LiveKitRoomName, userID, username)
+	viewer, err := u.authClient.FindUserByID(ctx, userID)
+	if err != nil {
+		return nil, fmt.Errorf("fetch viewer: %w", err)
+	}
+
+	token, err := u.lkTokenIssuer.ViewerToken(ls.LiveKitRoomName, userID, viewer.Username)
 	if err != nil {
 		return nil, fmt.Errorf("mint viewer token: %w", err)
 	}

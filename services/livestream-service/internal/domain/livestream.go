@@ -33,7 +33,7 @@ type LivestreamUsecase interface {
 	) (*StartLivestreamResponse, error)
 	Browse(ctx context.Context, query string) ([]LivestreamListItem, error)
 	GetByID(ctx context.Context, id int64) (*LivestreamDetail, error)
-	IssueViewerToken(ctx context.Context, id int64, userID int64, username string) (*TokenResponse, error)
+	IssueViewerToken(ctx context.Context, id int64, userID int64) (*TokenResponse, error)
 	EndLivestream(ctx context.Context, id int64, requesterID int64) error
 	EnsureEnded(ctx context.Context, id int64) error
 }
