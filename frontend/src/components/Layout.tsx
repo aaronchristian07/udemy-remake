@@ -2,7 +2,7 @@ import { Outlet, useLocation } from "react-router";
 import Sidebar from "./Sidebar";
 import GlobalFooter from "./misc/GlobalFooter";
 
-const NO_FOOTER_ROUTES = ["/chat", "/courses", "content", "cart"];
+const NO_FOOTER_ROUTES = ["/chat", "/courses", "content", "cart", "/livestream/", "/lecturer/livestream"];
 
 const Layout = () => {
     const { pathname } = useLocation();

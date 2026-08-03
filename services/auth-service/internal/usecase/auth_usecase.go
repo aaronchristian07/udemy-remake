@@ -247,7 +247,6 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 	}
 
 	var profilePic *string
-	// If profile picture key exists, generate presigned URL on-demand
 	if user.ProfilePicture != nil && *user.ProfilePicture != "" {
 		key := *user.ProfilePicture
 		url, err := u.storageRepository.Presign(ctx, key, 24*time.Hour)
