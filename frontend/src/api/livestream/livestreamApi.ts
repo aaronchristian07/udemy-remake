@@ -16,9 +16,16 @@ export async function startLivestream(
   setError?: (msg: string) => void,
 ): Promise<StartLivestreamResponse | null> {
   try {
+    const formData = new FormData();
+    formData.append('title', body.title);
+    if (body.description) formData.append('description', body.description);
+    if (body.thumbnail_file) {
+      formData.append('thumbnail', body.thumbnail_file, body.thumbnail_file.name);
+    }
+
     const { data } = await axios.post<StartLivestreamResponse>(
       `${API_BASE_URL}/livestreams/`,
-      body,
+      formData,
       { headers: authHeader() },
     );
     return data;

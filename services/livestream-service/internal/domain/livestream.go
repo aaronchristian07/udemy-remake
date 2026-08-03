@@ -2,6 +2,7 @@ package domain
 
 import (
 	"context"
+	"io"
 	"time"
 )
 
@@ -23,7 +24,13 @@ type Livestream struct {
 func (Livestream) TableName() string { return "livestreams" }
 
 type LivestreamUsecase interface {
-	StartLivestream(ctx context.Context, lecturerID int64, in StartLivestreamRequest) (*StartLivestreamResponse, error)
+	StartLivestream(ctx context.Context,
+		lecturerID int64,
+		in StartLivestreamRequest,
+		body io.Reader,
+		size int64,
+		filename, contentType string,
+	) (*StartLivestreamResponse, error)
 	Browse(ctx context.Context, query string) ([]LivestreamListItem, error)
 	GetByID(ctx context.Context, id int64) (*LivestreamDetail, error)
 	IssueViewerToken(ctx context.Context, id int64, userID int64, username string) (*TokenResponse, error)
@@ -36,6 +43,7 @@ type LivestreamRepository interface {
 	FindByID(ctx context.Context, id int64) (*Livestream, error)
 	FindByIDs(ctx context.Context, ids []int64) ([]Livestream, error)
 	UpdateRoomName(ctx context.Context, id int64, roomName string) error
+	UpdateThumbnailURL(ctx context.Context, id int64, thumbnailURL string) error
 	UpdateStatusEnded(ctx context.Context, id int64, endedAt time.Time) error
 	SearchBM25(ctx context.Context, query string, limit int) ([]Livestream, error)
 }

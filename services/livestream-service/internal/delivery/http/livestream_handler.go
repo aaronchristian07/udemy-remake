@@ -2,7 +2,10 @@ package http
 
 import (
 	"errors"
+	"io"
+	"log"
 	"net/http"
+	"path/filepath"
 	"strconv"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/domain"
@@ -22,12 +25,42 @@ func (h *LivestreamHandler) StartLivestream(c *gin.Context) {
 	lecturerID := mustUserID(c)
 
 	var req domain.StartLivestreamRequest
-	if err := c.ShouldBindJSON(&req); err != nil {
+	if err := c.ShouldBind(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
 	}
 
-	resp, err := h.uc.StartLivestream(c.Request.Context(), lecturerID, req)
+	var (
+		file        io.Reader
+		size        int64
+		filename    string
+		contentType string
+	)
+
+	fh, err := c.FormFile("thumbnail")
+	if err != nil && !errors.Is(err, http.ErrMissingFile) {
+		log.Printf("thumbnail file error: %s", err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid thumbnail file"})
+		return
+	}
+	if fh != nil {
+		f, err := fh.Open()
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "cannot open file"})
+			return
+		}
+		defer f.Close()
+
+		file = f
+		size = fh.Size
+		filename = filepath.Base(fh.Filename)
+		contentType = fh.Header.Get("Content-Type")
+		if contentType == "" {
+			contentType = "application/octet-stream"
+		}
+	}
+
+	resp, err := h.uc.StartLivestream(c.Request.Context(), lecturerID, req, file, size, filename, contentType)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return

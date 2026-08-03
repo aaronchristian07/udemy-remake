@@ -1,7 +1,7 @@
 export interface StartLivestreamRequest {
   title: string;
   description?: string;
-  thumbnail_url?: string;
+  thumbnail_file?: File | null;
 }
 
 

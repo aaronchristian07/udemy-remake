@@ -12,7 +12,7 @@ interface Props {
 export function LivestreamForm({ onSubmit, error, onCancel }: Props) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [thumbnailUrl, setThumbnailUrl] = useState('');
+  const [thumbnailFile, setThumbnailFile] = useState<File | null>(null);
   const [thumbnailPreview, setThumbnailPreview] = useState('');
   const [localError, setLocalError] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -28,12 +28,12 @@ export function LivestreamForm({ onSubmit, error, onCancel }: Props) {
     setLocalError('');
     const objectUrl = URL.createObjectURL(file);
     setThumbnailPreview(objectUrl);
-    setThumbnailUrl(objectUrl);
+    setThumbnailFile(file);
   };
-
+  
   const clearThumbnail = () => {
     setThumbnailPreview('');
-    setThumbnailUrl('');
+    setThumbnailFile(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -50,7 +50,7 @@ export function LivestreamForm({ onSubmit, error, onCancel }: Props) {
     onSubmit({
       title: title.trim(),
       description: description.trim(),
-      thumbnail_url: thumbnailUrl || undefined,
+      thumbnail_file: thumbnailFile,
     });
   };
 

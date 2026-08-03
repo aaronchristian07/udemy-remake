@@ -21,6 +21,12 @@ type Config struct {
 	LiveKitPublicURL string
 	LiveKitAPIKey    string
 	LiveKitAPISecret string
+
+	SeaweedFilerEndpoint string
+	SeaweedAccessKey     string
+	SeaweedSecretKey     string
+	SeaweedBucket        string
+	VarnishEndpoint      string
 }
 
 func Load() *Config {
@@ -30,15 +36,20 @@ func Load() *Config {
 	}
 
 	return &Config{
-		DBString:         mustEnv("DB_STRING"),
-		RedisAddrs:       mustEnv("REDIS_ADDRS"),
-		RedisPass:        mustEnv("REDIS_PASS"),
-		HTTPPort:         mustEnv("HTTP_PORT"),
-		AuthGRPCAddr:     mustEnv("AUTH_GRPC_ADDR"),
-		LiveKitURL:       mustEnv("LIVEKIT_URL"),
-		LiveKitPublicURL: mustEnv("LIVEKIT_PUBLIC_URL"),
-		LiveKitAPIKey:    mustEnv("LIVEKIT_API_KEY"),
-		LiveKitAPISecret: mustEnv("LIVEKIT_API_SECRET"),
+		DBString:             mustEnv("DB_STRING"),
+		RedisAddrs:           mustEnv("REDIS_ADDRS"),
+		RedisPass:            mustEnv("REDIS_PASS"),
+		HTTPPort:             mustEnv("HTTP_PORT"),
+		AuthGRPCAddr:         mustEnv("AUTH_GRPC_ADDR"),
+		LiveKitURL:           mustEnv("LIVEKIT_URL"),
+		LiveKitPublicURL:     mustEnv("LIVEKIT_PUBLIC_URL"),
+		LiveKitAPIKey:        mustEnv("LIVEKIT_API_KEY"),
+		LiveKitAPISecret:     mustEnv("LIVEKIT_API_SECRET"),
+		SeaweedFilerEndpoint: mustEnv("SEAWEED_FILER_ENDPOINT"),
+		SeaweedAccessKey:     mustEnv("SEAWEED_ACCESS_KEY"),
+		SeaweedSecretKey:     mustEnv("SEAWEED_SECRET_KEY"),
+		SeaweedBucket:        mustEnv("SEAWEED_BUCKET"),
+		VarnishEndpoint:      mustEnv("VARNISH_ENDPOINT"),
 	}
 }
 

@@ -50,6 +50,13 @@ func (r *LivestreamRepository) UpdateRoomName(ctx context.Context, id int64, roo
 		Update("live_kit_room_name", roomName).Error
 }
 
+func (r *LivestreamRepository) UpdateThumbnailURL(ctx context.Context, id int64, thumbnailURL string) error {
+	return r.db.WithContext(ctx).
+		Model(&domain.Livestream{}).
+		Where("id = ?", id).
+		Update("thumbnail_url", thumbnailURL).Error
+}
+
 func (r *LivestreamRepository) UpdateStatusEnded(ctx context.Context, id int64, endedAt time.Time) error {
 	return r.db.WithContext(ctx).
 		Model(&domain.Livestream{}).

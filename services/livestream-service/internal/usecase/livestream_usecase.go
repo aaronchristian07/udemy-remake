@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/config"
@@ -10,12 +11,14 @@ import (
 )
 
 type LivestreamUsecase struct {
-	repo          domain.LivestreamRepository
-	viewerRepo    domain.ViewerCountRepository
-	authClient    domain.AuthClient
-	lkRoomClient  domain.LiveKitRoomClient
-	lkTokenIssuer domain.LiveKitTokenIssuer
-	cfg           *config.Config
+	repo           domain.LivestreamRepository
+	viewerRepo     domain.ViewerCountRepository
+	authClient     domain.AuthClient
+	lkRoomClient   domain.LiveKitRoomClient
+	lkTokenIssuer  domain.LiveKitTokenIssuer
+	uploadStorage  domain.StorageRepository
+	presignStorage domain.StorageRepository
+	cfg            *config.Config
 }
 
 func NewLivestreamUsecase(
@@ -24,19 +27,30 @@ func NewLivestreamUsecase(
 	authClient domain.AuthClient,
 	lkRoomClient domain.LiveKitRoomClient,
 	lkTokenIssuer domain.LiveKitTokenIssuer,
+	uploadStorage domain.StorageRepository,
+	presignStorage domain.StorageRepository,
 	cfg *config.Config,
 ) domain.LivestreamUsecase {
 	return &LivestreamUsecase{
-		repo:          repo,
-		viewerRepo:    viewerRepo,
-		authClient:    authClient,
-		lkRoomClient:  lkRoomClient,
-		lkTokenIssuer: lkTokenIssuer,
-		cfg:           cfg,
+		repo:           repo,
+		viewerRepo:     viewerRepo,
+		authClient:     authClient,
+		lkRoomClient:   lkRoomClient,
+		lkTokenIssuer:  lkTokenIssuer,
+		uploadStorage:  uploadStorage,
+		presignStorage: presignStorage,
+		cfg:            cfg,
 	}
 }
 
-func (u *LivestreamUsecase) StartLivestream(ctx context.Context, lecturerID int64, in domain.StartLivestreamRequest) (*domain.StartLivestreamResponse, error) {
+func (u *LivestreamUsecase) StartLivestream(
+	ctx context.Context,
+	lecturerID int64,
+	in domain.StartLivestreamRequest,
+	file io.Reader,
+	size int64,
+	filename, contentType string,
+) (*domain.StartLivestreamResponse, error) {
 	lecturer, err := u.authClient.FindUserByID(ctx, lecturerID)
 	if err != nil {
 		return nil, fmt.Errorf("fetch lecturer: %w", err)
@@ -48,13 +62,23 @@ func (u *LivestreamUsecase) StartLivestream(ctx context.Context, lecturerID int6
 		LecturerProfilePicture: lecturer.ProfilePicture,
 		Title:                  in.Title,
 		Description:            in.Description,
-		ThumbnailURL:           in.ThumbnailURL,
 		Status:                 "live",
 		CreatedAt:              time.Now(),
 	}
 
 	if err := u.repo.Insert(ctx, ls); err != nil {
 		return nil, fmt.Errorf("insert livestream: %w", err)
+	}
+
+	if file != nil {
+		key := domain.ThumbnailKey(ls.ID, filename)
+		if err := u.uploadStorage.Upload(ctx, key, file, size, contentType); err != nil {
+			return nil, err
+		}
+		if err := u.repo.UpdateThumbnailURL(ctx, ls.ID, key); err != nil {
+			return nil, fmt.Errorf("update thumbnail: %w", err)
+		}
+		ls.ThumbnailURL = key
 	}
 
 	roomName := fmt.Sprintf("livestream-%d", ls.ID)
@@ -84,6 +108,17 @@ func (u *LivestreamUsecase) StartLivestream(ctx context.Context, lecturerID int6
 		LiveKitToken:           token,
 		CreatedAt:              ls.CreatedAt,
 	}, nil
+}
+
+func (u *LivestreamUsecase) presignThumbnail(ctx context.Context, key string) string {
+	if key == "" {
+		return ""
+	}
+	url, err := u.presignStorage.Presign(ctx, key, 24*time.Hour)
+	if err != nil {
+		return ""
+	}
+	return url
 }
 
 func (u *LivestreamUsecase) Browse(ctx context.Context, query string) ([]domain.LivestreamListItem, error) {
@@ -128,7 +163,7 @@ func (u *LivestreamUsecase) browseTop10(ctx context.Context) ([]domain.Livestrea
 		items = append(items, domain.LivestreamListItem{
 			ID:                     ls.ID,
 			Title:                  ls.Title,
-			ThumbnailURL:           ls.ThumbnailURL,
+			ThumbnailURL:           u.presignThumbnail(ctx, ls.ThumbnailURL),
 			LecturerUsername:       ls.LecturerUsername,
 			LecturerProfilePicture: ls.LecturerProfilePicture,
 			Status:                 ls.Status,
@@ -148,7 +183,7 @@ func (u *LivestreamUsecase) browseSearch(ctx context.Context, query string) ([]d
 		items[i] = domain.LivestreamListItem{
 			ID:                     ls.ID,
 			Title:                  ls.Title,
-			ThumbnailURL:           ls.ThumbnailURL,
+			ThumbnailURL:           u.presignThumbnail(ctx, ls.ThumbnailURL),
 			LecturerUsername:       ls.LecturerUsername,
 			LecturerProfilePicture: ls.LecturerProfilePicture,
 			Status:                 ls.Status,
@@ -182,7 +217,7 @@ func (u *LivestreamUsecase) GetByID(ctx context.Context, id int64) (*domain.Live
 		ID:                     ls.ID,
 		Title:                  ls.Title,
 		Description:            ls.Description,
-		ThumbnailURL:           ls.ThumbnailURL,
+		ThumbnailURL:           u.presignThumbnail(ctx, ls.ThumbnailURL),
 		LecturerID:             ls.LecturerID,
 		LecturerUsername:       ls.LecturerUsername,
 		LecturerProfilePicture: ls.LecturerProfilePicture,

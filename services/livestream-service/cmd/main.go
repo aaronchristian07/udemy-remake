@@ -13,6 +13,7 @@ import (
 	lkrepo "github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/repository/livekit"
 	pg "github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/repository/postgres"
 	redisrepo "github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/repository/redis"
+	"github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/repository/seaweedfs"
 	"github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/usecase"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
@@ -49,6 +50,12 @@ func main() {
 	defer authConn.Close()
 	authClient := grpcclient.NewAuthGRPCClient(authpb.NewAuthServiceClient(authConn))
 
+	uploadS3 := config.NewS3Client(cfg.SeaweedFilerEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
+	presignS3 := config.NewS3Client(cfg.VarnishEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
+
+	uploadStorage := seaweedfs.NewStorageRepository(uploadS3, cfg.SeaweedBucket)
+	presignStorage := seaweedfs.NewStorageRepository(presignS3, cfg.SeaweedBucket)
+
 	lkRoomClient := lkrepo.NewRoomClient(cfg.LiveKitURL, cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 	lkTokenIssuer := lkrepo.NewTokenIssuer(cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
 	webhookReceiver := lkrepo.NewWebhookReceiver(cfg.LiveKitAPIKey, cfg.LiveKitAPISecret)
@@ -59,6 +66,8 @@ func main() {
 		authClient,
 		lkRoomClient,
 		lkTokenIssuer,
+		uploadStorage,
+		presignStorage,
 		cfg,
 	)
 

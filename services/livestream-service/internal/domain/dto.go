@@ -3,9 +3,8 @@ package domain
 import "time"
 
 type StartLivestreamRequest struct {
-	Title        string `json:"title" binding:"required,min=3,max=200"`
-	Description  string `json:"description"`
-	ThumbnailURL string `json:"thumbnail_url"`
+	Title       string `json:"title" form:"title" binding:"required,min=3,max=200"`
+	Description string `json:"description" form:"description"`
 }
 
 type StartLivestreamResponse struct {
