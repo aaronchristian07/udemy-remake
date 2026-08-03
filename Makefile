@@ -34,10 +34,9 @@ copy-pb-livestream:
 	copy "$(PROTO_DIR)\course\course.pb.go" "services\livestream-service\internal\pb\course\"
 	copy "$(PROTO_DIR)\course\course_grpc.pb.go" "services\livestream-service\internal\pb\course\"
 
-proto: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-livestream
 copy-pb-video-worker:
 	if not exist "services\video-worker\internal\pb\course" mkdir services\video-worker\internal\pb\course
 	copy "$(PROTO_DIR)\course\course.pb.go" "services\video-worker\internal\pb\course\"
 	copy "$(PROTO_DIR)\course\course_grpc.pb.go" "services\video-worker\internal\pb\course\"
 
-proto: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-video-worker
+proto: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-video-worker copy-pb-livestream
