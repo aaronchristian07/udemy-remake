@@ -457,7 +457,12 @@ services:
   livekit-server:
     image: livekit/livekit-server:latest
     command: --config /etc/livekit/livekit.yaml
-    network_mode: "host"
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50200:50000-50200/udp"
     volumes:
       - ./services/livestream-service/livekit.yaml:/etc/livekit/livekit.yaml:ro
     restart: unless-stopped
+    networks:
+      - esdemy-net

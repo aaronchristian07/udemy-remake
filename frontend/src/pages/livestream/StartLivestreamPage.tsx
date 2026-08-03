@@ -188,7 +188,8 @@ export default function StartLivestreamPage() {
         <p className="font-serif text-2xl text-white tracking-wide">Stream ended</p>
         <p className="font-serif text-zinc-400 text-sm">Thanks for going live!</p>
         <button
-          onClick={() => navigate('/lecturer/livestream')}
+          // onClick={() => navigate('/lecturer/livestream')}
+          onClick={() => setStudioState('form')}
           className="mt-4 px-6 py-2 rounded-md bg-white text-black font-serif text-sm hover:bg-gray-300 transition-colors duration-200 active:scale-95"
         >
           Done
