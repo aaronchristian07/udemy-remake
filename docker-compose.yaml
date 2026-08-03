@@ -21,7 +21,7 @@ services:
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: esdemy_auth_db
+      POSTGRES_DB: ${AUTH_DB_NAME}
     volumes:
       - postgres-master-data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -299,9 +299,9 @@ services:
     depends_on:
       - temporal
     environment:
-      TEMPORAL_ADDRESS: temporal:7233
+      TEMPORAL_ADDRESS: ${TEMPORAL_ADDR}
     ports:
-      - "8088:8080"
+      - "${TEMPORAL_UI_PORT}:8080"
     networks:
       - esdemy-net
 
@@ -309,7 +309,7 @@ services:
     image: nginx:1.25-alpine
     profiles: [infra]
     ports:
-      - "80:80"
+      - "${NGINX_PORT}:80"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
@@ -329,9 +329,6 @@ services:
     env_file:
       - .env
       - ./services/auth-service/.env
-    ports:
-      - "${AUTH_SERVICE_PORT}:${AUTH_SERVICE_PORT}"
-      - "${GRPC_PORT}:${GRPC_PORT}"
     volumes:
       - ./services/auth-service:/app
     depends_on:
@@ -356,9 +353,6 @@ services:
     - DB_USER=${COURSE_DB_USER}
     - DB_PASSWORD=${COURSE_DB_PASSWORD}
     - DB_NAME=${COURSE_DB_NAME}
-    ports:
-      - "${COURSE_SERVICE_PORT}:${COURSE_SERVICE_PORT}"
-      - "${COURSE_GRPC_PORT}:${COURSE_GRPC_PORT}"
     volumes:
       - ./services/course-service:/app
     depends_on:
@@ -383,9 +377,6 @@ services:
     - DB_USER=${PAYMENT_DB_USER}
     - DB_PASSWORD=${PAYMENT_DB_PASSWORD}
     - DB_NAME=${PAYMENT_DB_NAME}
-    ports:
-      - "${PAYMENT_SERVICE_PORT}:${PAYMENT_SERVICE_PORT}"
-      - "${PAYMENT_GRPC_PORT}:${PAYMENT_GRPC_PORT}"
     volumes:
       - ./services/payment-service:/app
     depends_on:
@@ -410,9 +401,6 @@ services:
     - DB_USER=${CHAT_DB_USER}
     - DB_PASSWORD=${CHAT_DB_PASSWORD}
     - DB_NAME=${CHAT_DB_NAME}
-    ports:
-      - "${CHAT_SERVICE_PORT}:${CHAT_SERVICE_PORT}"
-      - "${CHAT_GRPC_PORT}:${CHAT_GRPC_PORT}"
     volumes:
       - ./services/chat-service:/app
     depends_on:
@@ -458,9 +446,9 @@ services:
     image: livekit/livekit-server:latest
     command: --config /etc/livekit/livekit.yaml
     ports:
-      - "7880:7880"
-      - "7881:7881"
-      - "50000-50200:50000-50200/udp"
+      - "${LIVEKIT_PORT}:7880"
+      - "${LIVEKIT_RTC_TCP_PORT}:7881"
+      - "${LIVEKIT_RTC_UDP_RANGE}:${LIVEKIT_RTC_UDP_RANGE}/udp"
     volumes:
       - ./services/livestream-service/livekit.yaml:/etc/livekit/livekit.yaml:ro
     restart: unless-stopped
