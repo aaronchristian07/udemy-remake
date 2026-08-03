@@ -43,6 +43,7 @@ type LivestreamRepository interface {
 	Insert(ctx context.Context, ls *Livestream) error
 	FindByID(ctx context.Context, id int64) (*Livestream, error)
 	FindActiveByLecturerID(ctx context.Context, lecturerID int64) (*Livestream, error)
+	EndAllLiveByLecturerID(ctx context.Context, lecturerID int64, endedAt time.Time) error
 	FindByIDs(ctx context.Context, ids []int64) ([]Livestream, error)
 	UpdateRoomName(ctx context.Context, id int64, roomName string) error
 	UpdateThumbnailURL(ctx context.Context, id int64, thumbnailURL string) error

@@ -57,6 +57,10 @@ func (u *LivestreamUsecase) StartLivestream(
 		return nil, fmt.Errorf("fetch lecturer: %w", err)
 	}
 
+	if err := u.repo.EndAllLiveByLecturerID(ctx, lecturerID, time.Now()); err != nil {
+		log.Printf("livestream-service: close dangling streams for lecturer %d: %v", lecturerID, err)
+	}
+
 	ls := &domain.Livestream{
 		LecturerID:             lecturerID,
 		LecturerUsername:       lecturer.Username,
@@ -115,10 +119,6 @@ func (u *LivestreamUsecase) StartLivestream(
 	}, nil
 }
 
-// ResumeLivestream hands the lecturer back a publish-capable credential for the
-// stream they are already broadcasting, so a page refresh (or a reopened tab)
-// rejoins the same room instead of starting over. Postgres is the source of
-// truth here — nothing is trusted from the client.
 func (u *LivestreamUsecase) ResumeLivestream(ctx context.Context, lecturerID int64) (*domain.StartLivestreamResponse, error) {
 	ls, err := u.repo.FindActiveByLecturerID(ctx, lecturerID)
 	if err != nil {
@@ -133,15 +133,10 @@ func (u *LivestreamUsecase) ResumeLivestream(ctx context.Context, lecturerID int
 		}
 	}
 
-	// Idempotent: returns the existing room, or re-creates one already reaped
-	// after its empty timeout.
 	if err := u.lkRoomClient.CreateRoom(ctx, roomName, 300, 60); err != nil {
 		return nil, fmt.Errorf("ensure livekit room: %w", err)
 	}
 
-	// The lecturer identity is stable, so a still-registered session from before
-	// the refresh would make the incoming join a duplicate and get one of the two
-	// evicted. Drop the stale one first so the rejoin is unambiguous.
 	identity := fmt.Sprintf("lecturer:%d", lecturerID)
 	if err := u.lkRoomClient.RemoveParticipant(ctx, roomName, identity); err != nil {
 		log.Printf("livestream-service: remove stale participant %s in %s: %v", identity, roomName, err)

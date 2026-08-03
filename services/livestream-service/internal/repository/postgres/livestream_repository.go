@@ -54,6 +54,16 @@ func (r *LivestreamRepository) FindByIDs(ctx context.Context, ids []int64) ([]do
 	return rows, nil
 }
 
+func (r *LivestreamRepository) EndAllLiveByLecturerID(ctx context.Context, lecturerID int64, endedAt time.Time) error {
+	return r.db.WithContext(ctx).
+		Model(&domain.Livestream{}).
+		Where("lecturer_id = ? AND status = ?", lecturerID, "live").
+		Updates(map[string]interface{}{
+			"status":   "ended",
+			"ended_at": endedAt,
+		}).Error
+}
+
 func (r *LivestreamRepository) UpdateRoomName(ctx context.Context, id int64, roomName string) error {
 	return r.db.WithContext(ctx).
 		Model(&domain.Livestream{}).
