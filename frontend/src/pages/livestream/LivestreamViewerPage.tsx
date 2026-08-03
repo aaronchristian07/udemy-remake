@@ -29,7 +29,11 @@ export default function LivestreamViewerPage() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
 
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [screenShareActive, setScreenShareActive] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+
+  const cameraVideoRef = useRef<HTMLVideoElement>(null);
+  const screenVideoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const roomRef = useRef<Room | null>(null);
 
@@ -70,16 +74,21 @@ export default function LivestreamViewerPage() {
     roomRef.current = room;
 
     room.on(RoomEvent.TrackSubscribed, (track, _pub, _participant) => {
-      if (track.kind === Track.Kind.Video && videoRef.current) {
-        track.attach(videoRef.current);
-      }
-      if (track.kind === Track.Kind.Audio && audioRef.current) {
+      if (track.source === Track.Source.ScreenShare && screenVideoRef.current) {
+        track.attach(screenVideoRef.current);
+        setScreenShareActive(true);
+      } else if (track.source === Track.Source.Camera && cameraVideoRef.current) {
+        track.attach(cameraVideoRef.current);
+        setCameraActive(true);
+      } else if (track.kind === Track.Kind.Audio && audioRef.current) {
         track.attach(audioRef.current);
       }
     });
 
     room.on(RoomEvent.TrackUnsubscribed, (track) => {
       track.detach();
+      if (track.source === Track.Source.ScreenShare) setScreenShareActive(false);
+      if (track.source === Track.Source.Camera) setCameraActive(false);
     });
 
     room.on(RoomEvent.DataReceived, (payload, participant) => {
@@ -132,7 +141,14 @@ export default function LivestreamViewerPage() {
     if (pageState !== 'watching' || !roomRef.current) return;
     roomRef.current.remoteParticipants.forEach((participant) => {
       participant.videoTrackPublications.forEach((pub) => {
-        if (pub.track && videoRef.current) pub.track.attach(videoRef.current);
+        if (!pub.track) return;
+        if (pub.source === Track.Source.ScreenShare && screenVideoRef.current) {
+          pub.track.attach(screenVideoRef.current);
+          setScreenShareActive(true);
+        } else if (pub.source === Track.Source.Camera && cameraVideoRef.current) {
+          pub.track.attach(cameraVideoRef.current);
+          setCameraActive(true);
+        }
       });
       participant.audioTrackPublications.forEach((pub) => {
         if (pub.track && audioRef.current) pub.track.attach(audioRef.current);
@@ -282,14 +298,30 @@ export default function LivestreamViewerPage() {
           </div>
         </div>
 
-        <div className="flex-1 bg-black flex items-center justify-center overflow-hidden">
+        <div className="flex-1 bg-black relative flex items-center justify-center overflow-hidden">
           <video
-            ref={videoRef}
+            ref={screenVideoRef}
             autoPlay
             playsInline
-            className="w-full h-full object-contain"
+            className={`w-full h-full object-contain ${screenShareActive ? 'block' : 'hidden'}`}
+          />
+          <video
+            ref={cameraVideoRef}
+            autoPlay
+            playsInline
+            className={`${
+              screenShareActive
+                ? 'absolute bottom-4 right-4 w-40 h-24 rounded-lg object-cover border border-zinc-700'
+                : 'w-full h-full object-contain'
+            } ${!cameraActive && !screenShareActive ? 'hidden' : ''}`}
           />
           <audio ref={audioRef} autoPlay />
+          {!cameraActive && !screenShareActive && (
+            <div className="flex flex-col items-center gap-3 text-zinc-600">
+              <Radio size={48} />
+              <p className="font-serif text-sm">Waiting for the lecturer's stream…</p>
+            </div>
+          )}
         </div>
 
         {detail && (
