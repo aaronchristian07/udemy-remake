@@ -5,17 +5,9 @@ import { Users, AlertCircle, Radio } from 'react-feather';
 import { getLivestream, getLivestreamToken } from '../../api/livestream/livestreamApi';
 import type { LivestreamDetail } from '../../dto/livestreamDto';
 import { BUTTON_THEMES } from '../../util/styles';
-import { LivestreamChat } from '../../components/livestream/LivestreamChat';
+import { LivestreamChat, type ChatMessage, type ChatMessageReply } from '../../components/livestream/LivestreamChat';
 
 type PageState = 'loading' | 'preview' | 'joining' | 'watching' | 'ended' | 'error';
-
-interface ChatMessage {
-  id: string;
-  body: string;
-  senderName: string;
-  isLecturer: boolean;
-  sentAt: number;
-}
 
 export default function LivestreamViewerPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +20,7 @@ export default function LivestreamViewerPage() {
   const [error, setError] = useState('');
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatInput, setChatInput] = useState('');
+  const [replyTarget, setReplyTarget] = useState<ChatMessageReply | null>(null);
 
   const [screenShareActive, setScreenShareActive] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
@@ -93,7 +86,7 @@ export default function LivestreamViewerPage() {
 
     room.on(RoomEvent.DataReceived, (payload, participant) => {
       try {
-        const { body, sentAt } = JSON.parse(new TextDecoder().decode(payload));
+        const { body, sentAt, replyTo } = JSON.parse(new TextDecoder().decode(payload));
         const isLecturer = participant?.identity?.startsWith('lecturer:') ?? false;
         setChatMessages((prev) => [
           ...prev,
@@ -103,6 +96,7 @@ export default function LivestreamViewerPage() {
             senderName: participant?.name ?? 'Unknown',
             isLecturer,
             sentAt,
+            replyTo,
           },
         ]);
       } catch {
@@ -159,19 +153,33 @@ export default function LivestreamViewerPage() {
   const sendChat = () => {
     const body = chatInput.trim();
     if (!body || !roomRef.current) return;
-    const payload = new TextEncoder().encode(JSON.stringify({ body, sentAt: Date.now() }));
+    const sentAt = Date.now();
+    const payload = new TextEncoder().encode(
+      JSON.stringify({ body, sentAt, replyTo: replyTarget ?? undefined }),
+    );
     roomRef.current.localParticipant.publishData(payload, { reliable: true });
     setChatMessages((prev) => [
       ...prev,
       {
-        id: `me-${Date.now()}`,
+        id: `me-${sentAt}`,
         body,
         senderName: 'You',
         isLecturer: false,
-        sentAt: Date.now(),
+        sentAt,
+        replyTo: replyTarget ?? undefined,
       },
     ]);
     setChatInput('');
+    setReplyTarget(null);
+  };
+
+  const handleReply = (message: ChatMessage) => {
+    setReplyTarget({
+      id: message.id,
+      senderName: message.senderName,
+      body: message.body,
+      isLecturer: message.isLecturer,
+    });
   };
 
   if (pageState === 'loading') return <LoadingShell />;
@@ -345,6 +353,9 @@ export default function LivestreamViewerPage() {
         input={chatInput}
         onInputChange={setChatInput}
         onSend={sendChat}
+        replyTarget={replyTarget}
+        onReply={handleReply}
+        onCancelReply={() => setReplyTarget(null)}
       />
     </div>
   );
