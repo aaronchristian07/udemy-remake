@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Room,
@@ -11,6 +11,7 @@ import { startLivestream, endLivestream } from '../../api/livestream/livestreamA
 import type { StartLivestreamRequest } from '../../dto/livestreamDto';
 import { LivestreamForm } from './LivestreamForm';
 import { LivestreamChat } from '../../components/livestream/LivestreamChat';
+import { useAuthStore } from '../../stores/authStore';
 
 
 interface ChatMessage {
@@ -25,6 +26,8 @@ type StudioState = 'form' | 'starting' | 'live' | 'ended';
 
 export default function StartLivestreamPage() {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const isLecturer = user?.role?.toLowerCase() === 'lecturer';
 
   const [studioState, setStudioState] = useState<StudioState>('form');
   const [error, setError] = useState('');
@@ -158,6 +161,16 @@ export default function StartLivestreamPage() {
     if (!streamIdRef.current) return;
     await endLivestream(streamIdRef.current, setError);
   };
+
+  useEffect(() => {
+    if (user && !isLecturer) {
+      navigate('/livestream', { replace: true });
+    }
+  }, [user, isLecturer, navigate]);
+
+  if (!user || !isLecturer) {
+    return null;
+  }
 
   if (studioState === 'form') {
     return (

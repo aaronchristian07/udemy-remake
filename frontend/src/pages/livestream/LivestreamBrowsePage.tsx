@@ -1,15 +1,18 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router';
-import { Radio, Search, X } from 'react-feather';
+import { Radio, Search, Video, X } from 'react-feather';
 import { browseLivestreams } from '../../api/livestream/livestreamApi';
 import type { LivestreamListItem } from '../../dto/livestreamDto';
 import { useDebounce } from '../../util/useDebounce';
 import { LivestreamCard } from '../../components/livestream/LivestreamCard';
 import { LivestreamSkeletonCard } from '../../components/livestream/LivestreamSkeletonCard';
 import { BUTTON_THEMES } from '../../util/styles';
+import { useAuthStore } from '../../stores/authStore';
 
 export default function LivestreamBrowsePage() {
   const navigate = useNavigate();
+  const user = useAuthStore((state) => state.user);
+  const isLecturer = user?.role?.toLowerCase() === 'lecturer';
 
   const [query, setQuery] = useState('');
   const [streams, setStreams] = useState<LivestreamListItem[]>([]);
@@ -32,14 +35,26 @@ export default function LivestreamBrowsePage() {
 
   return (
     <div className="bg-[#141414] w-full py-10 flex flex-col items-center">
-      <div className="w-4/5 mb-8">
-        <div className="flex items-center gap-3 mb-2">
-          <Radio size={22} className="text-[#c67c5e]" />
-          <h1 className="text-3xl font-serif tracking-wide text-white">Live Now</h1>
+      <div className="w-4/5 mb-8 flex items-center justify-between">
+        <div>
+          <div className="flex items-center gap-3 mb-2">
+            <Radio size={22} className="text-[#c67c5e]" />
+            <h1 className="text-3xl font-serif tracking-wide text-white">Live Now</h1>
+          </div>
+          <p className="text-zinc-400 font-serif text-sm ml-9">
+            Join a free live session from our lecturers
+          </p>
         </div>
-        <p className="text-zinc-400 font-serif text-sm ml-9">
-          Join a free live session from our lecturers
-        </p>
+
+        {isLecturer && (
+          <button
+            onClick={() => navigate('/lecturer/livestream')}
+            className="flex items-center gap-2 px-4 py-2 rounded-md bg-white text-black font-serif text-sm hover:bg-gray-300 transition-all duration-200 active:scale-95"
+          >
+            <Video size={16} />
+            Start a livestream
+          </button>
+        )}
       </div>
 
       {/* <SearchBar
