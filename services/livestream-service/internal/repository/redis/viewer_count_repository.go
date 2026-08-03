@@ -18,6 +18,13 @@ func NewViewerCountRepository(client *redis.ClusterClient) *ViewerCountRepositor
 	return &ViewerCountRepository{client: client}
 }
 
+func (r *ViewerCountRepository) Register(ctx context.Context, streamID int64) error {
+	return r.client.ZAddNX(ctx, viewersKey, redis.Z{
+		Score:  0,
+		Member: strconv.FormatInt(streamID, 10),
+	}).Err()
+}
+
 func (r *ViewerCountRepository) Join(ctx context.Context, streamID int64) error {
 	return r.client.ZIncrBy(ctx, viewersKey, 1, strconv.FormatInt(streamID, 10)).Err()
 }

@@ -70,6 +70,10 @@ func (u *LivestreamUsecase) StartLivestream(
 		return nil, fmt.Errorf("insert livestream: %w", err)
 	}
 
+	if err := u.viewerRepo.Register(ctx, ls.ID); err != nil {
+		return nil, fmt.Errorf("register viewer count: %w", err)
+	}
+
 	if file != nil {
 		key := domain.ThumbnailKey(ls.ID, filename)
 		if err := u.uploadStorage.Upload(ctx, key, file, size, contentType); err != nil {

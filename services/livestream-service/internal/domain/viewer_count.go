@@ -8,6 +8,7 @@ type ViewerCount struct {
 }
 
 type ViewerCountRepository interface {
+	Register(ctx context.Context, streamID int64) error
 	Join(ctx context.Context, streamID int64) error
 	Leave(ctx context.Context, streamID int64) error
 	Top10(ctx context.Context) ([]ViewerCount, error)
