@@ -127,6 +127,18 @@ export default function LivestreamViewerPage() {
       roomRef.current?.disconnect();
     };
   }, []);
+  
+  useEffect(() => {
+    if (pageState !== 'watching' || !roomRef.current) return;
+    roomRef.current.remoteParticipants.forEach((participant) => {
+      participant.videoTrackPublications.forEach((pub) => {
+        if (pub.track && videoRef.current) pub.track.attach(videoRef.current);
+      });
+      participant.audioTrackPublications.forEach((pub) => {
+        if (pub.track && audioRef.current) pub.track.attach(audioRef.current);
+      });
+    });
+  }, [pageState]);
 
   const sendChat = () => {
     const body = chatInput.trim();
