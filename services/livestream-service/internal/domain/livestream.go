@@ -31,6 +31,7 @@ type LivestreamUsecase interface {
 		size int64,
 		filename, contentType string,
 	) (*StartLivestreamResponse, error)
+	ResumeLivestream(ctx context.Context, lecturerID int64) (*StartLivestreamResponse, error)
 	Browse(ctx context.Context, query string) ([]LivestreamListItem, error)
 	GetByID(ctx context.Context, id int64) (*LivestreamDetail, error)
 	IssueViewerToken(ctx context.Context, id int64, userID int64) (*TokenResponse, error)
@@ -41,6 +42,7 @@ type LivestreamUsecase interface {
 type LivestreamRepository interface {
 	Insert(ctx context.Context, ls *Livestream) error
 	FindByID(ctx context.Context, id int64) (*Livestream, error)
+	FindActiveByLecturerID(ctx context.Context, lecturerID int64) (*Livestream, error)
 	FindByIDs(ctx context.Context, ids []int64) ([]Livestream, error)
 	UpdateRoomName(ctx context.Context, id int64, roomName string) error
 	UpdateThumbnailURL(ctx context.Context, id int64, thumbnailURL string) error

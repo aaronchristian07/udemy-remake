@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/config"
@@ -105,6 +106,62 @@ func (u *LivestreamUsecase) StartLivestream(
 		Title:                  ls.Title,
 		Description:            ls.Description,
 		ThumbnailURL:           ls.ThumbnailURL,
+		Status:                 ls.Status,
+		LecturerUsername:       ls.LecturerUsername,
+		LecturerProfilePicture: ls.LecturerProfilePicture,
+		LiveKitURL:             u.cfg.LiveKitPublicURL,
+		LiveKitToken:           token,
+		CreatedAt:              ls.CreatedAt,
+	}, nil
+}
+
+// ResumeLivestream hands the lecturer back a publish-capable credential for the
+// stream they are already broadcasting, so a page refresh (or a reopened tab)
+// rejoins the same room instead of starting over. Postgres is the source of
+// truth here — nothing is trusted from the client.
+func (u *LivestreamUsecase) ResumeLivestream(ctx context.Context, lecturerID int64) (*domain.StartLivestreamResponse, error) {
+	ls, err := u.repo.FindActiveByLecturerID(ctx, lecturerID)
+	if err != nil {
+		return nil, domain.ErrNotFound
+	}
+
+	roomName := ls.LiveKitRoomName
+	if roomName == "" {
+		roomName = fmt.Sprintf("livestream-%d", ls.ID)
+		if err := u.repo.UpdateRoomName(ctx, ls.ID, roomName); err != nil {
+			return nil, fmt.Errorf("update room name: %w", err)
+		}
+	}
+
+	// Idempotent: returns the existing room, or re-creates one already reaped
+	// after its empty timeout.
+	if err := u.lkRoomClient.CreateRoom(ctx, roomName, 300, 60); err != nil {
+		return nil, fmt.Errorf("ensure livekit room: %w", err)
+	}
+
+	// The lecturer identity is stable, so a still-registered session from before
+	// the refresh would make the incoming join a duplicate and get one of the two
+	// evicted. Drop the stale one first so the rejoin is unambiguous.
+	identity := fmt.Sprintf("lecturer:%d", lecturerID)
+	if err := u.lkRoomClient.RemoveParticipant(ctx, roomName, identity); err != nil {
+		log.Printf("livestream-service: remove stale participant %s in %s: %v", identity, roomName, err)
+	}
+
+	lecturer, err := u.authClient.FindUserByID(ctx, lecturerID)
+	if err != nil {
+		return nil, fmt.Errorf("fetch lecturer: %w", err)
+	}
+
+	token, err := u.lkTokenIssuer.LecturerToken(roomName, lecturerID, lecturer.Username)
+	if err != nil {
+		return nil, fmt.Errorf("mint lecturer token: %w", err)
+	}
+
+	return &domain.StartLivestreamResponse{
+		ID:                     ls.ID,
+		Title:                  ls.Title,
+		Description:            ls.Description,
+		ThumbnailURL:           u.presignThumbnail(ctx, ls.ThumbnailURL),
 		Status:                 ls.Status,
 		LecturerUsername:       ls.LecturerUsername,
 		LecturerProfilePicture: ls.LecturerProfilePicture,

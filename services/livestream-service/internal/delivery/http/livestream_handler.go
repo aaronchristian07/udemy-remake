@@ -68,6 +68,21 @@ func (h *LivestreamHandler) StartLivestream(c *gin.Context) {
 	c.JSON(http.StatusCreated, resp)
 }
 
+func (h *LivestreamHandler) ResumeLivestream(c *gin.Context) {
+	lecturerID := mustUserID(c)
+
+	resp, err := h.uc.ResumeLivestream(c.Request.Context(), lecturerID)
+	if err != nil {
+		if errors.Is(err, domain.ErrNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "no active livestream"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
 func (h *LivestreamHandler) Browse(c *gin.Context) {
 	query := c.Query("q")
 	items, err := h.uc.Browse(c.Request.Context(), query)

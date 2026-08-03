@@ -1,26 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Room,
   RoomEvent,
   Track,
   LocalVideoTrack,
+  DisconnectReason,
 } from 'livekit-client';
 import { Video, VideoOff, Mic, MicOff, Monitor, ZapOff, LogOut } from 'react-feather';
-import { startLivestream, endLivestream } from '../../api/livestream/livestreamApi';
+import { startLivestream, endLivestream, resumeLivestream } from '../../api/livestream/livestreamApi';
 import type { StartLivestreamRequest } from '../../dto/livestreamDto';
 import { LivestreamForm } from './LivestreamForm';
 import { LivestreamChat, type ChatMessage, type ChatMessageReply } from '../../components/livestream/LivestreamChat';
 import { useAuthStore } from '../../stores/authStore';
 
-type StudioState = 'form' | 'starting' | 'live' | 'ended';
+type StudioState = 'checking' | 'form' | 'starting' | 'live' | 'ended' | 'taken-over';
+
+const TERMINAL_REASONS = new Set<DisconnectReason>([
+  DisconnectReason.ROOM_DELETED,
+  DisconnectReason.ROOM_CLOSED,
+]);
+
+const RECONCILE_DELAYS_MS = [0, 2000, 5000];
 
 export default function StartLivestreamPage() {
   const navigate = useNavigate();
   const user = useAuthStore((state) => state.user);
   const isLecturer = user?.role?.toLowerCase() === 'lecturer';
 
-  const [studioState, setStudioState] = useState<StudioState>('form');
+  const [studioState, setStudioState] = useState<StudioState>('checking');
   const [error, setError] = useState('');
 
   const [cameraOn, setCameraOn] = useState(true);
@@ -35,6 +43,123 @@ export default function StartLivestreamPage() {
   const previewVideoRef = useRef<HTMLVideoElement>(null);
   const screenVideoRef = useRef<HTMLVideoElement>(null);
   const streamIdRef = useRef<number | null>(null);
+  const intentionalLeaveRef = useRef(false);
+  const reconcilingRef = useRef(false);
+  const reconcileRef = useRef<(() => Promise<void>) | null>(null);
+
+  const establishRoomConnection = useCallback(
+    async (livekitUrl: string, livekitToken: string, streamId: number) => {
+      streamIdRef.current = streamId;
+
+      const room = new Room();
+      roomRef.current = room;
+
+      room.on(RoomEvent.DataReceived, (payload, participant) => {
+        try {
+          const { body, sentAt, replyTo } = JSON.parse(new TextDecoder().decode(payload));
+          const isLecturer = participant?.identity?.startsWith('lecturer:') ?? false;
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              id: `${participant?.identity}-${sentAt}`,
+              body,
+              senderName: participant?.name ?? 'Viewer',
+              isLecturer,
+              sentAt,
+              replyTo,
+            },
+          ]);
+        } catch {
+          // ignore
+        }
+      });
+
+      room.on(RoomEvent.ParticipantConnected, () =>
+        setViewerCount(room.remoteParticipants.size),
+      );
+      room.on(RoomEvent.ParticipantDisconnected, () =>
+        setViewerCount(room.remoteParticipants.size),
+      );
+
+      room.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
+        console.info(
+          '[livestream] disconnected reason=',
+          reason,
+          reason === undefined ? 'UNDEFINED' : DisconnectReason[reason],
+        );
+
+        if (intentionalLeaveRef.current) return;
+
+        if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
+          setStudioState('taken-over');
+          return;
+        }
+
+        if (reason !== undefined && TERMINAL_REASONS.has(reason)) {
+          setStudioState('ended');
+          return;
+        }
+
+        void reconcileRef.current?.();
+      });
+
+      await room.connect(livekitUrl, livekitToken);
+
+      try {
+        await room.localParticipant.setCameraEnabled(true);
+        await room.localParticipant.setMicrophoneEnabled(true);
+
+        const camPub = Array.from(room.localParticipant.videoTrackPublications.values()).find(
+          (p) => p.source === Track.Source.Camera,
+        );
+        if (camPub?.track && previewVideoRef.current) {
+          (camPub.track as LocalVideoTrack).attach(previewVideoRef.current);
+        }
+        setCameraOn(room.localParticipant.isCameraEnabled);
+        setMicOn(room.localParticipant.isMicrophoneEnabled);
+      } catch (mediaErr) {
+        console.error('livestream: failed to enable camera/mic', mediaErr);
+        setCameraOn(room.localParticipant.isCameraEnabled);
+        setMicOn(room.localParticipant.isMicrophoneEnabled);
+      }
+
+      setStudioState('live');
+    },
+    [],
+  );
+
+  const reconcile = useCallback(async () => {
+    if (reconcilingRef.current) return;
+    reconcilingRef.current = true;
+    setStudioState('starting');
+
+    try {
+      for (const delay of RECONCILE_DELAYS_MS) {
+        if (delay) await new Promise((r) => setTimeout(r, delay));
+        if (intentionalLeaveRef.current) return;
+
+        const resp = await resumeLivestream();
+        if (!resp) {
+          setStudioState('ended');
+          return;
+        }
+        try {
+          await establishRoomConnection(resp.livekit_url, resp.livekit_token, resp.id);
+          return;
+        } catch (err) {
+          console.error('[livestream] reconnect attempt failed', err);
+        }
+      }
+      setError('Lost connection to the stream. Please start it again.');
+      setStudioState('form');
+    } finally {
+      reconcilingRef.current = false;
+    }
+  }, [establishRoomConnection]);
+
+  useEffect(() => {
+    reconcileRef.current = reconcile;
+  }, [reconcile]);
 
   const handleFormSubmit = async (formData: StartLivestreamRequest) => {
     setStudioState('starting');
@@ -46,58 +171,49 @@ export default function StartLivestreamPage() {
     });
     if (!resp) return;
 
-    streamIdRef.current = resp.id;
-
-    const room = new Room();
-    roomRef.current = room;
-
-    room.on(RoomEvent.DataReceived, (payload, participant) => {
-      try {
-        const { body, sentAt, replyTo } = JSON.parse(new TextDecoder().decode(payload));
-        const isLecturer = participant?.identity?.startsWith('lecturer:') ?? false;
-        setChatMessages((prev) => [
-          ...prev,
-          {
-            id: `${participant?.identity}-${sentAt}`,
-            body,
-            senderName: participant?.name ?? 'Viewer',
-            isLecturer,
-            sentAt,
-            replyTo,
-          },
-        ]);
-      } catch {
-        // ignore
-      }
-    });
-
-    room.on(RoomEvent.ParticipantConnected, () =>
-      setViewerCount(room.remoteParticipants.size),
-    );
-    room.on(RoomEvent.ParticipantDisconnected, () =>
-      setViewerCount(room.remoteParticipants.size),
-    );
-
-    room.on(RoomEvent.Disconnected, () => setStudioState('ended'));
-
     try {
-      await room.connect(resp.livekit_url, resp.livekit_token);
-      await room.localParticipant.setCameraEnabled(true);
-      await room.localParticipant.setMicrophoneEnabled(true);
-
-      const camPub = Array.from(room.localParticipant.videoTrackPublications.values()).find(
-        (p) => p.source === Track.Source.Camera,
-      );
-      if (camPub?.track && previewVideoRef.current) {
-        (camPub.track as LocalVideoTrack).attach(previewVideoRef.current);
-      }
-
-      setStudioState('live');
-    } catch {
+      await establishRoomConnection(resp.livekit_url, resp.livekit_token, resp.id);
+    } catch (err) {
+      console.error('livestream: failed to connect to LiveKit', err);
       setError('Could not connect to LiveKit. Check your network and try again.');
       setStudioState('form');
     }
   };
+
+  useEffect(() => {
+    if (!isLecturer) return;
+
+    let cancelled = false;
+    (async () => {
+      const resp = await resumeLivestream();
+      if (cancelled) return;
+      if (!resp) {
+        setStudioState('form');
+        return;
+      }
+      try {
+        await establishRoomConnection(resp.livekit_url, resp.livekit_token, resp.id);
+      } catch (err) {
+        if (cancelled) return;
+        console.error('[livestream] failed to resume stream session', err);
+        setError('Your previous stream session could not be resumed.');
+        setStudioState('form');
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLecturer, establishRoomConnection]);
+
+  useEffect(() => {
+    const onHide = () => {
+      intentionalLeaveRef.current = true;
+      void roomRef.current?.disconnect();
+    };
+    window.addEventListener('pagehide', onHide);
+    return () => window.removeEventListener('pagehide', onHide);
+  }, []);
 
   const toggleCamera = async () => {
     if (!roomRef.current) return;
@@ -172,7 +288,18 @@ export default function StartLivestreamPage() {
 
   const handleEndStream = async () => {
     if (!streamIdRef.current) return;
-    await endLivestream(streamIdRef.current, setError);
+    intentionalLeaveRef.current = true;
+    const ok = await endLivestream(streamIdRef.current, setError);
+    if (!ok) {
+      intentionalLeaveRef.current = false;
+      return;
+    }
+    setStudioState('ended');
+  };
+
+  const handleTakeOver = async () => {
+    intentionalLeaveRef.current = false;
+    await reconcile();
   };
 
   useEffect(() => {
@@ -185,6 +312,10 @@ export default function StartLivestreamPage() {
     return null;
   }
 
+  if (studioState === 'checking') {
+    return <div className="bg-[#141414] h-full w-full" />;
+  }
+
   if (studioState === 'form') {
     return (
       <div className="bg-[#141414] w-full py-10 flex flex-col items-center">
@@ -193,6 +324,26 @@ export default function StartLivestreamPage() {
           error={error}
           onCancel={() => navigate(-1)}
         />
+      </div>
+    );
+  }
+
+  if (studioState === 'taken-over') {
+    return (
+      <div className="bg-[#141414] h-full w-full flex flex-col items-center justify-center gap-4">
+        <p className="font-serif text-2xl text-white tracking-wide">
+          Broadcasting from another tab
+        </p>
+        <p className="font-serif text-zinc-400 text-sm max-w-md text-center">
+          Your stream is still live, but it's being broadcast from somewhere else.
+          Taking over here will disconnect that session.
+        </p>
+        <button
+          onClick={handleTakeOver}
+          className="mt-4 px-6 py-2 rounded-md bg-white text-black font-serif text-sm hover:bg-gray-300 transition-colors duration-200 active:scale-95"
+        >
+          Take over here
+        </button>
       </div>
     );
   }
@@ -214,8 +365,12 @@ export default function StartLivestreamPage() {
         <p className="font-serif text-2xl text-white tracking-wide">Stream ended</p>
         <p className="font-serif text-zinc-400 text-sm">Thanks for going live!</p>
         <button
-          // onClick={() => navigate('/lecturer/livestream')}
-          onClick={() => setStudioState('form')}
+          onClick={() => {
+            intentionalLeaveRef.current = false;
+            streamIdRef.current = null;
+            setError('');
+            setStudioState('form');
+          }}
           className="mt-4 px-6 py-2 rounded-md bg-white text-black font-serif text-sm hover:bg-gray-300 transition-colors duration-200 active:scale-95"
         >
           Done

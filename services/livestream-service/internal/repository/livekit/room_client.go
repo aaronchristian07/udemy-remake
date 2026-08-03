@@ -38,3 +38,14 @@ func (c *roomClient) DeleteRoom(ctx context.Context, name string) error {
 	}
 	return nil
 }
+
+func (c *roomClient) RemoveParticipant(ctx context.Context, room, identity string) error {
+	_, err := c.svc.RemoveParticipant(ctx, &livekit.RoomParticipantIdentity{
+		Room:     room,
+		Identity: identity,
+	})
+	if err != nil {
+		return fmt.Errorf("livekit RemoveParticipant(%s/%s): %w", room, identity, err)
+	}
+	return nil
+}

@@ -22,6 +22,7 @@ func RegisterRoutes(
 		lecturerOnly := api.Group("/", lecturerMW)
 		{
 			lecturerOnly.POST("/", livestreamHandler.StartLivestream)
+			lecturerOnly.POST("/resume", livestreamHandler.ResumeLivestream)
 			lecturerOnly.PATCH("/:id/end", livestreamHandler.EndLivestream)
 		}
 

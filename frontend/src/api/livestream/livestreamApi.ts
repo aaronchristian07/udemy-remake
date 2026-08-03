@@ -35,6 +35,25 @@ export async function startLivestream(
   }
 }
 
+export async function resumeLivestream(
+  setError?: (msg: string) => void,
+): Promise<StartLivestreamResponse | null> {
+  try {
+    const { data } = await axios.post<StartLivestreamResponse>(
+      `${API_BASE_URL}/livestreams/resume`,
+      {},
+      { headers: authHeader() },
+    );
+    return data;
+  } catch (err) {
+    if (axios.isAxiosError(err) && err.response?.status === 404) {
+      return null;
+    }
+    setError?.(parseApiError(err));
+    return null;
+  }
+}
+
 export async function browseLivestreams(
   q?: string,
   setError?: (msg: string) => void,

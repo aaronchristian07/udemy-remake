@@ -30,6 +30,17 @@ func (r *LivestreamRepository) FindByID(ctx context.Context, id int64) (*domain.
 	return &ls, nil
 }
 
+func (r *LivestreamRepository) FindActiveByLecturerID(ctx context.Context, lecturerID int64) (*domain.Livestream, error) {
+	var ls domain.Livestream
+	if err := r.db.WithContext(ctx).
+		Where("lecturer_id = ? AND status = ?", lecturerID, "live").
+		Order("created_at DESC").
+		First(&ls).Error; err != nil {
+		return nil, err
+	}
+	return &ls, nil
+}
+
 func (r *LivestreamRepository) FindByIDs(ctx context.Context, ids []int64) ([]domain.Livestream, error) {
 	if len(ids) == 0 {
 		return nil, nil
