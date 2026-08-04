@@ -78,7 +78,6 @@ func main() {
 	r.Use(gin.Recovery())
 
 	http.RegisterRoutes(r, livestreamHandler, webhookHandler)
-	// r.POST("/api/livestreams/webhook", webhookHandler.HandleLiveKitWebhook)
 
 	log.Printf("livestream-service: listening on :%s", cfg.HTTPPort)
 	if err := r.Run(":" + cfg.HTTPPort); err != nil {

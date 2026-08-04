@@ -53,6 +53,46 @@ func (r *ViewerCountRepository) Top10(ctx context.Context) ([]domain.ViewerCount
 	return result, nil
 }
 
+func (r *ViewerCountRepository) Count(ctx context.Context, streamID int64) (int64, error) {
+	score, err := r.client.ZScore(ctx, viewersKey, strconv.FormatInt(streamID, 10)).Result()
+	if err != nil {
+		if err == redis.Nil {
+			return 0, nil
+		}
+		return 0, err
+	}
+	count := int64(score)
+	if count < 0 {
+		count = 0
+	}
+	return count, nil
+}
+
+func (r *ViewerCountRepository) CountMany(ctx context.Context, streamIDs []int64) (map[int64]int64, error) {
+	result := make(map[int64]int64, len(streamIDs))
+	if len(streamIDs) == 0 {
+		return result, nil
+	}
+
+	members := make([]string, len(streamIDs))
+	for i, id := range streamIDs {
+		members[i] = strconv.FormatInt(id, 10)
+	}
+
+	scores, err := r.client.ZMScore(ctx, viewersKey, members...).Result()
+	if err != nil {
+		return nil, err
+	}
+	for i, score := range scores {
+		count := int64(score)
+		if count < 0 {
+			count = 0
+		}
+		result[streamIDs[i]] = count
+	}
+	return result, nil
+}
+
 func (r *ViewerCountRepository) Remove(ctx context.Context, streamID int64) error {
 	return r.client.ZRem(ctx, viewersKey, strconv.FormatInt(streamID, 10)).Err()
 }

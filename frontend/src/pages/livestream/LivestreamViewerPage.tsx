@@ -100,7 +100,7 @@ export default function LivestreamViewerPage() {
           },
         ]);
       } catch {
-        // malformed frame — ignore
+        // ignore
       }
     });
 
@@ -118,6 +118,7 @@ export default function LivestreamViewerPage() {
 
     try {
       await room.connect(tokenData.livekit_url, tokenData.livekit_token);
+      setViewerCount(room.remoteParticipants.size);
       setPageState('watching');
     } catch {
       setError('Could not connect to the livestream. Please try again.');
