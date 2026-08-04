@@ -1,6 +1,6 @@
 PROTO_DIR := proto
 
-.PHONY: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-video-worker copy-pb-livestream copy-pb-ai proto proto-gen-python
+.PHONY: proto-gen copy-pb-auth copy-pb-course copy-pb-payment copy-pb-chat copy-pb-video-worker copy-pb-ai proto copy-pb-livestream copy-pb-ai proto proto-gen-python-gen-python
 
 proto-gen:
 	protoc \
