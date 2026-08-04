@@ -1,0 +1,9 @@
+.env
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+app/delivery/grpc/pb/*_pb2.py
+app/delivery/grpc/pb/*_pb2_grpc.py
+app/delivery/grpc/pb/*.pyi
