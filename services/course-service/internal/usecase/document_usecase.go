@@ -5,16 +5,22 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 )
+
+const embedTimeout = 5 * time.Minute
+
+const embedURLTTL = 10 * time.Minute
 
 type documentUsecase struct {
 	courseRepo    domain.CourseRepository
 	componentRepo domain.ComponentRepository
 	enrollRepo    domain.EnrollmentRepository
 	uploadStorage domain.StorageRepository
+	aiClient      domain.AIClient
 }
 
 func NewDocumentUsecase(
@@ -22,12 +28,14 @@ func NewDocumentUsecase(
 	componentRepo domain.ComponentRepository,
 	enrollRepo domain.EnrollmentRepository,
 	uploadStorage domain.StorageRepository,
+	aiClient domain.AIClient,
 ) domain.DocumentUsecase {
 	return &documentUsecase{
 		courseRepo:    courseRepo,
 		componentRepo: componentRepo,
 		enrollRepo:    enrollRepo,
 		uploadStorage: uploadStorage,
+		aiClient:      aiClient,
 	}
 }
 
@@ -63,7 +71,33 @@ func (u *documentUsecase) UploadDocument(
 		_ = err
 	}
 
+	u.triggerEmbedding(courseID, componentID, key)
+
 	return key, nil
+}
+
+func (u *documentUsecase) triggerEmbedding(courseID, componentID int64, key string) {
+	if u.aiClient == nil {
+		return
+	}
+
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), embedTimeout)
+		defer cancel()
+
+		url, err := u.uploadStorage.Presign(ctx, key, embedURLTTL)
+		if err != nil {
+			log.Printf("embed document %d: presign failed: %v", componentID, err)
+			return
+		}
+
+		if err := u.aiClient.EmbedDocument(ctx, courseID, componentID, url); err != nil {
+			log.Printf("embed document %d: %v", componentID, err)
+			return
+		}
+
+		log.Printf("embed document %d (course %d): indexed", componentID, courseID)
+	}()
 }
 
 func (u *documentUsecase) DownloadDocument(

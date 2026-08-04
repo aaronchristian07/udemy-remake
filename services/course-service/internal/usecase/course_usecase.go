@@ -78,6 +78,14 @@ func (u *courseUsecase) GetTrending(ctx context.Context, category string) ([]*do
 	return u.courseRepo.FindTrending(ctx, category)
 }
 
+func (u *courseUsecase) ListPublished(ctx context.Context, limit int) ([]*domain.Course, error) {
+	const maxCatalogSize = 200
+	if limit <= 0 || limit > maxCatalogSize {
+		limit = maxCatalogSize
+	}
+	return u.courseRepo.FindPublished(ctx, limit)
+}
+
 func (u *courseUsecase) Search(ctx context.Context, query string) ([]*domain.Course, error) {
 	return u.courseRepo.Search(ctx, query)
 }
