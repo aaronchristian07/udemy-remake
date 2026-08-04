@@ -8,6 +8,7 @@ type Transaction struct {
 	Status      string            `gorm:"not null;default:'pending';column:status"` // "pending" | "paid" | "failed"
 	TotalAmount int64             `gorm:"not null;column:total_amount"`
 	ExternalID  string            `gorm:"not null;uniqueIndex;column:external_id"`
+	SnapToken   string            `gorm:"column:snap_token"`
 	CreatedAt   time.Time         `gorm:"not null;autoCreateTime;column:created_at"`
 	Items       []TransactionItem `gorm:"foreignKey:TransactionID;references:ID"`
 }

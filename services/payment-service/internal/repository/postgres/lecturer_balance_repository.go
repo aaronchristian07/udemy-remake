@@ -36,11 +36,15 @@ func (r *lecturerBalanceRepository) Credit(ctx context.Context, lecturerID, amou
 	).Error
 }
 
-func (r *lecturerBalanceRepository) Debit(ctx context.Context, lecturerID, amount int64) error {
-	return r.db.WithContext(ctx).Exec(`
+func (r *lecturerBalanceRepository) Debit(ctx context.Context, lecturerID, amount int64) (bool, error) {
+	result := r.db.WithContext(ctx).Exec(`
 		UPDATE lecturer_balances
 		SET balance = balance - ?
 		WHERE lecturer_id = ? AND balance >= ?`,
 		amount, lecturerID, amount,
-	).Error
+	)
+	if result.Error != nil {
+		return false, result.Error
+	}
+	return result.RowsAffected > 0, nil
 }

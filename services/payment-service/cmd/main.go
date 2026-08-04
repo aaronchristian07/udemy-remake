@@ -30,7 +30,7 @@ func main() {
 
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
-	db, err := gorm.Open(postgres.Open(cfg.DBString))
+	db, err := gorm.Open(postgres.Open(cfg.DBString), &gorm.Config{TranslateError: true})
 	if err != nil {
 		log.Fatalf("failed to connect to database: %s", err)
 	}
@@ -42,6 +42,11 @@ func main() {
 		&domain.Withdrawal{},
 	); err != nil {
 		log.Fatalf("failed to run migrations: %s", err)
+	}
+	if err := db.Exec(`
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_transactions_one_pending_per_user
+		ON transactions (user_id) WHERE status = 'pending'`).Error; err != nil {
+		log.Fatalf("failed to create pending-transaction index: %s", err)
 	}
 
 	authConn, err := grpc.NewClient(
