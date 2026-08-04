@@ -19,11 +19,14 @@ docker exec -it web-ao-261-postgres-master-1 psql -U <payment_user> -d <payment_
 
 3. Expose localhost for public access (for midtrans)
 ```bash
-ngrok http <payment_http_port_number>
-# ex: ngrok http 8082
+ngrok http <nginx_port_number>
+# ex: ngrok http 80
 ```
+Note: payment-service's port is not published to the host (see docker-compose.yaml),
+so ngrok must tunnel through nginx rather than straight to the service.
 
-4. Enter the ngrok URL in sandbox Midtrans' notification URL
+4. Enter the ngrok URL + `/api/payments/webhook` in sandbox Midtrans' notification URL
+# ex: https://<ngrok-id>.ngrok-free.app/api/payments/webhook
 
 5. Follow logs
 ```bash
