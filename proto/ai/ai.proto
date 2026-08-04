@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package ai;
+
+option go_package = "github.com/Acad600-TPA/WEB-AO-261/proto/ai;aipb";
+
+// AIService is called by course-service only — never by the frontend or NGINX.
+// Client-facing AI traffic goes over REST/SSE through /api/ai/ instead.
+service AIService {
+  rpc EmbedDocument(EmbedDocumentRequest) returns (EmbedDocumentResponse);
+}
+
+message EmbedDocumentRequest {
+  int64  course_id    = 1;
+  int64  document_id  = 2; // component_id of the document component
+  string document_url = 3; // presigned SeaweedFS URL
+}
+
+message EmbedDocumentResponse {
+  bool success = 1;
+}
