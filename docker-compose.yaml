@@ -19,7 +19,6 @@ volumes:
     name: web-ao-261_seaweedfs-filer-data
   qdrant-data:
     name: web-ao-261_seaweedfs-filer-data
-  qdrant-data:
 
 services:
   postgres-master:
