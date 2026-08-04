@@ -20,6 +20,8 @@ func RegisterRoutes(router *gin.Engine, authUsecase usecase.AuthUsecase, authHan
 		authGroup.POST("/login", authHandler.Login)
 		authGroup.POST("/refresh", authHandler.Refresh)
 		authGroup.POST("/logout", authHandler.Logout)
+		authGroup.GET("/google", authHandler.GoogleOAuthRedirect)
+		authGroup.GET("/google/callback", authHandler.GoogleOAuthCallback)
 	}
 
 	protectedGroup := router.Group("", middleware.JWTMiddleware(cfg.JWTSecret, authUsecase, tokenBlacklist))

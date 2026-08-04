@@ -84,7 +84,7 @@ func main() {
 	presignStorage := seaweedfs.NewStorageRepository(presignS3, cfg.SeaweedBucket)
 
 	authUsecase := usecase.NewAuthUsecase(userRepo, otpStore, refreshStore, tokenBlacklist, smtpMailer, cfg, courseClient, presignStorage)
-	authHandler := http.NewAuthHandler(authUsecase)
+	authHandler := http.NewAuthHandler(authUsecase, cfg)
 	profileHandler := http.NewProfileHandler(userRepo, uploadStorage, cfg)
 
 	router := gin.Default()

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router";
 import type { LoginRequest } from "../../dto/authDto";
 import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../../util/styles";
 import { login } from "../../api/auth/authApi";
+import API_BASE_URL from "../../config/api";
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -50,6 +51,10 @@ const LoginPage = () => {
         setLoading(false);
     }
 
+    const handleGoogleLogin = () => {
+        window.location.href = `${API_BASE_URL}/auth/google`;
+    }
+
     return (
         <div className="flex flex-col items-center justify-center border divide-double border-white w-[40vw] h-[80vh] content-center justify-items-center p-10">
             <p className="text-white font-serif text-3xl m-5">Login</p>
@@ -85,6 +90,14 @@ const LoginPage = () => {
                 onClick={handleLogin}
             >
                 <p className="text-black font-serif">Login</p>
+            </button>
+            <div className="py-2"></div>
+            <button
+                type="button"
+                className={BUTTON_THEMES["submit"]}
+                onClick={handleGoogleLogin}
+            >
+                <p className="text-black font-serif">Continue with Google</p>
             </button>
             <div className="py-4"></div>
             <a

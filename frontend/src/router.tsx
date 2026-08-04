@@ -5,6 +5,7 @@ import RegisterPage from "./pages/auth/RegisterPage";
 import ForgotPassword from "./pages/auth/ForgotPassword";
 import VerifyOTPPage from "./pages/auth/VerifyOTPPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
+import GoogleCallbackPage from "./pages/auth/GoogleCallbackPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import ProfilePage from "./pages/ProfilePage";
@@ -59,6 +60,10 @@ const router = createBrowserRouter([
       {
         path: "reset-password/change",
         element: <ResetPasswordPage />
+      },
+      {
+        path: "google/callback",
+        element: <GoogleCallbackPage />
       },
     ]
   },

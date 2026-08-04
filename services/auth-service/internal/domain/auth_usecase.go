@@ -17,4 +17,5 @@ type AuthUsecase interface {
 	Login(ctx context.Context, identifier, password string) (*UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken, accessToken string) error
+	GoogleLogin(ctx context.Context, code string) (*UserResponse, string, string, error)
 }
