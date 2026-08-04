@@ -104,6 +104,7 @@ export default function StartLivestreamPage() {
       });
 
       await room.connect(livekitUrl, livekitToken);
+      setViewerCount(room.remoteParticipants.size);
 
       try {
         await room.localParticipant.setCameraEnabled(true);

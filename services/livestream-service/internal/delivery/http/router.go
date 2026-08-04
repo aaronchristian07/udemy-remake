@@ -13,6 +13,11 @@ func RegisterRoutes(
 	jwtMW := middleware.JWTMiddleware(livestreamHandler.authClient)
 	lecturerMW := middleware.RoleMiddleware("lecturer")
 
+	public := r.Group("/livestreams")
+	{
+		public.POST("/webhook", webhookHandler.HandleLiveKitWebhook)
+	}
+
 	api := r.Group("/livestreams", jwtMW)
 	{
 		api.GET("/", livestreamHandler.Browse)
@@ -25,7 +30,5 @@ func RegisterRoutes(
 			lecturerOnly.POST("/resume", livestreamHandler.ResumeLivestream)
 			lecturerOnly.PATCH("/:id/end", livestreamHandler.EndLivestream)
 		}
-
-		api.POST("/webhook", webhookHandler.HandleLiveKitWebhook)
 	}
 }

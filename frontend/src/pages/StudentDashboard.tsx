@@ -2,7 +2,7 @@ import { useAuthStore } from "../stores/authStore"
 import { type CourseResponse } from "../dto/course/courseDto"
 import { BookOpen, Users, X } from "react-feather"
 import { BUTTON_THEMES } from "../util/styles"
-import { formatPrice } from "../util/fmt"
+import { formatIDR } from "../util/fmt"
 import { StarRating } from "../components/CourseItem"
 import { Dashboard } from "./Dashboard"
 import { useEffect, useRef, useState } from "react"
@@ -52,7 +52,7 @@ function StudentCourseModal({ course, onClose, onAddToCart, showAddToCart }: Mod
                             {course.title}
                         </h2>
                         <p className="font-serif text-white text-lg font-semibold flex-shrink-0">
-                            {formatPrice(course.price)}
+                            {formatIDR(course.price)}
                         </p>
                     </div>
 

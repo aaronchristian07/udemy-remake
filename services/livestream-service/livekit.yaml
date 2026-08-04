@@ -12,6 +12,11 @@ room:
   empty_timeout: 300   # 5 min
   departure_timeout: 60
 
+webhook:
+  api_key: devkey
+  urls:
+    - http://livestream-service:8085/livestreams/webhook
+
 logging:
   level: info
   json: false

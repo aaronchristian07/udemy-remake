@@ -67,7 +67,7 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
         try {
             if (!accessToken || !profile) return;
 
-            let profilePictureKey = profile.profile_pic;
+            let profilePictureKey: string | undefined = undefined;
 
             if (profilePictureFile) {
                 const uploadResult = await uploadProfilePictureApi({
@@ -86,7 +86,7 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
                 username: editedUsername,
                 email: editedEmail,
                 bio: editedBio || null,
-                profilePicture: profilePictureKey || null,
+                profilePicture: profilePictureKey,
                 accessToken,
                 setError: setEditError
             });
@@ -158,7 +158,17 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
                     </>
                 ) : (
                     <>
-                        <img src={editedProfilePicture || "/images/avatar.png"} alt="profile picture" className="w-20 h-20 rounded-full object-cover flex-shrink-0" />
+                        {profile ? (
+                            <img
+                                src={editedProfilePicture || "/images/avatar.png"}
+                                alt="profile picture"
+                                loading="eager"
+                                decoding="async"
+                                className="w-20 h-20 rounded-full object-cover flex-shrink-0"
+                            />
+                        ) : (
+                            <div className="w-20 h-20 rounded-full bg-zinc-700 animate-pulse flex-shrink-0" />
+                        )}
                         <div>
                             <p className="font-semibold">{profile?.username ?? "-"}</p>
                             <p className="font-semibold text-zinc-400">{profile?.email}</p>

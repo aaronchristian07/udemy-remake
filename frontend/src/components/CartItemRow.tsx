@@ -1,5 +1,6 @@
 import { X } from "react-feather";
 import type { CartItemDTO } from "../dto/paymentDto";
+import { formatIDR } from "../util/fmt";
 
 interface CartItemRowProps {
     item: CartItemDTO;
@@ -7,10 +8,6 @@ interface CartItemRowProps {
     onToggle: (courseId: number) => void;
     onRemove: (courseId: number) => void;
 }
-
-const formatIDR = (amount: number): string => {
-    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
-};
 
 export const CartItemRow = ({ item, checked, onToggle, onRemove }: CartItemRowProps) => {
     return (

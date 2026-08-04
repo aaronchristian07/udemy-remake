@@ -120,7 +120,7 @@ export const Dashboard = ({ greetingTitle, searchPlaceholder, renderModal }: Das
 
             {error && <p className="font-serif text-red-500 text-sm mb-4">{error}</p>}
 
-            <div className="min-h-[90vh] grid grid-flow-row grid-cols-5 gap-4 w-4/5">
+            <div className="min-h-[90vh] content-start grid grid-flow-row grid-cols-5 gap-4 w-4/5">
                 {isLoading
                     ? Array.from({ length: 10 }).map((_, i) => <SkeletonCard key={i} />)
                     : displayCourses.length === 0

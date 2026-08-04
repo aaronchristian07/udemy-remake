@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "react-feather";
 import { BUTTON_THEMES, ERROR_THEMES, INPUT_THEMES } from "../util/styles";
+import { formatIDR } from "../util/fmt";
 
 interface WithdrawModalProps {
     availableBalance: number;
@@ -8,10 +9,6 @@ interface WithdrawModalProps {
     onClose: () => void;
     onSubmit: (amount: number) => void;
 }
-
-const formatIDR = (amount: number): string => {
-    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
-};
 
 export const WithdrawModal = ({ availableBalance, isSubmitting, onClose, onSubmit }: WithdrawModalProps) => {
     const [amount, setAmount] = useState("");

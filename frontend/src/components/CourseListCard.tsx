@@ -1,5 +1,5 @@
 import { Edit2, Upload } from "react-feather"
-import { formatDate, formatPrice } from "../util/fmt"
+import { formatDate, formatIDR } from "../util/fmt"
 import { LEVEL_BADGE } from "../util/styles"
 import type { CourseResponse } from "../dto/course/courseDto"
 
@@ -48,7 +48,7 @@ export function CourseListCard({ course, onEdit, onPublish }: CourseCardProps) {
                         {course.level}
                     </span>
                     <span>{course.category.name || "—"}</span>
-                    <span>{formatPrice(course.price)}</span>
+                    <span>{formatIDR(course.price)}</span>
                     <span className="ml-auto">Created {formatDate(course.created_at)}</span>
                 </div>
             </div>

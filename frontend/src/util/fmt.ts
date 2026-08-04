@@ -1,6 +1,3 @@
-export const formatPrice = (amount: number) =>
-        `$${amount.toLocaleString("en-US", { minimumFractionDigits: 2 })}`
-
 export const handleInput = (input: string) =>
         input.slice(0, 30)
 
@@ -11,3 +8,7 @@ export const formatDate = (iso: string) => {
         day: "numeric",
     })
 }
+
+export const formatIDR = (amount: number): string => {
+    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
+};

@@ -4,10 +4,7 @@ import { getLecturerSummaryApi, getLecturerTransactionsApi, withdrawApi } from "
 import type { LecturerSummaryResponse, LecturerTransactionRow } from "../../dto/paymentDto";
 import { WithdrawModal } from "../../components/WithdrawModal";
 import { ERROR_THEMES, BUTTON_THEMES } from "../../util/styles";
-
-const formatIDR = (amount: number): string => {
-    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
-};
+import { formatIDR } from "../../util/fmt";
 
 const PAGE_LIMIT = 10;
 

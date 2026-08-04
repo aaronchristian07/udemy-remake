@@ -5,10 +5,7 @@ import { useAuthStore } from "../../stores/authStore";
 import { getTransactionStatusApi } from "../../api/payment/paymentApi";
 import type { TransactionItemDTO, TransactionStatus } from "../../dto/paymentDto";
 import { BUTTON_THEMES, ERROR_THEMES } from "../../util/styles";
-
-const formatIDR = (amount: number): string => {
-    return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(amount);
-};
+import { formatIDR } from "../../util/fmt";
 
 const POLL_INTERVAL_MS = 3000;
 

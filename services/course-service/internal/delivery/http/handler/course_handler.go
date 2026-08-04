@@ -150,30 +150,7 @@ func (h *CourseHandler) GetByLecturerID(c *gin.Context) {
 		return
 	}
 
-	responses := make([]map[string]interface{}, len(courses))
-	for i, course := range courses {
-		categoryName := course.Category.Name
-		responses[i] = map[string]interface{}{
-			"id":                       course.ID,
-			"lecturer_id":              course.LecturerID,
-			"lecturer_username":        course.LecturerUsername,
-			"lecturer_profile_picture": course.LecturerProfilePicture,
-			"title":                    course.Title,
-			"description":              course.Description,
-			"price":                    course.Price,
-			"category":                 map[string]interface{}{"id": course.CategoryID, "name": categoryName},
-			"level":                    course.Level,
-			"thumbnail_url":            course.ThumbnailURL,
-			"status":                   course.Status,
-			"rating":                   course.Rating,
-			"enrollment_count":         course.EnrollmentCount,
-			"module_count":             0,
-			"created_at":               course.CreatedAt,
-			"updated_at":               course.UpdatedAt,
-		}
-	}
-
-	c.JSON(http.StatusOK, responses)
+	c.JSON(http.StatusOK, courses)
 }
 
 func (h *CourseHandler) GetTrending(c *gin.Context) {

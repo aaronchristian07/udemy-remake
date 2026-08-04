@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"sort"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/livestream-service/internal/config"
@@ -234,6 +235,16 @@ func (u *LivestreamUsecase) browseSearch(ctx context.Context, query string) ([]d
 	if err != nil {
 		return nil, fmt.Errorf("bm25 search: %w", err)
 	}
+
+	ids := make([]int64, len(rows))
+	for i, ls := range rows {
+		ids[i] = ls.ID
+	}
+	countByID, err := u.viewerRepo.CountMany(ctx, ids)
+	if err != nil {
+		countByID = map[int64]int64{}
+	}
+
 	items := make([]domain.LivestreamListItem, len(rows))
 	for i, ls := range rows {
 		items[i] = domain.LivestreamListItem{
@@ -243,9 +254,14 @@ func (u *LivestreamUsecase) browseSearch(ctx context.Context, query string) ([]d
 			LecturerUsername:       ls.LecturerUsername,
 			LecturerProfilePicture: ls.LecturerProfilePicture,
 			Status:                 ls.Status,
-			ViewerCount:            0,
+			ViewerCount:            countByID[ls.ID],
 		}
 	}
+
+	sort.SliceStable(items, func(i, j int) bool {
+		return items[i].ViewerCount > items[j].ViewerCount
+	})
+
 	return items, nil
 }
 
@@ -258,15 +274,9 @@ func (u *LivestreamUsecase) GetByID(ctx context.Context, id int64) (*domain.Live
 		return nil, domain.ErrAlreadyEnded
 	}
 
-	var viewerCount int64
-	top, err := u.viewerRepo.Top10(ctx)
-	if err == nil {
-		for _, vc := range top {
-			if vc.StreamID == id {
-				viewerCount = vc.Count
-				break
-			}
-		}
+	viewerCount, err := u.viewerRepo.Count(ctx, id)
+	if err != nil {
+		viewerCount = 0
 	}
 
 	return &domain.LivestreamDetail{
