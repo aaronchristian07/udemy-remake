@@ -8,7 +8,7 @@ import { ChatSidebar } from '../../components/chat/ChatSidebar';
 import { ChatHeader } from '../../components/chat/ChatHeader';
 import { MessageList } from '../../components/chat/MessageList';
 import { MessageInput } from '../../components/chat/MessageInput';
-import { AiChatPane } from '../../components/chat/AiChatPane';
+import { ChatUserAiPane } from '../../components/ai/ChatUserAiPane';
 import { useAuthStore } from '../../stores/authStore';
 
 function useCurrentUserId(): number {
@@ -184,7 +184,7 @@ export default function ChatUserPage() {
             </p>
           </div>
         ) : isAiActive ? (
-          <AiChatPane currentUserId={currentUserId} />
+          <ChatUserAiPane />
         ) : (
           <>
             <ChatHeader
