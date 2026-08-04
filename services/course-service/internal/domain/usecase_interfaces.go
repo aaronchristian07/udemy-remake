@@ -71,6 +71,8 @@ type DocumentUsecase interface {
 		userID int64,
 		role string,
 	) (string, string, error)
+
+	RetryPendingEmbeddings(ctx context.Context)
 }
 
 type VideoUsecase interface {

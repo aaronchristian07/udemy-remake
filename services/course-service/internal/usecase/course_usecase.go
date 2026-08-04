@@ -91,7 +91,7 @@ func (u *courseUsecase) Search(ctx context.Context, query string) ([]*domain.Cou
 }
 
 func (u *courseUsecase) GetCourseSummary(ctx context.Context, courseID int64) (*domain.CourseResponse, error) {
-	return u.courseRepo.FindByIDCatalog(ctx, courseID)
+	return u.courseRepo.FindByIDWithModules(ctx, courseID, 0)
 }
 
 func (u *courseUsecase) GetCategories(ctx context.Context) ([]*domain.Category, error) {

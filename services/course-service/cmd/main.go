@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -132,6 +133,8 @@ func main() {
 	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
 	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, aiClient)
 	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
+
+	go documentUC.RetryPendingEmbeddings(context.Background())
 
 	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
 	courseHandler := handler.NewCourseHandler(courseUC, authClient)

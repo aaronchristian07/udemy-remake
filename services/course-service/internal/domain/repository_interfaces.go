@@ -36,6 +36,8 @@ type ComponentRepository interface {
 	FindByModuleID(ctx context.Context, moduleID int64) ([]*Component, error)
 	UpdateStatus(ctx context.Context, componentID int64, status ComponentStatus) error
 	SetStoredFilename(ctx context.Context, componentID int64, filename string) error
+	UpdateEmbedStatus(ctx context.Context, componentID int64, status EmbedStatus) error
+	FindPendingEmbeds(ctx context.Context) ([]*PendingEmbed, error)
 }
 
 type CompletionRepository interface {

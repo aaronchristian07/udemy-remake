@@ -499,7 +499,6 @@ services:
       - "${AI_GRPC_PORT}:${AI_GRPC_PORT}"
     volumes:
       - ./services/ai-service:/app
-      # Shared proto tree — stubs are regenerated from it at container start.
       - ./proto:/app/proto:ro
     depends_on:
       postgres-master:

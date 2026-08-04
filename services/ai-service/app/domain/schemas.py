@@ -38,6 +38,7 @@ class CourseSummary(BaseModel):
     thumbnail_url: str = ""
     lecturer_username: str = ""
     rating: float = 0.0
+    module_titles: list[str] = Field(default_factory=list)
 
 
 class DocumentChunk(BaseModel):

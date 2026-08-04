@@ -2,8 +2,8 @@ from app.domain.schemas import AIMessage, CourseSummary
 
 RAG_SYSTEM_INSTRUCTION = (
     "You are a course assistant embedded in ESdemy. Answer the student's question "
-    "using ONLY the course material excerpts provided below. If the excerpts do not "
-    "contain enough information to answer, say so explicitly instead of guessing. "
+    "using ONLY the course details and material excerpts provided below. If neither "
+    "contains enough information to answer, say so explicitly instead of guessing. "
     "Do not use outside knowledge, even if you are confident about the topic. "
     "Keep answers focused and reference which excerpt you are drawing from when relevant."
 )
@@ -24,11 +24,36 @@ _NO_CONTEXT_NOTICE = (
 )
 
 
+def _build_course_details_block(course: CourseSummary | None) -> str:
+    if course is None:
+        return "(Course details are not available.)"
+
+    lines = [
+        f"- Title: {course.title}",
+        f"- Price: {course.price}",
+    ]
+    if course.category:
+        lines.append(f"- Category: {course.category}")
+    if course.level:
+        lines.append(f"- Level: {course.level}")
+    if course.lecturer_username:
+        lines.append(f"- Lecturer: {course.lecturer_username}")
+    if course.short_description:
+        lines.append(f"- Description: {course.short_description}")
+    if course.module_titles:
+        modules = "\n".join(f"  {i + 1}. {t}" for i, t in enumerate(course.module_titles))
+        lines.append(f"- Modules:\n{modules}")
+
+    return "\n".join(lines)
+
+
 def build_rag_prompt(
+    course: CourseSummary | None,
     context_chunks: list[str],
     history: list[AIMessage],
     question: str,
 ) -> str:
+    course_block = _build_course_details_block(course)
     context_block = (
         "\n\n".join(f"[Excerpt {i + 1}]\n{c}" for i, c in enumerate(context_chunks))
         if context_chunks
@@ -40,6 +65,7 @@ def build_rag_prompt(
 
     return (
         f"{RAG_SYSTEM_INSTRUCTION}\n\n"
+        f"# Course details\n{course_block}\n\n"
         f"# Course material excerpts\n{context_block}\n\n"
         f"# Conversation so far\n{history_block}\n\n"
         f"# Student's question\n{question}"

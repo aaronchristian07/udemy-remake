@@ -88,16 +88,51 @@ func (u *documentUsecase) triggerEmbedding(courseID, componentID int64, key stri
 		url, err := u.uploadStorage.Presign(ctx, key, embedURLTTL)
 		if err != nil {
 			log.Printf("embed document %d: presign failed: %v", componentID, err)
+			u.markEmbedFailed(componentID)
 			return
 		}
 
 		if err := u.aiClient.EmbedDocument(ctx, courseID, componentID, url); err != nil {
 			log.Printf("embed document %d: %v", componentID, err)
+			u.markEmbedFailed(componentID)
 			return
+		}
+
+		if err := u.componentRepo.UpdateEmbedStatus(ctx, componentID, domain.EmbedStatusEmbedded); err != nil {
+			log.Printf("embed document %d: mark embedded failed: %v", componentID, err)
 		}
 
 		log.Printf("embed document %d (course %d): indexed", componentID, courseID)
 	}()
+}
+
+func (u *documentUsecase) markEmbedFailed(componentID int64) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := u.componentRepo.UpdateEmbedStatus(ctx, componentID, domain.EmbedStatusFailed); err != nil {
+		log.Printf("embed document %d: mark failed failed: %v", componentID, err)
+	}
+}
+
+func (u *documentUsecase) RetryPendingEmbeddings(ctx context.Context) {
+	if u.aiClient == nil {
+		return
+	}
+
+	pending, err := u.componentRepo.FindPendingEmbeds(ctx)
+	if err != nil {
+		log.Printf("retry pending embeddings: query failed: %v", err)
+		return
+	}
+	if len(pending) == 0 {
+		return
+	}
+
+	log.Printf("retry pending embeddings: %d document(s) to index", len(pending))
+	for _, p := range pending {
+		key := domain.DocumentKey(p.CourseID, p.ModuleID, p.ComponentID, p.StoredFilename)
+		u.triggerEmbedding(p.CourseID, p.ComponentID, key)
+	}
 }
 
 func (u *documentUsecase) DownloadDocument(
