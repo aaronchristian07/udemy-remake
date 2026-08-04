@@ -1,6 +1,6 @@
 import { BookOpen, Users, X } from "react-feather"
 import { useAuthStore } from "../stores/authStore"
-import { formatPrice } from "../util/fmt"
+import { formatIDR } from "../util/fmt"
 import { BUTTON_THEMES } from "../util/styles"
 import { Dashboard } from "./Dashboard"
 import { StarRating } from "../components/CourseItem"
@@ -24,7 +24,7 @@ function LecturerCourseModal({ course, onClose }: ModalProps) {
             onClick={handleOverlayClick}
             className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4"
         >
-            <div className="bg-[#1b1b1b] border-2 border-zinc-800 rounded-lg w-full max-w-xl overflow-hidden">
+            <div className="bg-[#1b1b1b] border-2 border-zdocker exec -it web-ao-261-postgres-master-1 psql -U payment_user -d esdemy_payment_dbinc-800 rounded-lg w-full max-w-xl overflow-hidden">
                 <div className="h-44 bg-zinc-800 relative">
                     <img
                         src={course.thumbnail_url}
@@ -46,7 +46,7 @@ function LecturerCourseModal({ course, onClose }: ModalProps) {
                             {course.title}
                         </h2>
                         <p className="font-serif text-white text-lg font-semibold flex-shrink-0">
-                            {formatPrice(course.price)}
+                            {formatIDR(course.price)}
                         </p>
                     </div>
 

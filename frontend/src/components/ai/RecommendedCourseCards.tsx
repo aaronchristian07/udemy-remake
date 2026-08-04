@@ -3,14 +3,9 @@ import { BookOpen, Star } from "react-feather";
 import { getCourseByID } from "../../api/course/courseApi";
 import type { CourseResponse } from "../../dto/course/courseDto";
 import { LEVEL_BADGE } from "../../util/styles";
-import { formatPrice } from "../../util/fmt";
+import { formatIDR } from "../../util/fmt";
 
 interface RecommendedCourseCardsProps {
-    /**
-     * Validated server-side against the published catalog, so every ID here
-     * resolves to a real course — a 404 means the course was unpublished
-     * between the recommendation and this fetch, not a hallucination.
-     */
     courseIDs: number[];
     onCourseClick?: (course: CourseResponse) => void;
 }
@@ -109,7 +104,7 @@ export function RecommendedCourseCards({
                         </div>
 
                         <span className="text-[10px] text-zinc-400">
-                            {course.price === 0 ? "Free" : formatPrice(course.price)}
+                            {course.price === 0 ? "Free" : formatIDR(course.price)}
                         </span>
                     </button>
                 ))}

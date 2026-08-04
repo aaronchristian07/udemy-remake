@@ -1,7 +1,7 @@
 import { Users, ArrowRight, Star } from "react-feather"
 import type { CourseResponse } from "../dto/course/courseDto"
 import { LEVEL_BADGE } from "../util/styles"
-import { formatPrice } from "../util/fmt"
+import { formatIDR } from "../util/fmt"
 
 export function StarRating({ rating }: { rating: number }) {
     return (
@@ -70,7 +70,7 @@ const CourseCard = ({ course, onClick }: CourseCardProps) => {
 
                     <div className="flex items-center justify-between">
                         <span className="font-serif text-xl font-semibold text-white">
-                            {formatPrice(course.price)}
+                            {formatIDR(course.price)}
                         </span>
                         <span className="font-sans text-xs uppercase tracking-wider text-zinc-400 group-hover:text-[#c67c5e] transition-colors flex items-center gap-1">
                             Explore
