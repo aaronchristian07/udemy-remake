@@ -150,16 +150,41 @@ func (r *courseRepository) FindByIDWithModules(ctx context.Context, id, userID i
 	return resp, nil
 }
 
-func (r *courseRepository) FindByLecturer(ctx context.Context, lecturerID int64, status string) ([]*domain.Course, error) {
-	q := r.db.WithContext(ctx).Where("lecturer_id = ?", lecturerID).Preload("Category")
-	if status != "" {
-		q = q.Where("status = ?", status)
+func (r *courseRepository) FindByLecturer(ctx context.Context, lecturerID int64, status string) ([]*domain.CourseResponse, error) {
+	type row struct {
+		domain.Course
+		CategoryName string `gorm:"column:category_name"`
+		ModuleCount  int    `gorm:"column:module_count"`
 	}
-	var courses []*domain.Course
-	return courses, q.Find(&courses).Error
+
+	query := `
+		SELECT c.*,
+		       cat.name AS category_name,
+		       (SELECT COUNT(*) FROM modules m
+		        WHERE m.course_id = c.id AND m.deleted_at IS NULL) AS module_count
+		FROM courses c
+		JOIN categories cat ON cat.id = c.category_id
+		WHERE c.lecturer_id = ? AND c.deleted_at IS NULL`
+	args := []interface{}{lecturerID}
+	if status != "" {
+		query += " AND c.status = ?"
+		args = append(args, status)
+	}
+	query += " ORDER BY c.created_at DESC"
+
+	var rows []row
+	if err := r.db.WithContext(ctx).Raw(query, args...).Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	responses := make([]*domain.CourseResponse, len(rows))
+	for i, rw := range rows {
+		responses[i] = courseToResponse(rw.Course, rw.CategoryName, rw.ModuleCount, nil)
+	}
+	return responses, nil
 }
 
-func (r *courseRepository) FindTrending(ctx context.Context, category string) ([]*domain.Course, error) {
+func (r *courseRepository) FindTrending(ctx context.Context, category string) ([]*domain.CourseResponse, error) {
 	cacheKey := "trending:all"
 	if category != "" {
 		cacheKey = "trending:" + category
@@ -167,25 +192,42 @@ func (r *courseRepository) FindTrending(ctx context.Context, category string) ([
 
 	if r.cache != nil {
 		if raw, err := r.cache.Get(ctx, cacheKey); err == nil && raw != "" {
-			var cached []*domain.Course
+			var cached []*domain.CourseResponse
 			if json.Unmarshal([]byte(raw), &cached) == nil {
 				return cached, nil
 			}
 		}
 	}
 
-	q := r.db.WithContext(ctx).
-		Where("status = ?", domain.CourseStatusPublished).
-		Order("enrollment_count DESC").
-		Limit(10)
-
-	if category != "" {
-		q = q.Where("category_id = (SELECT id FROM categories WHERE name = ? AND deleted_at IS NULL)", category)
+	type row struct {
+		domain.Course
+		CategoryName string `gorm:"column:category_name"`
+		ModuleCount  int    `gorm:"column:module_count"`
 	}
 
-	var courses []*domain.Course
-	if err := q.Find(&courses).Error; err != nil {
+	query := `
+		SELECT c.*,
+		       cat.name AS category_name,
+		       (SELECT COUNT(*) FROM modules m
+		        WHERE m.course_id = c.id AND m.deleted_at IS NULL) AS module_count
+		FROM courses c
+		JOIN categories cat ON cat.id = c.category_id
+		WHERE c.status = ? AND c.deleted_at IS NULL`
+	args := []interface{}{domain.CourseStatusPublished}
+	if category != "" {
+		query += " AND c.category_id = (SELECT id FROM categories WHERE name = ? AND deleted_at IS NULL)"
+		args = append(args, category)
+	}
+	query += " ORDER BY c.enrollment_count DESC LIMIT 10"
+
+	var rows []row
+	if err := r.db.WithContext(ctx).Raw(query, args...).Scan(&rows).Error; err != nil {
 		return nil, err
+	}
+
+	courses := make([]*domain.CourseResponse, len(rows))
+	for i, rw := range rows {
+		courses[i] = courseToResponse(rw.Course, rw.CategoryName, rw.ModuleCount, nil)
 	}
 
 	if r.cache != nil {
@@ -211,21 +253,40 @@ func (r *courseRepository) FindPublished(ctx context.Context, limit int) ([]*dom
 	return courses, q.Find(&courses).Error
 }
 
-func (r *courseRepository) Search(ctx context.Context, query string) ([]*domain.Course, error) {
-	var courses []*domain.Course
-	return courses, r.db.WithContext(ctx).Raw(`
+func (r *courseRepository) Search(ctx context.Context, query string) ([]*domain.CourseResponse, error) {
+	type row struct {
+		domain.Course
+		CategoryName string `gorm:"column:category_name"`
+		ModuleCount  int    `gorm:"column:module_count"`
+	}
+
+	var rows []row
+	err := r.db.WithContext(ctx).Raw(`
 		SELECT
-			id, created_at, updated_at, deleted_at,
-			lecturer_id, lecturer_username, lecturer_profile_picture,
-			title, description, price, category_id,
-			level, thumbnail_url, status, rating, enrollment_count
-		FROM courses
-		WHERE search_vector @@ plainto_tsquery('english', ?)
-		  AND status = ?
-		  AND deleted_at IS NULL
-		ORDER BY ts_rank(search_vector, plainto_tsquery('english', ?)) DESC
+			c.id, c.created_at, c.updated_at, c.deleted_at,
+			c.lecturer_id, c.lecturer_username, c.lecturer_profile_picture,
+			c.title, c.description, c.price, c.category_id,
+			c.level, c.thumbnail_url, c.status, c.rating, c.enrollment_count,
+			cat.name AS category_name,
+			(SELECT COUNT(*) FROM modules m
+			 WHERE m.course_id = c.id AND m.deleted_at IS NULL) AS module_count
+		FROM courses c
+		JOIN categories cat ON cat.id = c.category_id
+		WHERE c.search_vector @@ plainto_tsquery('english', ?)
+		  AND c.status = ?
+		  AND c.deleted_at IS NULL
+		ORDER BY ts_rank(c.search_vector, plainto_tsquery('english', ?)) DESC
 		LIMIT 10
-	`, query, domain.CourseStatusPublished, query).Scan(&courses).Error
+	`, query, domain.CourseStatusPublished, query).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	responses := make([]*domain.CourseResponse, len(rows))
+	for i, rw := range rows {
+		responses[i] = courseToResponse(rw.Course, rw.CategoryName, rw.ModuleCount, nil)
+	}
+	return responses, nil
 }
 
 func (r *courseRepository) IsEnrolled(ctx context.Context, userID int64, courseID int64) (bool, error) {

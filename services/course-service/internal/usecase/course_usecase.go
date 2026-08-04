@@ -66,15 +66,15 @@ func (u *courseUsecase) GetByID(ctx context.Context, courseID int64, userID int6
 	return u.courseRepo.FindByIDCatalog(ctx, courseID)
 }
 
-func (u *courseUsecase) GetMine(ctx context.Context, lecturerID int64, status string) ([]*domain.Course, error) {
+func (u *courseUsecase) GetMine(ctx context.Context, lecturerID int64, status string) ([]*domain.CourseResponse, error) {
 	return u.courseRepo.FindByLecturer(ctx, lecturerID, status)
 }
 
-func (u *courseUsecase) GetByLecturerID(ctx context.Context, lecturerID int64) ([]*domain.Course, error) {
+func (u *courseUsecase) GetByLecturerID(ctx context.Context, lecturerID int64) ([]*domain.CourseResponse, error) {
 	return u.courseRepo.FindByLecturer(ctx, lecturerID, "published")
 }
 
-func (u *courseUsecase) GetTrending(ctx context.Context, category string) ([]*domain.Course, error) {
+func (u *courseUsecase) GetTrending(ctx context.Context, category string) ([]*domain.CourseResponse, error) {
 	return u.courseRepo.FindTrending(ctx, category)
 }
 
@@ -86,7 +86,7 @@ func (u *courseUsecase) ListPublished(ctx context.Context, limit int) ([]*domain
 	return u.courseRepo.FindPublished(ctx, limit)
 }
 
-func (u *courseUsecase) Search(ctx context.Context, query string) ([]*domain.Course, error) {
+func (u *courseUsecase) Search(ctx context.Context, query string) ([]*domain.CourseResponse, error) {
 	return u.courseRepo.Search(ctx, query)
 }
 

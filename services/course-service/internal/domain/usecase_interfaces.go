@@ -9,11 +9,11 @@ type CourseUsecase interface {
 	Create(ctx context.Context, course *Course) error
 	Update(ctx context.Context, course *Course, lecturerID int64) error
 	GetByID(ctx context.Context, courseID int64, userID int64, role string) (*CourseResponse, error)
-	GetMine(ctx context.Context, lecturerID int64, status string) ([]*Course, error)
-	GetByLecturerID(ctx context.Context, lecturerID int64) ([]*Course, error)
-	GetTrending(ctx context.Context, category string) ([]*Course, error)
+	GetMine(ctx context.Context, lecturerID int64, status string) ([]*CourseResponse, error)
+	GetByLecturerID(ctx context.Context, lecturerID int64) ([]*CourseResponse, error)
+	GetTrending(ctx context.Context, category string) ([]*CourseResponse, error)
 	ListPublished(ctx context.Context, limit int) ([]*Course, error)
-	Search(ctx context.Context, query string) ([]*Course, error)
+	Search(ctx context.Context, query string) ([]*CourseResponse, error)
 	GetCategories(ctx context.Context) ([]*Category, error)
 	CreateCategory(ctx context.Context, name string) (*Category, error)
 	GetCourseSummary(ctx context.Context, courseID int64) (*CourseResponse, error)
