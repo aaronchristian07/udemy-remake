@@ -14,6 +14,7 @@ type Config struct {
 	RedisAddrs          string
 	RedisPass           string
 	AuthServiceGRPCAddr string
+	AIServiceGRPCAddr   string
 
 	SeaweedFilerEndpoint string
 	SeaweedAccessKey     string
@@ -38,6 +39,7 @@ func Load() *Config {
 		RedisAddrs:           mustEnv("REDIS_ADDRS"),
 		RedisPass:            mustEnv("REDIS_PASS"),
 		AuthServiceGRPCAddr:  mustEnv("AUTH_SERVICE_GRPC_ADDR"),
+		AIServiceGRPCAddr:    mustEnv("AI_SERVICE_GRPC_ADDR"),
 		SeaweedFilerEndpoint: mustEnv("SEAWEED_FILER_ENDPOINT"),
 		SeaweedAccessKey:     mustEnv("SEAWEED_ACCESS_KEY"),
 		SeaweedSecretKey:     mustEnv("SEAWEED_SECRET_KEY"),

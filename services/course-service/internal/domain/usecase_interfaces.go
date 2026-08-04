@@ -11,6 +11,7 @@ type CourseUsecase interface {
 	GetByID(ctx context.Context, courseID int64, userID int64, role string) (*CourseResponse, error)
 	GetMine(ctx context.Context, lecturerID int64, status string) ([]*Course, error)
 	GetTrending(ctx context.Context, category string) ([]*Course, error)
+	ListPublished(ctx context.Context, limit int) ([]*Course, error)
 	Search(ctx context.Context, query string) ([]*Course, error)
 	GetCategories(ctx context.Context) ([]*Category, error)
 	CreateCategory(ctx context.Context, name string) (*Category, error)

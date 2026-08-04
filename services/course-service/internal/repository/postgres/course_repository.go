@@ -197,6 +197,20 @@ func (r *courseRepository) FindTrending(ctx context.Context, category string) ([
 	return courses, nil
 }
 
+func (r *courseRepository) FindPublished(ctx context.Context, limit int) ([]*domain.Course, error) {
+	q := r.db.WithContext(ctx).
+		Preload("Category").
+		Where("status = ?", domain.CourseStatusPublished).
+		Order("enrollment_count DESC, rating DESC")
+
+	if limit > 0 {
+		q = q.Limit(limit)
+	}
+
+	var courses []*domain.Course
+	return courses, q.Find(&courses).Error
+}
+
 func (r *courseRepository) Search(ctx context.Context, query string) ([]*domain.Course, error) {
 	var courses []*domain.Course
 	return courses, r.db.WithContext(ctx).Raw(`
