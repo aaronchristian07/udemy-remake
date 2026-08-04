@@ -1,13 +1,14 @@
 import { useEffect, useState, useMemo } from "react"
 import { useNavigate, useParams } from "react-router"
 import {
-    Loader, MessageSquare, BookOpen, Plus,
+    Loader, MessageSquare, BookOpen,
 } from "react-feather"
 import { getCourseByID } from "../../api/course/courseApi"
 import RatingSelector from "../../components/RatingSelector"
 import type { ComponentData, CourseData, ModuleData } from "../../dto/course/courseDto"
 import ComponentViewer from "../../components/ComponentViewer"
 import ModuleSidebarItem from "../../components/ModuleSidebarItem"
+import { CourseContentAiTab } from "../../components/ai/CourseContentAiTab"
 import { startConversation } from "../../api/chat/chatApi"
 
 function isModuleDone(mod: ModuleData): boolean {
@@ -52,41 +53,6 @@ function normalizeCourse(raw: any): CourseData {
         my_rating: raw.my_rating ?? raw.MyRating    ?? 0,
         modules:   mods.sort((a, b) => a.sort_order - b.sort_order),
     }
-}
-
-
-// function AITab({ courseID, previewMode }: { courseID: number; previewMode: boolean }) {
-function AITab({ previewMode }: { courseID: number; previewMode: boolean }) {
-    return (
-        <div className="flex h-full">
-            <div className="w-56 flex-shrink-0 border-r border-zinc-800 flex flex-col">
-                <div className="p-3 border-b border-zinc-800">
-                    <button
-                        disabled={previewMode}
-                        className="w-full flex items-center gap-2 justify-center text-xs font-serif text-zinc-300 hover:text-white border border-zinc-700 hover:border-zinc-500 rounded-md py-2 transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed"
-                    >
-                        <Plus size={13} />
-                        New session
-                    </button>
-                </div>
-                <div className="flex-1 flex items-center justify-center px-4">
-                    <p className="text-xs text-zinc-600 font-serif text-center leading-relaxed">
-                        Sessions for this course will appear here.
-                    </p>
-                </div>
-            </div>
-
-            <div className="flex-1 flex flex-col items-center justify-center gap-3 text-center px-6">
-                <MessageSquare size={32} className="text-zinc-700" />
-                <p className="font-serif text-zinc-500 text-lg">Ask the AI about this course</p>
-                <p className="text-xs text-zinc-600 max-w-sm leading-relaxed">
-                    {previewMode
-                        ? "AI chat is disabled in preview mode."
-                        : "The assistant has context from this course's materials and can help clarify concepts as you learn."}
-                </p>
-            </div>
-        </div>
-    )
 }
 
 
@@ -302,7 +268,7 @@ const CourseContentPage = ({ previewMode = false }: CourseContentPageProps) => {
                 </div>
             ) : (
                 <div className="flex-1 overflow-hidden">
-                    <AITab courseID={course.id} previewMode={previewMode} />
+                    <CourseContentAiTab courseID={course.id} previewMode={previewMode} />
                 </div>
             )}
         </div>
