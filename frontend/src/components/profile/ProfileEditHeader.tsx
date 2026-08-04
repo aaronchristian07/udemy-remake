@@ -67,7 +67,7 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
         try {
             if (!accessToken || !profile) return;
 
-            let profilePictureKey = profile.profile_pic;
+            let profilePictureKey: string | undefined = undefined;
 
             if (profilePictureFile) {
                 const uploadResult = await uploadProfilePictureApi({
@@ -86,7 +86,7 @@ export function ProfileEditHeader({ profile, isOwner, accessToken, onProfileUpda
                 username: editedUsername,
                 email: editedEmail,
                 bio: editedBio || null,
-                profilePicture: profilePictureKey || null,
+                profilePicture: profilePictureKey,
                 accessToken,
                 setError: setEditError
             });
