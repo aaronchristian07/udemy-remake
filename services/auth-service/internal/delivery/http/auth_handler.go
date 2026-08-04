@@ -1,15 +1,21 @@
 package http
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
+	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/domain"
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/usecase"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
 )
 
 const refreshTokenMaxAge = 7 * 24 * 60 * 60
@@ -18,10 +24,11 @@ const refreshTokenMaxAge = 7 * 24 * 60 * 60
 
 type AuthHandler struct {
 	authUsecase usecase.AuthUsecase
+	cfg         config.Config
 }
 
-func NewAuthHandler(authUsecase usecase.AuthUsecase) *AuthHandler {
-	return &AuthHandler{authUsecase: authUsecase}
+func NewAuthHandler(authUsecase usecase.AuthUsecase, cfg config.Config) *AuthHandler {
+	return &AuthHandler{authUsecase: authUsecase, cfg: cfg}
 }
 
 func (h *AuthHandler) RegisterUser(ctx *gin.Context) {
@@ -267,4 +274,59 @@ func (h *AuthHandler) Logout(ctx *gin.Context) {
 
 	ctx.SetCookie("refresh_token", "", -1, "/", "", true, true)
 	ctx.JSON(http.StatusOK, gin.H{"message": "logged out"})
+}
+
+func (h *AuthHandler) googleOAuthConfig() *oauth2.Config {
+	return &oauth2.Config{
+		ClientID:     h.cfg.GoogleClientID,
+		ClientSecret: h.cfg.GoogleClientSecret,
+		RedirectURL:  h.cfg.GoogleRedirectURI,
+		Scopes:       []string{"openid", "email", "profile"},
+		Endpoint:     google.Endpoint,
+	}
+}
+
+func (h *AuthHandler) GoogleOAuthRedirect(ctx *gin.Context) {
+	oauthCfg := h.googleOAuthConfig()
+	// state is a nonce for CSRF protection
+	state := uuid.NewString()
+	authURL := oauthCfg.AuthCodeURL(state, oauth2.AccessTypeOnline)
+	ctx.Redirect(http.StatusTemporaryRedirect, authURL)
+}
+
+func (h *AuthHandler) GoogleOAuthCallback(ctx *gin.Context) {
+	code := ctx.Query("code")
+	if code == "" {
+		ctx.JSON(http.StatusBadRequest, gin.H{"message": "missing OAuth code"})
+		return
+	}
+
+	userResp, accessToken, refreshToken, err := h.authUsecase.GoogleLogin(ctx.Request.Context(), code)
+	if err != nil {
+		if errors.Is(err, usecase.ErrLecturerGoogleLogin) {
+			ctx.JSON(http.StatusForbidden, gin.H{"message": "Lecturers cannot sign in with Google"})
+			return
+		}
+		ctx.JSON(http.StatusInternalServerError, gin.H{"message": "OAuth login failed"})
+		return
+	}
+
+	// Refresh token — httpOnly cookie, same settings as regular Login
+	ctx.SetCookie("refresh_token", refreshToken, refreshTokenMaxAge, "/", "", true, true)
+
+	profilePic := ""
+	if userResp.ProfilePic != nil {
+		profilePic = *userResp.ProfilePic
+	}
+
+	// Redirect to frontend callback route; frontend reads token/user once into Zustand memory
+	redirectURL := fmt.Sprintf("%s/auth/google/callback?token=%s&id=%d&username=%s&role=%s&profile_picture=%s",
+		h.cfg.FrontendOrigin,
+		url.QueryEscape(accessToken),
+		userResp.ID,
+		url.QueryEscape(userResp.Username),
+		url.QueryEscape(userResp.Role),
+		url.QueryEscape(profilePic),
+	)
+	ctx.Redirect(http.StatusTemporaryRedirect, redirectURL)
 }

@@ -2,9 +2,12 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand"
+	"regexp"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/auth-service/internal/config"
@@ -14,16 +17,19 @@ import (
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
+	"golang.org/x/oauth2"
+	"golang.org/x/oauth2/google"
+	googleoauth "google.golang.org/api/oauth2/v2"
+	"google.golang.org/api/option"
 )
+
+var ErrLecturerGoogleLogin = errors.New("lecturers cannot sign in with Google")
 
 const otpTTLSeconds = 120
 const tokenBlacklistTTL = 300
 
 const accessTokenTTL = 15 * time.Minute
 const refreshTokenTTL = 7 * 24 * time.Hour
-
-// const accessTokenTTL = 15 * time.Second  // 15s lifetime for testing
-// const refreshTokenTTL = 45 * time.Second // 45s lifetieme for testing
 
 type AuthUsecase interface {
 	FindUserById(ctx context.Context, userID int64) (*domain.UserProfile, error)
@@ -39,6 +45,7 @@ type AuthUsecase interface {
 	Login(ctx context.Context, identifier, password string) (*domain.UserResponse, string, string, error)
 	Refresh(ctx context.Context, refreshToken string) (string, error)
 	Logout(ctx context.Context, refreshToken, accessToken string) error
+	GoogleLogin(ctx context.Context, code string) (*domain.UserResponse, string, string, error)
 }
 
 type authUsecase struct {
@@ -85,13 +92,14 @@ func (u *authUsecase) CreateUser(ctx context.Context, req *domain.CreateUserRequ
 	}
 
 	pfp := "/avatar.png"
+	hashStr := string(hash)
 	newUser := &domain.User{
 		Username:       req.Username,
 		Email:          req.Email,
-		Password:       string(hash),
+		Password:       &hashStr,
 		Role:           "user",
 		IsVerified:     false,
-		DateOfBirth:    req.DateOfBirth,
+		DateOfBirth:    &req.DateOfBirth,
 		ProfilePicture: &pfp,
 	}
 
@@ -249,10 +257,18 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 	var profilePic *string
 	if user.ProfilePicture != nil && *user.ProfilePicture != "" {
 		key := *user.ProfilePicture
-		url, err := u.storageRepository.Presign(ctx, key, 24*time.Hour)
-		if err == nil {
+		if strings.HasPrefix(key, "http://") || strings.HasPrefix(key, "https://") {
+			// Google-hosted avatars are already a fully-formed URL — presigning
+			// would treat the URL itself as a SeaweedFS object key.
+			profilePic = &key
+		} else if url, err := u.storageRepository.Presign(ctx, key, 24*time.Hour); err == nil {
 			profilePic = &url
 		}
+	}
+
+	var dateOfBirth string
+	if user.DateOfBirth != nil {
+		dateOfBirth = *user.DateOfBirth
 	}
 
 	return &domain.UserProfile{
@@ -262,7 +278,7 @@ func (u *authUsecase) FindUserById(ctx context.Context, userID int64) (*domain.U
 		Role:           user.Role,
 		ProfilePic:     profilePic,
 		Bio:            user.Bio,
-		DateOfBirth:    user.DateOfBirth,
+		DateOfBirth:    dateOfBirth,
 		EnrolledCount:  courseStats.EnrolledCount,
 		CompletedCount: courseStats.CompletedCount,
 	}, nil
@@ -279,7 +295,10 @@ func (u *authUsecase) Login(ctx context.Context, identifier, password string) (*
 	if !user.IsVerified {
 		return nil, "", "", fmt.Errorf("Account not verified")
 	}
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(password)); err != nil {
+	if user.Password == nil {
+		return nil, "", "", fmt.Errorf("Invalid credentials or user does not exist")
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(*user.Password), []byte(password)); err != nil {
 		return nil, "", "", fmt.Errorf("Invalid credentials or user does not exist")
 	}
 
@@ -370,4 +389,79 @@ func (u *authUsecase) Logout(ctx context.Context, refreshToken, accessToken stri
 	}
 
 	return nil
+}
+
+func (u *authUsecase) googleOAuthConfig() *oauth2.Config {
+	return &oauth2.Config{
+		ClientID:     u.cfg.GoogleClientID,
+		ClientSecret: u.cfg.GoogleClientSecret,
+		RedirectURL:  u.cfg.GoogleRedirectURI,
+		Scopes:       []string{"openid", "email", "profile"},
+		Endpoint:     google.Endpoint,
+	}
+}
+
+func (u *authUsecase) GoogleLogin(ctx context.Context, code string) (*domain.UserResponse, string, string, error) {
+	oauthCfg := u.googleOAuthConfig()
+
+	token, err := oauthCfg.Exchange(ctx, code)
+	if err != nil {
+		return nil, "", "", fmt.Errorf("oauth exchange failed: %w", err)
+	}
+
+	httpClient := oauthCfg.Client(ctx, token)
+	svc, err := googleoauth.NewService(ctx, option.WithHTTPClient(httpClient))
+	if err != nil {
+		return nil, "", "", fmt.Errorf("google oauth service: %w", err)
+	}
+
+	info, err := svc.Userinfo.Get().Do()
+	if err != nil {
+		return nil, "", "", fmt.Errorf("google userinfo: %w", err)
+	}
+
+	existing, err := u.userRepo.FindByGoogleID(ctx, info.Id)
+	if err != nil {
+		return nil, "", "", err
+	}
+	if existing != nil && existing.Role == "lecturer" {
+		return nil, "", "", ErrLecturerGoogleLogin
+	}
+
+	user := existing
+	if user == nil {
+		googleID := info.Id
+		picture := info.Picture
+		user = &domain.User{
+			Username:       sanitizeUsername(info.Email),
+			Email:          info.Email,
+			GoogleID:       &googleID,
+			Role:           "user",
+			IsVerified:     true,
+			ProfilePicture: &picture,
+		}
+		if err := u.userRepo.UpsertGoogleUser(ctx, user); err != nil {
+			return nil, "", "", err
+		}
+	}
+
+	idStr := strconv.FormatInt(user.ID, 10)
+	accessToken, refreshToken, err := u.IssueAuthTokens(ctx, idStr, user.Username, user.Role)
+	if err != nil {
+		return nil, "", "", err
+	}
+
+	userResponse := domain.ToUserResponse(user)
+	return &userResponse, accessToken, refreshToken, nil
+}
+
+// sanitizeUsername derives a username from the email prefix.
+// Replaces non-alphanumeric/underscore characters with underscores.
+func sanitizeUsername(email string) string {
+	parts := strings.SplitN(email, "@", 2)
+	base := regexp.MustCompile(`[^a-zA-Z0-9_]`).ReplaceAllString(parts[0], "_")
+	if len(base) < 3 {
+		base = base + "_user"
+	}
+	return base
 }
