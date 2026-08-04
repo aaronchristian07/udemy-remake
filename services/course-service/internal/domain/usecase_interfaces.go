@@ -12,6 +12,7 @@ type CourseUsecase interface {
 	GetMine(ctx context.Context, lecturerID int64, status string) ([]*Course, error)
 	GetByLecturerID(ctx context.Context, lecturerID int64) ([]*Course, error)
 	GetTrending(ctx context.Context, category string) ([]*Course, error)
+	ListPublished(ctx context.Context, limit int) ([]*Course, error)
 	Search(ctx context.Context, query string) ([]*Course, error)
 	GetCategories(ctx context.Context) ([]*Category, error)
 	CreateCategory(ctx context.Context, name string) (*Category, error)
@@ -70,6 +71,8 @@ type DocumentUsecase interface {
 		userID int64,
 		role string,
 	) (string, string, error)
+
+	RetryPendingEmbeddings(ctx context.Context)
 }
 
 type VideoUsecase interface {

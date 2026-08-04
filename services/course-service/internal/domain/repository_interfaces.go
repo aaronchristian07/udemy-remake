@@ -11,6 +11,7 @@ type CourseRepository interface {
 	FindByIDWithModules(ctx context.Context, id, userID int64) (*CourseResponse, error)
 	FindByLecturer(ctx context.Context, lecturerID int64, status string) ([]*Course, error)
 	FindTrending(ctx context.Context, category string) ([]*Course, error)
+	FindPublished(ctx context.Context, limit int) ([]*Course, error)
 	Search(ctx context.Context, query string) ([]*Course, error)
 	IsEnrolled(ctx context.Context, userID int64, courseID int64) (bool, error)
 	IncrementEnrollmentCount(ctx context.Context, courseID int64) error
@@ -35,6 +36,8 @@ type ComponentRepository interface {
 	FindByModuleID(ctx context.Context, moduleID int64) ([]*Component, error)
 	UpdateStatus(ctx context.Context, componentID int64, status ComponentStatus) error
 	SetStoredFilename(ctx context.Context, componentID int64, filename string) error
+	UpdateEmbedStatus(ctx context.Context, componentID int64, status EmbedStatus) error
+	FindPendingEmbeds(ctx context.Context) ([]*PendingEmbed, error)
 }
 
 type CompletionRepository interface {

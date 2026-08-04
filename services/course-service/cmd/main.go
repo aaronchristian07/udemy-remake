@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -9,6 +10,7 @@ import (
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/delivery/http/handler"
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/domain"
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/cache"
+	grpcrepo "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/grpc"
 	pg "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/postgres"
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/repository/seaweedfs"
 	"github.com/gin-gonic/gin"
@@ -21,6 +23,7 @@ import (
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/config"
 	grpcdelivery "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/delivery/grpc"
+	aipb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/ai"
 	authpb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/auth"
 	coursepb "github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/pb/course"
 	"github.com/Acad600-TPA/WEB-AO-261/services/course-service/internal/usecase"
@@ -95,6 +98,19 @@ func main() {
 
 	authClient := authpb.NewAuthServiceClient(authConn)
 
+	aiConn, err := grpc.NewClient(
+		cfg.AIServiceGRPCAddr,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+	)
+	if err != nil {
+		log.Fatalf("failed to dial ai-service: %v", err)
+	} else {
+		log.Println("ai service successfully dialed")
+	}
+	defer aiConn.Close()
+
+	aiClient := grpcrepo.NewAIGRPCClient(aipb.NewAIServiceClient(aiConn))
+
 	uploadS3 := config.NewS3Client(cfg.SeaweedFilerEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
 	presignS3 := config.NewS3Client(cfg.VarnishEndpoint, cfg.SeaweedAccessKey, cfg.SeaweedSecretKey)
 
@@ -115,8 +131,10 @@ func main() {
 	componentUC := usecase.NewComponentUsecase(componentRepo, completionRepo, ratingRepo, moduleRepo, courseRepo)
 	enrollUC := usecase.NewEnrollmentUsecase(enrollRepo, courseRepo)
 	quizUC := usecase.NewQuizUsecase(quizRepo, courseRepo, componentRepo, completionRepo, enrollRepo)
-	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage)
+	documentUC := usecase.NewDocumentUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, aiClient)
 	videoUC := usecase.NewVideoUsecase(courseRepo, componentRepo, enrollRepo, uploadStorage, presignStorage, temporalClient)
+
+	go documentUC.RetryPendingEmbeddings(context.Background())
 
 	enrollmentHandler := handler.NewEnrollmentHandler(enrollUC, authClient)
 	courseHandler := handler.NewCourseHandler(courseUC, authClient)

@@ -14,6 +14,10 @@ service CourseService {
   rpc UpdateComponentStatus(UpdateComponentStatusRequest) returns (UpdateComponentStatusResponse);
 
   rpc GetUserCourseStats(GetUserCourseStatsRequest) returns (GetUserCourseStatsResponse);
+
+  // Catalog snapshot for ai-service's recommendation grounding. The AI may only
+  // recommend course_ids present in this list.
+  rpc ListPublishedCourses(ListPublishedCoursesRequest) returns (ListPublishedCoursesResponse);
 }
 
 
@@ -57,6 +61,30 @@ message GetCourseSummaryResponse {
   int64 lecturer_id               = 5;
   string lecturer_username        = 6;
   string lecturer_profile_picture = 7;
+  string description              = 8;
+  string category                 = 9;
+  string level                    = 10;
+  repeated string module_titles   = 11;
+}
+
+message ListPublishedCoursesRequest {
+  int32 limit = 1; // 0 = service default
+}
+
+message CourseCatalogEntry {
+  int64  course_id         = 1;
+  string title             = 2;
+  string short_description = 3;
+  string category          = 4;
+  string level             = 5;
+  int64  price             = 6;
+  string thumbnail_url     = 7;
+  string lecturer_username = 8;
+  double rating            = 9;
+}
+
+message ListPublishedCoursesResponse {
+  repeated CourseCatalogEntry courses = 1;
 }
 
 message UpdateComponentStatusRequest {

@@ -74,6 +74,11 @@ func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCo
 		return nil, status.Errorf(codes.FailedPrecondition, "course %d is not published", req.CourseId)
 	}
 
+	moduleTitles := make([]string, 0, len(course.Modules))
+	for _, m := range course.Modules {
+		moduleTitles = append(moduleTitles, m.Title)
+	}
+
 	return &coursepb.GetCourseSummaryResponse{
 		CourseId:               course.ID,
 		Title:                  course.Title,
@@ -82,7 +87,42 @@ func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCo
 		LecturerId:             course.LecturerID,
 		LecturerUsername:       course.LecturerUsername,
 		LecturerProfilePicture: course.LecturerProfilePicture,
+		Description:            course.Description,
+		Category:               course.Category.Name,
+		Level:                  string(course.Level),
+		ModuleTitles:           moduleTitles,
 	}, nil
+}
+
+func (s *CourseServer) ListPublishedCourses(ctx context.Context, req *coursepb.ListPublishedCoursesRequest) (*coursepb.ListPublishedCoursesResponse, error) {
+	courses, err := s.courseUsecase.ListPublished(ctx, int(req.Limit))
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "list published courses: %v", err)
+	}
+
+	entries := make([]*coursepb.CourseCatalogEntry, 0, len(courses))
+	for _, c := range courses {
+		entries = append(entries, &coursepb.CourseCatalogEntry{
+			CourseId:         c.ID,
+			Title:            c.Title,
+			ShortDescription: truncate(c.Description, 240),
+			Category:         c.Category.Name,
+			Level:            string(c.Level),
+			Price:            c.Price,
+			ThumbnailUrl:     c.ThumbnailURL,
+			LecturerUsername: c.LecturerUsername,
+			Rating:           c.Rating,
+		})
+	}
+
+	return &coursepb.ListPublishedCoursesResponse{Courses: entries}, nil
+}
+
+func truncate(s string, max int) string {
+	if len(s) <= max {
+		return s
+	}
+	return s[:max] + "..."
 }
 
 func (s *CourseServer) GetUserCourseStats(ctx context.Context, req *coursepb.GetUserCourseStatsRequest) (*coursepb.GetUserCourseStatsResponse, error) {

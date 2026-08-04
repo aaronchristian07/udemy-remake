@@ -16,7 +16,9 @@ volumes:
   seaweedfs-volume-data:
     name: web-ao-261_seaweedfs-volume-data
   seaweedfs-filer-data:
-    name: web-ao-261_seaweedfs-filer-data 
+    name: web-ao-261_seaweedfs-filer-data
+  qdrant-data:
+    name: web-ao-261_seaweedfs-filer-data
 
 services:
   postgres-master:
@@ -334,8 +336,17 @@ services:
       - payment-service
       - chat-service
       - livestream-service
+      - ai-service
       - video-worker-1
       - video-worker-2
+    networks:
+      - esdemy-net
+
+  qdrant:
+    image: qdrant/qdrant:v1.11.3
+    profiles: [infra]
+    volumes:
+      - qdrant-data:/qdrant/storage
     networks:
       - esdemy-net
 
@@ -473,6 +484,35 @@ services:
       - esdemy-net
     restart: unless-stopped
   
+  
+  ai-service:
+    build:
+      context: ./services/ai-service
+      target: dev
+    profiles: [infra]
+    env_file:
+      - .env
+      - ./services/ai-service/.env
+    environment:
+      - SESSION_DB_URL=postgres://${AI_DB_USER}:${AI_DB_PASSWORD}@postgres-master:5432/${AI_DB_NAME}
+    ports:
+      - "${AI_SERVICE_PORT}:${AI_SERVICE_PORT}"
+      - "${AI_GRPC_PORT}:${AI_GRPC_PORT}"
+    volumes:
+      - ./services/ai-service:/app
+      - ./proto:/app/proto:ro
+    depends_on:
+      postgres-master:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      course-service:
+        condition: service_started
+    networks:
+      - esdemy-net
+
   video-worker-1:
     build:
       context: ./services/video-worker

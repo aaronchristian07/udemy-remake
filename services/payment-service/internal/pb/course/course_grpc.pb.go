@@ -24,6 +24,7 @@ const (
 	CourseService_GetCourseSummary_FullMethodName      = "/course.CourseService/GetCourseSummary"
 	CourseService_UpdateComponentStatus_FullMethodName = "/course.CourseService/UpdateComponentStatus"
 	CourseService_GetUserCourseStats_FullMethodName    = "/course.CourseService/GetUserCourseStats"
+	CourseService_ListPublishedCourses_FullMethodName  = "/course.CourseService/ListPublishedCourses"
 )
 
 // CourseServiceClient is the client API for CourseService service.
@@ -35,6 +36,9 @@ type CourseServiceClient interface {
 	GetCourseSummary(ctx context.Context, in *GetCourseSummaryRequest, opts ...grpc.CallOption) (*GetCourseSummaryResponse, error)
 	UpdateComponentStatus(ctx context.Context, in *UpdateComponentStatusRequest, opts ...grpc.CallOption) (*UpdateComponentStatusResponse, error)
 	GetUserCourseStats(ctx context.Context, in *GetUserCourseStatsRequest, opts ...grpc.CallOption) (*GetUserCourseStatsResponse, error)
+	// Catalog snapshot for ai-service's recommendation grounding. The AI may only
+	// recommend course_ids present in this list.
+	ListPublishedCourses(ctx context.Context, in *ListPublishedCoursesRequest, opts ...grpc.CallOption) (*ListPublishedCoursesResponse, error)
 }
 
 type courseServiceClient struct {
@@ -95,6 +99,16 @@ func (c *courseServiceClient) GetUserCourseStats(ctx context.Context, in *GetUse
 	return out, nil
 }
 
+func (c *courseServiceClient) ListPublishedCourses(ctx context.Context, in *ListPublishedCoursesRequest, opts ...grpc.CallOption) (*ListPublishedCoursesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPublishedCoursesResponse)
+	err := c.cc.Invoke(ctx, CourseService_ListPublishedCourses_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CourseServiceServer is the server API for CourseService service.
 // All implementations must embed UnimplementedCourseServiceServer
 // for forward compatibility.
@@ -104,6 +118,9 @@ type CourseServiceServer interface {
 	GetCourseSummary(context.Context, *GetCourseSummaryRequest) (*GetCourseSummaryResponse, error)
 	UpdateComponentStatus(context.Context, *UpdateComponentStatusRequest) (*UpdateComponentStatusResponse, error)
 	GetUserCourseStats(context.Context, *GetUserCourseStatsRequest) (*GetUserCourseStatsResponse, error)
+	// Catalog snapshot for ai-service's recommendation grounding. The AI may only
+	// recommend course_ids present in this list.
+	ListPublishedCourses(context.Context, *ListPublishedCoursesRequest) (*ListPublishedCoursesResponse, error)
 	mustEmbedUnimplementedCourseServiceServer()
 }
 
@@ -128,6 +145,9 @@ func (UnimplementedCourseServiceServer) UpdateComponentStatus(context.Context, *
 }
 func (UnimplementedCourseServiceServer) GetUserCourseStats(context.Context, *GetUserCourseStatsRequest) (*GetUserCourseStatsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserCourseStats not implemented")
+}
+func (UnimplementedCourseServiceServer) ListPublishedCourses(context.Context, *ListPublishedCoursesRequest) (*ListPublishedCoursesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPublishedCourses not implemented")
 }
 func (UnimplementedCourseServiceServer) mustEmbedUnimplementedCourseServiceServer() {}
 func (UnimplementedCourseServiceServer) testEmbeddedByValue()                       {}
@@ -240,6 +260,24 @@ func _CourseService_GetUserCourseStats_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CourseService_ListPublishedCourses_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPublishedCoursesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CourseServiceServer).ListPublishedCourses(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CourseService_ListPublishedCourses_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CourseServiceServer).ListPublishedCourses(ctx, req.(*ListPublishedCoursesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CourseService_ServiceDesc is the grpc.ServiceDesc for CourseService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +304,10 @@ var CourseService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserCourseStats",
 			Handler:    _CourseService_GetUserCourseStats_Handler,
+		},
+		{
+			MethodName: "ListPublishedCourses",
+			Handler:    _CourseService_ListPublishedCourses_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
