@@ -121,3 +121,35 @@ func (r *componentRepository) SetStoredFilename(ctx context.Context, componentID
 	}
 	return nil
 }
+
+func (r *componentRepository) UpdateEmbedStatus(ctx context.Context, componentID int64, status domain.EmbedStatus) error {
+	err := r.db.WithContext(ctx).
+		Model(&domain.Component{}).
+		Where("id = ?", componentID).
+		Update("embed_status", status).Error
+	if err != nil {
+		return fmt.Errorf("failed to update component embed status: %w", err)
+	}
+	return nil
+}
+
+func (r *componentRepository) FindPendingEmbeds(ctx context.Context) ([]*domain.PendingEmbed, error) {
+	var pending []*domain.PendingEmbed
+	err := r.db.WithContext(ctx).Raw(`
+		SELECT
+			c.id             AS component_id,
+			c.module_id      AS module_id,
+			m.course_id      AS course_id,
+			c.stored_filename AS stored_filename
+		FROM components c
+		JOIN modules m ON m.id = c.module_id AND m.deleted_at IS NULL
+		WHERE c.deleted_at IS NULL
+		  AND c.type = 'document'
+		  AND c.status = 'ready'
+		  AND c.embed_status != 'embedded'
+	`).Scan(&pending).Error
+	if err != nil {
+		return nil, fmt.Errorf("failed to find pending embeds: %w", err)
+	}
+	return pending, nil
+}

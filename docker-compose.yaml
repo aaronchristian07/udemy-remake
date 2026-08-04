@@ -340,8 +340,6 @@ services:
     networks:
       - esdemy-net
 
-  # Vector DB backing course-scoped RAG retrieval. Not published to the host —
-  # only ai-service talks to it, over the internal network.
   qdrant:
     image: qdrant/qdrant:v1.11.3
     profiles: [infra]
@@ -467,7 +465,6 @@ services:
       - "${AI_GRPC_PORT}:${AI_GRPC_PORT}"
     volumes:
       - ./services/ai-service:/app
-      # Shared proto tree — stubs are regenerated from it at container start.
       - ./proto:/app/proto:ro
     depends_on:
       postgres-master:

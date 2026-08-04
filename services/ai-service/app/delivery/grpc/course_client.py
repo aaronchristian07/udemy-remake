@@ -37,6 +37,10 @@ class CourseGRPCClient:
             price=response.price,
             thumbnail_url=response.thumbnail_url,
             lecturer_username=response.lecturer_username,
+            short_description=response.description,
+            category=response.category,
+            level=response.level,
+            module_titles=list(response.module_titles),
         )
 
     async def list_published_courses(self, limit: int = 0) -> list[CourseSummary]:

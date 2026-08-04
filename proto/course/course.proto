@@ -61,6 +61,10 @@ message GetCourseSummaryResponse {
   int64 lecturer_id               = 5;
   string lecturer_username        = 6;
   string lecturer_profile_picture = 7;
+  string description              = 8;
+  string category                 = 9;
+  string level                    = 10;
+  repeated string module_titles   = 11;
 }
 
 message ListPublishedCoursesRequest {

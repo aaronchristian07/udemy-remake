@@ -1,6 +1,7 @@
 import logging
 from typing import AsyncIterator
 
+from app.domain.course_client import CourseClient
 from app.domain.encoder import Encoder
 from app.domain.errors import LLMUnavailableError
 from app.domain.llm_client import LLMClient
@@ -29,11 +30,13 @@ class RAGUsecase:
         vector_repo: VectorRepository,
         session_repo: SessionRepository,
         llm: LLMClient,
+        course_client: CourseClient,
     ) -> None:
         self._encoder = encoder
         self._vector_repo = vector_repo
         self._session_repo = session_repo
         self._llm = llm
+        self._course_client = course_client
 
     async def answer_question_stream(
         self, course_id: int, question: str, session_id: str
@@ -44,10 +47,12 @@ class RAGUsecase:
         )
         context_chunks = [h.chunk for h in hits]
 
+        course = await self._course_client.get_course_summary(course_id)
+
         history = await self._session_repo.get_recent_messages(
             session_id, limit=HISTORY_LIMIT
         )
-        prompt = build_rag_prompt(context_chunks, history, question)
+        prompt = build_rag_prompt(course, context_chunks, history, question)
 
         produced_output = False
         try:

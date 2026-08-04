@@ -74,6 +74,11 @@ func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCo
 		return nil, status.Errorf(codes.FailedPrecondition, "course %d is not published", req.CourseId)
 	}
 
+	moduleTitles := make([]string, 0, len(course.Modules))
+	for _, m := range course.Modules {
+		moduleTitles = append(moduleTitles, m.Title)
+	}
+
 	return &coursepb.GetCourseSummaryResponse{
 		CourseId:               course.ID,
 		Title:                  course.Title,
@@ -82,6 +87,10 @@ func (s *CourseServer) GetCourseSummary(ctx context.Context, req *coursepb.GetCo
 		LecturerId:             course.LecturerID,
 		LecturerUsername:       course.LecturerUsername,
 		LecturerProfilePicture: course.LecturerProfilePicture,
+		Description:            course.Description,
+		Category:               course.Category.Name,
+		Level:                  string(course.Level),
+		ModuleTitles:           moduleTitles,
 	}, nil
 }
 

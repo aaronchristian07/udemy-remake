@@ -370,6 +370,10 @@ type GetCourseSummaryResponse struct {
 	LecturerId             int64                  `protobuf:"varint,5,opt,name=lecturer_id,json=lecturerId,proto3" json:"lecturer_id,omitempty"`
 	LecturerUsername       string                 `protobuf:"bytes,6,opt,name=lecturer_username,json=lecturerUsername,proto3" json:"lecturer_username,omitempty"`
 	LecturerProfilePicture string                 `protobuf:"bytes,7,opt,name=lecturer_profile_picture,json=lecturerProfilePicture,proto3" json:"lecturer_profile_picture,omitempty"`
+	Description            string                 `protobuf:"bytes,8,opt,name=description,proto3" json:"description,omitempty"`
+	Category               string                 `protobuf:"bytes,9,opt,name=category,proto3" json:"category,omitempty"`
+	Level                  string                 `protobuf:"bytes,10,opt,name=level,proto3" json:"level,omitempty"`
+	ModuleTitles           []string               `protobuf:"bytes,11,rep,name=module_titles,json=moduleTitles,proto3" json:"module_titles,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -451,6 +455,34 @@ func (x *GetCourseSummaryResponse) GetLecturerProfilePicture() string {
 		return x.LecturerProfilePicture
 	}
 	return ""
+}
+
+func (x *GetCourseSummaryResponse) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *GetCourseSummaryResponse) GetCategory() string {
+	if x != nil {
+		return x.Category
+	}
+	return ""
+}
+
+func (x *GetCourseSummaryResponse) GetLevel() string {
+	if x != nil {
+		return x.Level
+	}
+	return ""
+}
+
+func (x *GetCourseSummaryResponse) GetModuleTitles() []string {
+	if x != nil {
+		return x.ModuleTitles
+	}
+	return nil
 }
 
 type ListPublishedCoursesRequest struct {
@@ -759,7 +791,7 @@ const file_course_course_proto_rawDesc = "" +
 	"\x17GrantEnrollmentResponse\x12#\n" +
 	"\renrollment_id\x18\x01 \x01(\x03R\fenrollmentId\"6\n" +
 	"\x17GetCourseSummaryRequest\x12\x1b\n" +
-	"\tcourse_id\x18\x01 \x01(\x03R\bcourseId\"\x90\x02\n" +
+	"\tcourse_id\x18\x01 \x01(\x03R\bcourseId\"\x89\x03\n" +
 	"\x18GetCourseSummaryResponse\x12\x1b\n" +
 	"\tcourse_id\x18\x01 \x01(\x03R\bcourseId\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x14\n" +
@@ -768,7 +800,12 @@ const file_course_course_proto_rawDesc = "" +
 	"\vlecturer_id\x18\x05 \x01(\x03R\n" +
 	"lecturerId\x12+\n" +
 	"\x11lecturer_username\x18\x06 \x01(\tR\x10lecturerUsername\x128\n" +
-	"\x18lecturer_profile_picture\x18\a \x01(\tR\x16lecturerProfilePicture\"3\n" +
+	"\x18lecturer_profile_picture\x18\a \x01(\tR\x16lecturerProfilePicture\x12 \n" +
+	"\vdescription\x18\b \x01(\tR\vdescription\x12\x1a\n" +
+	"\bcategory\x18\t \x01(\tR\bcategory\x12\x14\n" +
+	"\x05level\x18\n" +
+	" \x01(\tR\x05level\x12#\n" +
+	"\rmodule_titles\x18\v \x03(\tR\fmoduleTitles\"3\n" +
 	"\x1bListPublishedCoursesRequest\x12\x14\n" +
 	"\x05limit\x18\x01 \x01(\x05R\x05limit\"\xa6\x02\n" +
 	"\x12CourseCatalogEntry\x12\x1b\n" +

@@ -75,7 +75,7 @@ async def main() -> None:
     llm = GeminiClient(cfg.gemini_model, cfg.gemini_concurrency_limit)
 
     embed_uc = EmbedUsecase(encoder, vector_repo)
-    rag_uc = RAGUsecase(encoder, vector_repo, session_repo, llm)
+    rag_uc = RAGUsecase(encoder, vector_repo, session_repo, llm, course_client)
     recommend_uc = RecommendUsecase(catalog_repo, session_repo, llm)
     session_uc = SessionUsecase(session_repo)
 
