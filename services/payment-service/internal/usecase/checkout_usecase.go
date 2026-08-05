@@ -18,6 +18,8 @@ type CheckoutUsecase interface {
 	GetTransactionStatus(ctx context.Context, callerUserID, transactionID int64) (domain.TransactionStatusResponse, error)
 }
 
+const pendingCheckoutTTL = 24 * time.Hour
+
 type ErrAlreadyOwned struct {
 	CourseIDs []int64
 }
@@ -140,6 +142,29 @@ func (u *checkoutUsecase) CreateCheckout(ctx context.Context, userID int64, req 
 	}, nil
 }
 
+func (u *checkoutUsecase) GetTransactionStatus(ctx context.Context, callerUserID, transactionID int64) (domain.TransactionStatusResponse, error) {
+	tx, err := u.txRepo.FindByID(ctx, transactionID)
+	if err != nil {
+		return domain.TransactionStatusResponse{}, err
+	}
+	if tx.UserID != callerUserID {
+		return domain.TransactionStatusResponse{}, errors.New("forbidden")
+	}
+
+	items := make([]domain.TransactionItemDTO, len(tx.Items))
+	for i, item := range tx.Items {
+		items[i] = domain.TransactionItemDTO{
+			CourseID: item.CourseID,
+			Amount:   item.Amount,
+		}
+	}
+
+	return domain.TransactionStatusResponse{
+		Status: tx.Status,
+		Items:  items,
+	}, nil
+}
+
 func (u *checkoutUsecase) resumePendingCheckout(ctx context.Context, userID int64, courseIDs []int64) (domain.CheckoutResponse, bool, error) {
 	existing, err := u.txRepo.FindPendingByUserID(ctx, userID)
 	if err != nil {
@@ -149,7 +174,9 @@ func (u *checkoutUsecase) resumePendingCheckout(ctx context.Context, userID int6
 		return domain.CheckoutResponse{}, false, err
 	}
 
-	if sameCourseSet(existing.CourseIDs(), courseIDs) {
+	resumable := time.Since(existing.CreatedAt) <= pendingCheckoutTTL &&
+		sameCourseSet(existing.CourseIDs(), courseIDs)
+	if resumable {
 		return domain.CheckoutResponse{
 			TransactionID: existing.ID,
 			SnapToken:     existing.SnapToken,
@@ -175,27 +202,4 @@ func sameCourseSet(a, b []int64) bool {
 		}
 	}
 	return true
-}
-
-func (u *checkoutUsecase) GetTransactionStatus(ctx context.Context, callerUserID, transactionID int64) (domain.TransactionStatusResponse, error) {
-	tx, err := u.txRepo.FindByID(ctx, transactionID)
-	if err != nil {
-		return domain.TransactionStatusResponse{}, err
-	}
-	if tx.UserID != callerUserID {
-		return domain.TransactionStatusResponse{}, errors.New("forbidden")
-	}
-
-	items := make([]domain.TransactionItemDTO, len(tx.Items))
-	for i, item := range tx.Items {
-		items[i] = domain.TransactionItemDTO{
-			CourseID: item.CourseID,
-			Amount:   item.Amount,
-		}
-	}
-
-	return domain.TransactionStatusResponse{
-		Status: tx.Status,
-		Items:  items,
-	}, nil
 }
