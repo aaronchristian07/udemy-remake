@@ -94,10 +94,14 @@ func (r *LivestreamRepository) SearchBM25(ctx context.Context, query string, lim
 		SELECT id, lecturer_id, lecturer_username, lecturer_profile_picture,
 		       title, description, thumbnail_url, status, live_kit_room_name,
 		       created_at, ended_at
-		FROM livestreams, plainto_tsquery('english', ?) q
-		WHERE status = 'live'
-		  AND search_vector @@ q
-		ORDER BY ts_rank(search_vector, q) DESC
+		FROM (
+			SELECT *,
+			       (coalesce(title, '') || ' ' || coalesce(description, '')) <@> to_bm25query(?, 'idx_livestreams_bm25') AS bm25_dist
+			FROM livestreams
+			WHERE status = 'live'
+		) ranked
+		WHERE bm25_dist < 0
+		ORDER BY bm25_dist
 		LIMIT ?
 	`, query, limit).Scan(&rows).Error
 	return rows, err

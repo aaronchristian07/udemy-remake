@@ -22,7 +22,8 @@ volumes:
 
 services:
   postgres-master:
-    image: postgres:16-alpine
+    build:
+      context: ./infra/postgres
     profiles: [infra]
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -31,6 +32,7 @@ services:
     volumes:
       - postgres-master-data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: ["postgres", "-c", "shared_preload_libraries=pg_textsearch"]
     networks:
       - esdemy-net
     healthcheck:
@@ -40,7 +42,8 @@ services:
       retries: 5
 
   postgres-slave:
-    image: postgres:16-alpine
+    build:
+      context: ./infra/postgres
     profiles: [infra]
     depends_on:
       postgres-master:
@@ -54,7 +57,7 @@ services:
       bash -c "
       until pg_isready -h postgres-master -U $$POSTGRES_USER; do sleep 1; done;
       pg_basebackup -h postgres-master -D /var/lib/postgresql/data -U $$POSTGRES_USER -v -P --wal-method=stream
-      exec postgres
+      exec postgres -c shared_preload_libraries=pg_textsearch
       "
     networks:
       - esdemy-net

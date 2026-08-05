@@ -262,22 +262,30 @@ func (r *courseRepository) Search(ctx context.Context, query string) ([]*domain.
 
 	var rows []row
 	err := r.db.WithContext(ctx).Raw(`
-		SELECT
-			c.id, c.created_at, c.updated_at, c.deleted_at,
-			c.lecturer_id, c.lecturer_username, c.lecturer_profile_picture,
-			c.title, c.description, c.price, c.category_id,
-			c.level, c.thumbnail_url, c.status, c.rating, c.enrollment_count,
-			cat.name AS category_name,
-			(SELECT COUNT(*) FROM modules m
-			 WHERE m.course_id = c.id AND m.deleted_at IS NULL) AS module_count
-		FROM courses c
-		JOIN categories cat ON cat.id = c.category_id
-		WHERE c.search_vector @@ plainto_tsquery('english', ?)
-		  AND c.status = ?
-		  AND c.deleted_at IS NULL
-		ORDER BY ts_rank(c.search_vector, plainto_tsquery('english', ?)) DESC
+		SELECT id, created_at, updated_at, deleted_at,
+		       lecturer_id, lecturer_username, lecturer_profile_picture,
+		       title, description, price, category_id,
+		       level, thumbnail_url, status, rating, enrollment_count,
+		       category_name, module_count
+		FROM (
+			SELECT
+				c.id, c.created_at, c.updated_at, c.deleted_at,
+				c.lecturer_id, c.lecturer_username, c.lecturer_profile_picture,
+				c.title, c.description, c.price, c.category_id,
+				c.level, c.thumbnail_url, c.status, c.rating, c.enrollment_count,
+				cat.name AS category_name,
+				(SELECT COUNT(*) FROM modules m
+				 WHERE m.course_id = c.id AND m.deleted_at IS NULL) AS module_count,
+				(coalesce(c.title, '') || ' ' || coalesce(c.description, '')) <@> to_bm25query(?, 'idx_courses_bm25') AS bm25_dist
+			FROM courses c
+			JOIN categories cat ON cat.id = c.category_id
+			WHERE c.status = ?
+			  AND c.deleted_at IS NULL
+		) ranked
+		WHERE bm25_dist < 0
+		ORDER BY bm25_dist
 		LIMIT 10
-	`, query, domain.CourseStatusPublished, query).Scan(&rows).Error
+	`, query, domain.CourseStatusPublished).Scan(&rows).Error
 	if err != nil {
 		return nil, err
 	}

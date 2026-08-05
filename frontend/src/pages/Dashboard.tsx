@@ -55,6 +55,7 @@ export const Dashboard = ({ greetingTitle, searchPlaceholder, renderModal }: Das
             return
         }
         setSearchLoading(true)
+        setError("")
         searchCourses(debouncedQuery, setError).then((data) => {
             setSearchResults((data as any[]).map(normalizeCourse))
             setSearchLoading(false)

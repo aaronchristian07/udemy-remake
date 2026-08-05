@@ -11,3 +11,9 @@ CREATE DATABASE esdemy_chat_db OWNER chat_user;
 CREATE DATABASE esdemy_livestream_db OWNER livestream_user;
 CREATE DATABASE esdemy_video_worker_db OWNER video_worker_user;
 CREATE DATABASE esdemy_ai_db OWNER ai_user;
+
+\connect esdemy_livestream_db
+CREATE EXTENSION IF NOT EXISTS pg_textsearch;
+
+\connect esdemy_course_db
+CREATE EXTENSION IF NOT EXISTS pg_textsearch;

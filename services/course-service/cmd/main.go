@@ -51,15 +51,12 @@ func main() {
 	}
 
 	_ = db.Exec(`
-        ALTER TABLE courses
-            ADD COLUMN IF NOT EXISTS search_vector tsvector
-                GENERATED ALWAYS AS (
-                    setweight(to_tsvector('english', coalesce(title, '')), 'A') ||
-                    setweight(to_tsvector('english', coalesce(description, '')), 'B')
-                ) STORED;
+        DROP INDEX IF EXISTS idx_courses_search_vector;
+        ALTER TABLE courses DROP COLUMN IF EXISTS search_vector;
 
-        CREATE INDEX IF NOT EXISTS idx_courses_search_vector
-            ON courses USING GIN (search_vector);
+        CREATE INDEX IF NOT EXISTS idx_courses_bm25
+            ON courses USING bm25 ((coalesce(title, '') || ' ' || coalesce(description, '')))
+            WITH (text_config='english');
     `).Error
 
 	fmt.Println("ran course migration")

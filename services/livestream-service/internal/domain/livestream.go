@@ -18,7 +18,6 @@ type Livestream struct {
 	LiveKitRoomName        string `gorm:"uniqueIndex"`
 	CreatedAt              time.Time
 	EndedAt                *time.Time
-	SearchVector           string `gorm:"column:search_vector;<-:false;-:migration"`
 }
 
 func (Livestream) TableName() string { return "livestreams" }
