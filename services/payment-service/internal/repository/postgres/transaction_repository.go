@@ -44,6 +44,25 @@ func (r *transactionRepository) FindByExternalID(ctx context.Context, externalID
 	return tx, nil
 }
 
+func (r *transactionRepository) FindPendingByUserID(ctx context.Context, userID int64) (domain.Transaction, error) {
+	var tx domain.Transaction
+	if err := r.db.WithContext(ctx).
+		Preload("Items").
+		Where("user_id = ? AND status = ?", userID, "pending").
+		Order("created_at DESC").
+		First(&tx).Error; err != nil {
+		return domain.Transaction{}, err
+	}
+	return tx, nil
+}
+
+func (r *transactionRepository) ExpireByID(ctx context.Context, id int64) error {
+	return r.db.WithContext(ctx).
+		Model(&domain.Transaction{}).
+		Where("id = ? AND status = ?", id, "pending").
+		Update("status", "expired").Error
+}
+
 func (r *transactionRepository) GetStatus(ctx context.Context, id int64) (domain.TransactionStatusResponse, error) {
 	tx, err := r.FindByID(ctx, id)
 	if err != nil {

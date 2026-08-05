@@ -48,8 +48,12 @@ func (u *earningsUsecase) Withdraw(ctx context.Context, lecturerID int64, req do
 		return domain.WithdrawResponse{}, errors.New("withdrawal amount exceeds available balance")
 	}
 
-	if err := u.balanceRepo.Debit(ctx, lecturerID, req.Amount); err != nil {
+	debited, err := u.balanceRepo.Debit(ctx, lecturerID, req.Amount)
+	if err != nil {
 		return domain.WithdrawResponse{}, err
+	}
+	if !debited {
+		return domain.WithdrawResponse{}, errors.New("withdrawal amount exceeds available balance")
 	}
 
 	if _, err = u.withdrawalRepo.Insert(ctx, domain.Withdrawal{

@@ -4,17 +4,21 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/Acad600-TPA/WEB-AO-261/services/payment-service/internal/domain"
 	"github.com/midtrans/midtrans-go"
 	"github.com/midtrans/midtrans-go/snap"
+	"gorm.io/gorm"
 )
 
 type CheckoutUsecase interface {
 	CreateCheckout(ctx context.Context, userID int64, req domain.CheckoutRequest) (domain.CheckoutResponse, error)
 	GetTransactionStatus(ctx context.Context, callerUserID, transactionID int64) (domain.TransactionStatusResponse, error)
 }
+
+const pendingCheckoutTTL = 24 * time.Hour
 
 type ErrAlreadyOwned struct {
 	CourseIDs []int64
@@ -60,6 +64,14 @@ func (u *checkoutUsecase) CreateCheckout(ctx context.Context, userID int64, req 
 		return domain.CheckoutResponse{}, &ErrAlreadyOwned{CourseIDs: alreadyOwned}
 	}
 
+	resumed, ok, err := u.resumePendingCheckout(ctx, userID, req.CourseIDs)
+	if err != nil {
+		return domain.CheckoutResponse{}, err
+	}
+	if ok {
+		return resumed, nil
+	}
+
 	summaries := make(map[int64]domain.CourseSummary, len(req.CourseIDs))
 	for _, courseID := range req.CourseIDs {
 		summary, err := u.courseClient.GetCourseSummary(ctx, courseID)
@@ -89,14 +101,6 @@ func (u *checkoutUsecase) CreateCheckout(ctx context.Context, userID int64, req 
 
 	externalID := fmt.Sprintf("esdemy-%d-%d", userID, time.Now().UnixMilli())
 
-	tx := domain.Transaction{
-		UserID:      userID,
-		Status:      "pending",
-		TotalAmount: totalAmount,
-		ExternalID:  externalID,
-		Items:       items,
-	}
-
 	snapReq := &snap.Request{
 		TransactionDetails: midtrans.TransactionDetails{
 			OrderID:  externalID,
@@ -108,8 +112,27 @@ func (u *checkoutUsecase) CreateCheckout(ctx context.Context, userID int64, req 
 		return domain.CheckoutResponse{}, fmt.Errorf("midtrans: %s", merr.Message)
 	}
 
+	tx := domain.Transaction{
+		UserID:      userID,
+		Status:      "pending",
+		TotalAmount: totalAmount,
+		ExternalID:  externalID,
+		SnapToken:   snapResp.Token,
+		Items:       items,
+	}
+
 	created, err := u.txRepo.Insert(ctx, tx)
 	if err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			existing, findErr := u.txRepo.FindPendingByUserID(ctx, userID)
+			if findErr != nil {
+				return domain.CheckoutResponse{}, err
+			}
+			return domain.CheckoutResponse{
+				TransactionID: existing.ID,
+				SnapToken:     existing.SnapToken,
+			}, nil
+		}
 		return domain.CheckoutResponse{}, err
 	}
 
@@ -140,4 +163,43 @@ func (u *checkoutUsecase) GetTransactionStatus(ctx context.Context, callerUserID
 		Status: tx.Status,
 		Items:  items,
 	}, nil
+}
+
+func (u *checkoutUsecase) resumePendingCheckout(ctx context.Context, userID int64, courseIDs []int64) (domain.CheckoutResponse, bool, error) {
+	existing, err := u.txRepo.FindPendingByUserID(ctx, userID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return domain.CheckoutResponse{}, false, nil
+		}
+		return domain.CheckoutResponse{}, false, err
+	}
+
+	resumable := time.Since(existing.CreatedAt) <= pendingCheckoutTTL &&
+		sameCourseSet(existing.CourseIDs(), courseIDs)
+	if resumable {
+		return domain.CheckoutResponse{
+			TransactionID: existing.ID,
+			SnapToken:     existing.SnapToken,
+		}, true, nil
+	}
+
+	if err := u.txRepo.ExpireByID(ctx, existing.ID); err != nil {
+		return domain.CheckoutResponse{}, false, err
+	}
+	return domain.CheckoutResponse{}, false, nil
+}
+
+func sameCourseSet(a, b []int64) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	sa, sb := append([]int64(nil), a...), append([]int64(nil), b...)
+	sort.Slice(sa, func(i, j int) bool { return sa[i] < sa[j] })
+	sort.Slice(sb, func(i, j int) bool { return sb[i] < sb[j] })
+	for i := range sa {
+		if sa[i] != sb[i] {
+			return false
+		}
+	}
+	return true
 }
